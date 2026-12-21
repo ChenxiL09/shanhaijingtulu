@@ -1,0 +1,72 @@
+.heaven-light {
+  position: absolute;
+  left: 300px;
+  top: 0;
+  z-index: 5;
+  width: 568px;
+  height: 400px;
+  pointer-events: none;
+}
+.heaven-light canvas {
+  mix-blend-mode: plus-lighter;
+  mask-image: linear-gradient(transparent, #000 9% 92%, transparent);
+}
+.heaven-light b,
+.element-sever {
+  position: absolute;
+  color: #fffde6;
+  background: linear-gradient(90deg, transparent, #061213e8 19% 81%, transparent);
+  pointer-events: none;
+  padding: 4px 42px;
+  text-shadow:
+    0 0 7px #ffba32,
+    0 0 21px #ff7800;
+  font: 33px/1.16 var(--brush);
+  text-align: center;
+  left: 50%;
+  top: 319px;
+  z-index: 6;
+  white-space: nowrap;
+  animation: element-seal calc(0.41s / var(--pace)) cubic-bezier(0.14, 0.77, 0.22, 1) both;
+}
+.element-sever {
+  left: 1085px;
+  top: 254px;
+  color: #fffde6;
+  text-shadow:
+    0 0 7px #26edff,
+    0 0 21px #068cf9;
+}
+.element-sever.interrupt {
+  text-shadow:
+    0 0 7px #ff8132,
+    0 0 21px #ff3a00;
+}
+@keyframes element-seal {
+  0% {
+    opacity: 0.6;
+    transform: translateX(-50%) rotate(-9deg) scale(1.55);
+  }
+  21% {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-3deg) scale(0.94);
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -24%) scale(0.91);
+  }
+}
+.game .combat.animating.seal-hit .stamp {
+  animation-duration: calc(0.17s / var(--pace));
+}
+.game.simple :is(.heaven-light b, .element-sever, .combat.animating.seal-hit .stamp) {
+  animation: none;
+  translate: -50% 0;
+}
+.game.simple .combat.animating.seal-hit .stamp {
+  translate: none;
+}

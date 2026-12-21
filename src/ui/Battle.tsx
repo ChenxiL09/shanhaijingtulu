@@ -1,4 +1,4 @@
-import { taxed, taxRate, bloodCost, mirrored, pressureHint } from '../engine/pressure'
+import { taxed, cardSurcharge, lawGuard, mirrored, pressureHint } from '../engine/pressure'
 import { art, wheelKey } from './artSource'
 import { useState, useEffect, type CSSProperties } from 'react'
 import {
@@ -30,6 +30,7 @@ import { Drum, Rail, Crank, FoxOmen, usePull } from './Drum'
 import { useEscape } from './escape'
 import { matchup, foxMove } from '../engine/clash'
 import './relic.css'
+import { Embers, BeatLabel, fireGrade } from './Beats'
 import { arcanaHint } from './arcanaPreview'
 import { arcanaIds } from '../data/arcana'
 import './arcana.css'
@@ -41,7 +42,7 @@ import {
   type BattleState,
   type BattleAction,
 } from '../engine/combatReducer'
-import { available, currentPart, suspenseAxis, evaluateFormation } from '../engine/evaluator'
+import { available, currentPart, suspenseAxis, suspenseKind, evaluateFormation } from '../engine/evaluator'
 import { evolutionGoal } from '../engine/progression'
 import type { ReelState } from '../types/game'
 import { Beast, EnemyBeast, Zodiac, Corners, partArt, cardArt } from './Art'
@@ -100,6 +101,7 @@ function Receipt({ state: s, motion, open, inspect }: Controls) {
   const blind = s.reels[0].blinded && !motion.result
   const waiting = s.phase === 'initial' && !motion.result
   const obscure = blind || waiting || !!motion.rolling.length
+  const fire = obscure || motion.result ? 0 : fireGrade(result, s)
   return (
     <button
       className={'receipt ' + f.kind}
@@ -120,11 +122,17 @@ function Receipt({ state: s, motion, open, inspect }: Controls) {
           ? '转动轮盘，拼合本命兽'
           : blind
             ? '听声辨形'
-            : f.recipeId
-              ? s.campaign && f.recipeId === 'fuzhu'
-                ? '回复4气运，敌方下回合攻击减半。'
-                : recipes[f.recipeId].description
-              : f.description}
+            : s.enemyId === 'chaos' && f.recipeId
+              ? s.stage === 1
+                ? '古方倍率减半 · 终结技保留'
+                : result.reflected
+                  ? '此方曾被摹写 · 双克免镜反'
+                  : '古方未入镜 · 终结技保留'
+              : f.recipeId
+                ? s.campaign && f.recipeId === 'fuzhu'
+                  ? '回复4气运，敌方下回合攻击减半。'
+                  : recipes[f.recipeId].description
+                : f.description}
       </div>
       <div className="divider" />
       <div
@@ -146,9 +154,16 @@ function Receipt({ state: s, motion, open, inspect }: Controls) {
         <span>增幅</span>
       </div>
       <div className="divider" />
-      <div className="meter hit">
+      <div className={'meter hit blaze' + fire}>
+        {!!fire && <Embers grade={fire} />}
         <Swords />
-        <span>预计伤害</span>
+        <span>
+          {fire && result.hpDamage >= s.enemyHp
+            ? '可斩杀'
+            : result.attuned && !obscure
+              ? '感应 ×1.15'
+              : '预计伤害'}
+        </span>
         <strong className={damage >= 10000 ? 'big-value' : ''}>{obscure ? '–' : damage}</strong>
       </div>
       <div className="meter guard">
@@ -189,7 +204,7 @@ const traits: Record<string, string> = {
   xiangliu: '吐息接洪流护体',
   gonggong: '次回合起逆序结算',
   zhuyin: '每转交换昼夜',
-  chaos: '初封古方，后映镜像',
+  chaos: '古方减半，自创增幅',
 }
 function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
   const e = enemies[s.enemyId]
@@ -335,8 +350,8 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
               head: '锁首 · 破除轻招护体',
               body: '锁躯 · 解除护盾倍率上限',
               tail: '锁尾 · 阻止敌招穿盾，仍须备盾',
-              wing: '',
-              aura: '',
+              wing: '锁翼 · 抵消一段追击',
+              aura: '锁象 · 稳固天象，场地反伤减半',
             }[r.axis]
           }
         </div>
@@ -361,12 +376,13 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
 
 function Reels({ state: s, play, motion, notify, busy, simple, warning }: Controls) {
   const suspense = suspenseAxis(s)
+  const listening = suspense === null ? null : suspenseKind(s)
   const now = preview(s)
   const duel = matchup(s)
   // Charm checks 白泽 before moving the face. It may itself complete 白泽.
   const omen = s.enemyId === 'fox' && evaluateFormation(s).recipeId !== 'baize' ? foxMove(s) : null
   const hint = () => {
-    if (motion.rolling.length) return motion.suspense !== null ? '静候真灵' : '造化流转'
+    if (motion.rolling.length) return motion.suspense !== null ? '一轴定局' : '造化流转'
     if (starter)
       return s.turn === 1
         ? actions[0]
@@ -375,6 +391,9 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     if (warning) return warning
     if (omen && !omen.prevented)
       return '锁住' + axisNames[s.reels[omen.reel].axis] + '轴可防魅惑　·　预览已计入干扰'
+    if (now.reflected) return '混沌摹形 · 换方或双克可免镜反'
+    if (listening === 'counter' && canSpin(s))
+      return '绝境听牌 · 差一处' + elementNames[duel.weakTo] + '系打断重击'
     if (now.clash.lethal) return '此击后气运将尽　·　可用双克破招或补盾'
     if (now.formation.kind === 'spirit' || now.formation.kind === 'custom')
       return '真灵已成 · ' + now.formation.name
@@ -385,7 +404,8 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
       return (available(s.reels[0]) ? '锁首或用' : '用') + elementNames[duel.weakTo] + '系可破护体'
     if (now.clash.shieldCap && now.mult > now.clash.shieldCap && now.clash.loss > 0)
       return '护盾倍率受限　·　锁躯可解除限制'
-    if (suspense !== null && canSpin(s)) return '真灵听牌 · 重转有望唤出真灵'
+    if (suspense !== null && canSpin(s))
+      return listening === 'custom' ? '旧灵听牌 · 再转可唤回冠名真灵' : '真灵听牌 · 重转有望唤出真灵'
     const nudge = s.hand.indexOf('nudge')
     if (nudge !== -1 && cardCost(s, nudge) <= s.energy) {
       for (const [i, r] of s.reels.slice(0, 3).entries()) {
@@ -447,6 +467,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                   : '',
                 p.element,
                 r.locked ? 'locked' : '',
+                motion.beat?.reel === i ? 'beat-lit' : '',
                 rolling ? 'rolling' : '',
                 motion.suspense === i ? 'suspense' : '',
                 hidden ? 'broken' : '',
@@ -504,6 +525,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                   ))}
                 </div>
               )}
+              {motion.beat?.reel === i && <BeatLabel key={motion.beat.pass} step={motion.beat} />}
               <div className="axis">{axisNames[r.axis]}</div>
               <div className="window">
                 {rolling && motion.drums?.[i] ? (
@@ -551,11 +573,10 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                 {r.locked ? <LockKeyhole size={17} /> : <LockKeyholeOpen size={17} />}
                 {broken ? '损坏' : r.locked ? '已锁' : '锁定'}
                 {!hidden &&
-                  i < 3 &&
                   !slot.tempDisabledTurns &&
                   slot.enchant === 'none' &&
                   (s.enemyId !== 'taotie' || s.previousLocks?.[i] !== slot.uid) && (
-                    <small>{['破护体', '保全盾', '防穿盾'][i]}</small>
+                    <small>{['破护体', '保全盾', '防穿盾', '截追击', '减反伤'][i]}</small>
                   )}
                 {s.enemyId === 'taotie' && s.previousLocks?.[i] === slot.uid && <small>再锁将吞</small>}
                 {!hidden && slot.enchant !== 'none' && <small>{enchants[slot.enchant].name}</small>}
@@ -583,14 +604,11 @@ function Resources({ state: s, open }: Controls) {
       </button>
       {taxed(s) && (
         <div
-          className={'oath ' + ((s.spell.casts ?? 0) >= 2 ? 'hot' : '')}
-          title="精英和首领每回合前两张牌免反噬，第三张起每张在出击时损失气运。"
+          className={'oath ' + (cardSurcharge(s) || lawGuard(s) ? 'hot' : '')}
+          title="精英、首领每回合第 4 张起，每张多耗 1 灵气。锁魂钉不计张数。"
         >
-          {(s.spell.casts ?? 0) < 2
-            ? '免反噬 ' + (2 - (s.spell.casts ?? 0)) + ' 张 · 随后每张 −' + taxRate
-            : bloodCost(s)
-              ? '已反噬 ' + bloodCost(s) + ' · 再出牌 −' + taxRate
-              : '再出牌将反噬 ' + taxRate + ' 气运'}
+          {lawGuard(s) ? '陆吾叠盾 +18 · ' : '本回合 ' + (s.spell.casts ?? 0) + ' 张 · '}
+          {cardSurcharge(s) ? '灵气 +1 费' : '第 4 张起 +1 费'}
         </div>
       )}
       <div className="vital">
@@ -884,6 +902,7 @@ export function Battle(props: Controls) {
   const visible = !s.reels[0].blinded && !motion.rolling.length
   const lethal = visible && !initial && (cl.lethal || !!props.warning)
   const targetDead = readout.hpDamage >= s.enemyHp
+  const fire = !busy && !initial && visible && !lethal ? fireGrade(readout, s) : 0
   return (
     <div
       onClickCapture={(e) => {
@@ -953,8 +972,7 @@ export function Battle(props: Controls) {
           {s.hand.map((id, i) => {
             const d = i - (len - 1) / 2
             const hint = !initial && !busy && hover === i ? forecast(s, i) : undefined
-            const risk =
-              taxed(s) && (s.spell.casts ?? 0) >= 2 && cardCost(s, i) <= s.energy && !arcanaHint(s, i)?.denied
+            const risk = cardSurcharge(s) > 0
             return (
               <button
                 className="grip"
@@ -968,7 +986,7 @@ export function Battle(props: Controls) {
                   cardCost(s, i) +
                   ' 灵气　' +
                   cards[id].description +
-                  (risk ? '　反噬 −8 气运' : '')
+                  (risk ? '　连牌 +1 费' : '')
                 }
                 key={id + i + s.turn}
                 aria-label={cards[id].name}
@@ -985,7 +1003,7 @@ export function Battle(props: Controls) {
               >
                 <span className={'card ' + (cardCost(s, i) > s.energy ? 'tired' : '')}>
                   <CardFace id={id} cost={cardCost(s, i)} />
-                  {risk && <em className="tax-tag">反噬 −8 气运</em>}
+                  {risk && <em className="tax-tag">连牌 +1 费</em>}
                   {hint && (
                     <span className={'spell-note' + (hint.denied ? ' denied' : '')}>
                       <b>
@@ -1017,10 +1035,11 @@ export function Battle(props: Controls) {
             if (e.pointerType === 'mouse') inspect('cost')
           }}
           onPointerLeave={() => inspect(null)}
-          className={'attack-btn' + (lethal ? ' danger' : '')}
+          className={'attack-btn blaze' + fire + (lethal ? ' danger' : '')}
           disabled={initial || busy}
           onClick={() => play({ type: 'attack' })}
         >
+          {!!fire && <Embers grade={fire} />}
           <Swords size={30} />
           出击
         </button>

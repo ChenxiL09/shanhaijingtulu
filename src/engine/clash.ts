@@ -1,5 +1,13 @@
 import { axisNames, elementNames, enemies } from '../data'
-import { campaignRules, conquers, patterns, tactics, weakness, wardedEnemies } from '../data/duels'
+import {
+  campaignRules,
+  conquers,
+  patterns,
+  tactics,
+  weakness,
+  wardedEnemies,
+  highlandEnemies,
+} from '../data/duels'
 import type { BattleState, Preview } from './battleTypes'
 import { currentPart, valid, hasElement, evaluateFormation } from './evaluator'
 
@@ -41,6 +49,8 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
   const headGuard = s.reels[0].locked && valid(s.reels[0])
   const bodyGuard = s.reels[1].locked && valid(s.reels[1])
   const tailGuard = s.reels[2].locked && valid(s.reels[2])
+  const wingGuard = s.reels.some((r) => r.axis === 'wing' && r.locked && valid(r))
+  const auraGuard = s.reels.some((r) => r.axis === 'aura' && r.locked && valid(r))
   const shieldCap = s.enemyId === 'xingxing' || bodyGuard ? null : tactics.shieldCap
   const carapace = s.campaign && s.enemyId === 'xuanwu'
   const guarded =
@@ -49,24 +59,10 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
     (carapace || (!heavy && enemies[s.enemyId].rank !== 'normal' && kind !== 'spirit' && kind !== 'custom'))
   const factor = advantage.length ? tactics.counter : guarded ? tactics.guard : 1
   const interrupted = advantage.length >= tactics.interrupt
-  const spareRoll = s.spinsLeft > 0 || s.spell.freeSpin
-  // Gonggong forces a reversal. Zhuyin's day can never deal the finishing
-  // blow on turn one. A night counter trades burst damage for a way through.
-  const gate = s.campaign && (s.enemyId === 'gonggong' || (s.enemyId === 'zhuyin' && s.daylight))
-  // Taotie sees a borrowed counter and eats the lock. Xiangliu leaves
-  // another head above the water unless a real counter is held back.
-  const natural = interrupted && !borrowed.length
-  const open = gate
-    ? false
-    : carapace
-      ? kind === 'cycle' || (headGuard && spareRoll)
-      : s.campaign && s.enemyId === 'taotie'
-        ? natural && !s.reels.some((r) => r.locked)
-        : s.campaign && s.enemyId === 'xiangliu'
-          ? natural && spareRoll
-          : interrupted
   const ward =
-    s.turn === 1 && wardedEnemies.has(s.enemyId) && !open ? Math.floor(s.enemyMaxHp * tactics.firstWard) : 0
+    s.campaign && s.turn === 1 && s.stage === 1 && wardedEnemies.has(s.enemyId)
+      ? Math.floor(s.enemyMaxHp * tactics.firstWard)
+      : 0
   return {
     element,
     weakTo,
@@ -83,12 +79,15 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
     headGuard,
     bodyGuard,
     tailGuard,
+    wingGuard,
+    auraGuard,
   }
 }
 
 export type Matchup = ReturnType<typeof matchup>
 export interface Clash extends Matchup {
   recoil: number
+  reduced: number
   volleys: number
   hits: { name: string; damage: number; blocked: number }[]
   pierce: number
@@ -105,24 +104,10 @@ export interface Clash extends Matchup {
 function warning(s: BattleState, m: Matchup, transition: boolean) {
   const id = s.enemyId
   if (s.campaign && id === 'luwu')
-    return (s.law === 'cycle' ? '律令 · 五行相生' : '律令 · 护盾达到 60') + (m.ward ? ' · 违令保半血' : '')
+    return (s.law === 'cycle' ? '律令 · 五行相生' : '律令 · 护盾达到 60') + ' · 第三张起叠盾'
   if (m.ward) {
-    if (s.campaign && id === 'taotie') return '首回护心 · 不锁轴且天然双克可破'
-    if (s.campaign && id === 'xiangliu') return '首回护心 · 留转且天然双克可破'
-    if (s.campaign && id === 'gonggong') return '首击止于半血 · 次回逆序'
-    if (s.campaign && id === 'zhuyin' && s.daylight) return '白昼无盾 · 首回半血，入夜双克可破'
-    if (s.campaign && id === 'xuanwu') return '护心保半血 · 留转锁首或相生可破'
-    const notice =
-      id === 'luwu'
-        ? s.law === 'cycle'
-          ? '律令相生'
-          : '律令六十盾'
-        : id === 'zhuyin'
-          ? s.daylight
-            ? '白昼无盾'
-            : '黑夜双盾'
-          : '首回护心'
-    return notice + ' · 半血保护，双克可破'
+    if (id === 'gonggong') return '首击止于半血 · 次回逆序'
+    if (id === 'chaos') return '半血开镜 · 记录古方'
   }
   if (evaluateFormation(s).recipeId === 'baize') return '白泽 · 免扰破招'
   if (id === 'fox') {
@@ -156,7 +141,7 @@ export function reviveHp(s: BattleState) {
 
 function piercing(s: BattleState, m: Matchup) {
   if (m.tailGuard || m.advantage.length) return 0
-  if (s.campaign && m.heavy && wardedEnemies.has(s.enemyId))
+  if (s.campaign && m.heavy && highlandEnemies.has(s.enemyId))
     return m.disadvantage.length ? campaignRules.exposedHeavyPierce : campaignRules.neutralHeavyPierce
   if (m.disadvantage.length) return m.heavy ? tactics.exposedHeavy : tactics.exposed
   return m.heavy ? tactics.heavyPierce : 0
@@ -188,8 +173,10 @@ export function project(
   const revival = !s.revived && s.relics.includes('stone')
   const revived = reviveHp(s)
   const skip = enemyDead || p.stunned || (hp <= 0 && !revival)
-  const volleys = skip ? 0 : terrain.volleys
+  const volleys = skip ? 0 : Math.max(0, terrain.volleys - Number(m.wingGuard))
+  const earth = p.formation.pure?.includes('earth')
   const hits: Clash['hits'] = []
+  let loss = 0
   let incoming = 0,
     blocked = 0,
     pierce = 0
@@ -203,9 +190,13 @@ export function project(
     const absorbed = Math.min(p.shield - blocked, power - through)
     pierce += through
     blocked += absorbed
-    hits.push({ name: i ? '追击' : s.intent.name, damage: power - absorbed, blocked: absorbed })
+    // Round once across the entire sequence, including piercing damage.
+    const total = earth ? Math.round((incoming - blocked) * 0.75) : incoming - blocked
+    hits.push({ name: i ? '追击' : s.intent.name, damage: total - loss, blocked: absorbed })
+    loss = total
   }
-  const loss = incoming - blocked
+  const reduced = incoming - blocked - loss
+  if (earth) pierce = Math.round(pierce * 0.75)
   const remaining = (hp <= 0 && revival ? revived : hp) - loss
   const hpAfter = remaining <= 0 && revival && hp > 0 ? revived : Math.max(0, remaining)
   const transition = s.enemyId === 'xingtian' && s.stage === 1 && s.enemyHp - p.hpDamage <= s.enemyMaxHp / 2
@@ -222,6 +213,7 @@ export function project(
   return {
     ...m,
     recoil: terrain.recoil,
+    reduced,
     volleys,
     hits,
     incoming,

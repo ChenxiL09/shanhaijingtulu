@@ -3,6 +3,7 @@ export const bossRules = {
   releaseDamage: 250,
   consecutiveLocks: 2,
   lawShield: 60,
+  lawGuard: 18,
   dayDamage: 1.5,
   nightDamage: 0.5,
   nightShield: 2,

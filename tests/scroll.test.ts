@@ -44,7 +44,7 @@ test('十灵可按配方独立唤出，数值、预演与实际出击一致', ()
   const [next, e] = combatReducer(white, { type: 'attack' })
   assert.ok(!e.some((v) => v.type === 'charm'))
   assert.ok(next.energy >= 5 && next.hand.length >= 7)
-  assert.equal(next.hp, white.hp - 8)
+  assert.equal(next.hp, white.hp)
 })
 test('跨卷奇遇不重，双路均有战、工、坛；同卷不连战同种，五十种子可复现', () => {
   const paths = new Set<string>()
@@ -156,20 +156,25 @@ function court(enemyId: string) {
   s.spinsLeft = 1
   return s
 }
-test('饕餮不能用锁轴或画皮绕过首击护心，相柳则要求留转', () => {
+test('饕餮和相柳的起手盾可被穿透，锁轴、画皮与余转不再触发半血保护', () => {
   const s = court('taotie')
-  assert.equal(preview(s).clash.ward, 0)
+  assert.ok(s.enemyShield > 0)
   s.reels[0].locked = true
-  assert.ok(preview(s).clash.ward)
+  assert.equal(preview(s).clash.ward, 0)
   s.reels[0].locked = false
   s.reels[0].currentIndex = 1
   s.reels[0].tempWildThisTurn = true
   assert.ok(preview(s).clash.interrupted)
-  assert.ok(preview(s).clash.ward)
+  assert.equal(preview(s).clash.ward, 0)
   const waves = court('xiangliu')
-  assert.equal(preview(waves).clash.ward, 0)
+  assert.ok(waves.enemyShield > 0)
   waves.spinsLeft = 0
-  assert.ok(preview(waves).clash.ward)
+  assert.equal(preview(waves).clash.ward, 0)
+  for (const encounter of [s, waves]) {
+    encounter.reels.push(startReel('wing', ['wings']))
+    const result = preview(encounter)
+    assert.equal(result.hpDamage, result.damage)
+  }
 })
 test('昆仑锁与鼍皮鼓分属不同流派，鼓要留转，法宝价格随持有件数增长', () => {
   const j = createJourney({ seed: 2 })
@@ -190,14 +195,14 @@ test('昆仑锁与鼍皮鼓分属不同流派，鼓要留转，法宝价格随�
   s.reels[0].locked = true
   assert.ok(preview(s).baseAttack > base.baseAttack)
 })
-test('劫印只在首回合转尽收取，双克免劫印仍须支付第三张牌的反噬', () => {
+test('劫印只在首回合转尽收取，双克免劫印，第三张牌不再反噬', () => {
   const s = court('xiangliu')
   s.sigil = true
   s.spinsLeft = 0
   s.spell.casts = 3
-  assert.equal(preview(s).clash.recoil, 8)
+  assert.equal(preview(s).clash.recoil, 0)
   s.reels[0].currentIndex = 1
-  assert.equal(preview(s).clash.recoil, 16)
-  s.turn = 2
   assert.equal(preview(s).clash.recoil, 8)
+  s.turn = 2
+  assert.equal(preview(s).clash.recoil, 0)
 })

@@ -1,3 +1,4 @@
+import { lawGuard } from '../engine/pressure'
 import { arcanaIds } from '../data/arcana'
 import { cards, parts } from '../data'
 import { findOffering } from '../engine/controls'
@@ -25,7 +26,7 @@ export function arcanaHint(s: BattleState, index: number) {
           : '献血后气运 ' + (s.hp - n('blood')) + ' · 强化带入下一战',
       )
     case 'ransom': {
-      const amount = Math.min(s.enemyShield + s.intent.shield, n('cap'))
+      const amount = Math.min(s.enemyShield + s.intent.shield + lawGuard(s), n('cap'))
       return amount
         ? allow('夺盾 ' + amount + '　·　基础攻 +' + Math.ceil(amount / 2))
         : deny('敌方当前与下招均无护盾')

@@ -62,8 +62,30 @@ export const patterns: Record<string, Pattern> = {
   chaos: { elements: ['earth', 'metal'], strong: [0] },
 }
 
-// In later chapters a two-part counter can shatter a ward on the opening turn.
-export const wardedEnemies = new Set([
+// A turn-one floor is reserved for encounters that change phase or order.
+export const wardedEnemies = new Set(['xingtian', 'gonggong', 'chaos'])
+
+// Campaign-only opening shields can be stolen, shattered or pierced. They
+// never refresh. The first scroll teaches counters without another HP bar.
+export const openingArmor: Record<string, number> = {
+  xingxing: 36,
+  lushu: 35,
+  yulu: 24,
+  gudiao: 24,
+  baihu: 64,
+  zheng: 60,
+  dijiang: 120,
+  taotie: 156,
+  luwu: 140,
+  xuanwu: 130,
+  zhuyan: 98,
+  xiangliu: 212,
+  zhuyin: 280,
+}
+
+// West and North encounters still strain energy and pierce on heavy hits.
+// This rule is intentionally independent of the three mandatory transitions.
+export const highlandEnemies = new Set([
   'baihu',
   'zheng',
   'dijiang',

@@ -1,5 +1,5 @@
 import { bossRules } from '../data/bossRules'
-import { parts } from '../data'
+import { parts, recipes } from '../data'
 import type { BattleState, VisualEvent } from './battleTypes'
 import { resolveAttack } from './resolution'
 import { intentScale } from './clash'
@@ -82,10 +82,15 @@ export function shadowIntent(s: BattleState, first: boolean, weak: boolean) {
   }
   s.shadow = outcome.reels
   const factor = intentScale(s, weak)
+  const remembered = (s.memorized ?? []).map((id) => recipes[id]?.name).filter(Boolean)
   s.intent = {
     name: s.stage === 3 ? '双镜' : '暗影',
     attack: Math.round(outcome.value.damage * factor),
     shield: outcome.value.shield,
-    description: outcome.value.formation.name + ' · ' + (s.stage === 3 ? '双镜取强' : '镜映造化'),
+    description:
+      outcome.value.formation.name +
+      ' · ' +
+      (s.stage === 3 ? '双镜取强' : '镜映造化') +
+      (remembered.length ? ' · 记 ' + remembered.join('、') : ''),
   }
 }

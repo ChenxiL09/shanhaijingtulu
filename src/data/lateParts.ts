@@ -112,7 +112,7 @@ export const lateParts = [
     effects: [effect('draw_card', 1)],
   }),
 
-  // 大荒海内经。集齐三印后可选，便于在混沌封印古方时保留自创真灵的部件。
+  // 大荒海内经。集齐三印后可选，便于在混沌压制古方时保留自创真灵的部件。
   part('genesis', '辟地', 'aura', 'earth', 'deity', 8, 8, 0, '一踏而山海分', {
     act: 4,
     tier: 'rare',

@@ -16,12 +16,12 @@ import {
   type JourneyState,
   type JourneyConfig,
 } from './engine/journey'
-import { combatReducer, type BattleAction, type BattleState } from './engine/combatReducer'
-import { relics, trials, recipes } from './data'
+import { combatReducer, preview, type BattleAction, type BattleState } from './engine/combatReducer'
+import { enemies, relics, trials, recipes } from './data'
 import { volumeNames } from './data/journey'
 import { Battle, type Panel } from './ui/Battle'
 import { Motes, Corners, SpriteFilter } from './ui/Art'
-import { mix, sound, unlockAudio } from './ui/audio'
+import { mix, sound, unlockAudio, setMusic } from './ui/audio'
 import { animate, quiet, type Motion } from './ui/motion'
 import { Panels, type Preferences } from './ui/Panels'
 import { Promote } from './ui/Codex'
@@ -40,6 +40,7 @@ function Header({
   daily,
   inspect,
   toggleInspect,
+  motion,
 }: {
   j: JourneyState
   open: (t: Panel) => void
@@ -48,9 +49,19 @@ function Header({
   home: () => void
   inspect: boolean
   toggleInspect: () => void
+  motion?: Motion
   daily: boolean
 }) {
   const s = j.battle
+  const beats =
+    motion?.result?.steps ??
+    (s.relics.length &&
+    j.scene === 'battle' &&
+    s.phase === 'modify' &&
+    !s.reels[0].blinded &&
+    !motion?.rolling.length
+      ? preview(s).steps
+      : [])
   return (
     <header>
       <button className="logo" onClick={home} aria-label="保存并回到标题">
@@ -91,6 +102,10 @@ function Header({
         {s.relics.map((id) => (
           <button
             key={id}
+            className={
+              (beats.some((step) => step.relic === id) ? 'relic-live' : '') +
+              (motion?.beat?.relic === id ? ' relic-chime' : '')
+            }
             data-inspect={relics[id].name + '　' + relics[id].description}
             onClick={() => open('reels')}
           >
@@ -286,6 +301,16 @@ function App() {
   const timer = useRef(0)
   const running = useRef(false)
   const s = j.battle
+  const theme = lesson
+    ? 'battle'
+    : onTitle || j.scene !== 'battle'
+      ? 'scroll'
+      : s.hp * 10 < s.maxHp * 3 || (s.enemyId === 'chaos' && s.stage > 1) || action?.motion.suspense != null
+        ? 'climax'
+        : enemies[s.enemyId].rank === 'normal'
+          ? 'battle'
+          : 'boss'
+  useEffect(() => setMusic(theme), [theme])
   function objectivePreview() {
     if (
       onTitle ||
@@ -457,6 +482,7 @@ function App() {
             <Header
               j={j}
               home={home}
+              motion={action?.motion}
               inspect={quick}
               toggleInspect={() => {
                 inspectMode(!quick)

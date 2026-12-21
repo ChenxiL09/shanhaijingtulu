@@ -1,9 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createBattle, nextBattle, combatReducer, preview } from '../src/engine/combatReducer'
+import {
+  cardCost,
+  createBattle,
+  nextBattle,
+  combatReducer,
+  preview,
+  startReel,
+} from '../src/engine/combatReducer'
 import { journeyReducer, createJourney } from '../src/engine/journey'
 import { offerings } from '../src/data/journey'
-import { bloodCost } from '../src/engine/pressure'
+import { cardSurcharge } from '../src/engine/pressure'
 
 test('延寿首卷免费，后两卷需要支付妖丹，余额不足不消费', () => {
   const j = createJourney({ seed: 32 })
@@ -62,22 +69,67 @@ test('锁同形可破镜，需承担同位反噬。翼与象不能充作锚点',
   assert.equal(preview(b).clash.recoil, 20)
 })
 
-test('首领每回合两张后反噬，计入预估，不重复扣气运', () => {
-  for (const campaign of [false, true]) {
-    let s = createBattle({ seed: 1, enemyId: 'gonggong', campaign, deck: ['nudge', 'nudge', 'nudge'] })
-    s.phase = 'modify'
-    s.energy = 3
-    s.spell.shield = 200
-    s.reels[0].locked = true
-    for (let i = 0; i < 3; i++) {
-      s = combatReducer(s, { type: 'card', reel: 0, index: 0, direction: 1 })[0]
-      assert.equal(bloodCost(s), campaign && i === 2 ? 8 : 0)
+test('连回用同一轴破镜会额外反震，换轴或双克可化解，锁象减半', () => {
+  const s = createBattle({ seed: 302, enemyId: 'chaos', campaign: true })
+  s.phase = 'modify'
+  s.stage = 2
+  s.shadow = structuredClone(s.reels)
+  s.reels[0].locked = true
+  s.previousLocks = [s.reels[0].slots[1].uid, '', '']
+  const repeated = preview(s)
+  assert.ok(repeated.stunned)
+  assert.equal(repeated.clash.recoil, 48)
+  s.reels.push(startReel('wing', ['plume']), startReel('aura', ['night']))
+  s.reels[4].locked = true
+  assert.equal(preview(s).clash.recoil, 24)
+  s.reels[4].locked = false
+  s.reels[0].locked = false
+  s.reels[1].locked = true
+  assert.equal(preview(s).clash.recoil, 30)
+  s.reels[0].locked = true
+  s.reels[1].currentIndex = 4
+  s.reels[2].currentIndex = 3
+  assert.ok(preview(s).clash.interrupted)
+  assert.equal(preview(s).clash.recoil, 10)
+})
+
+test('精英和首领前三张不加费，第四张起每张多一气，包括零费牌，次回合重置', () => {
+  for (const enemyId of ['gonggong', 'gudiaoElite', 'lushu'])
+    for (const campaign of [false, true]) {
+      const extra = Number(campaign && enemyId !== 'lushu')
+      let s = createBattle({ seed: 1, enemyId, campaign })
+      s.phase = 'modify'
+      s.hand = ['gather', 'gather', 'gather', 'lock', 'bind']
+      s.costs = [0, 0, 0, 0, 1]
+      s.energy = 3
+      s.spell.shield = 200
+      s.reels[0].locked = true
+      for (let i = 0; i < 3; i++) {
+        assert.equal(cardCost(s, 0), 0)
+        s = combatReducer(s, { type: 'card', index: 0, choice: 'shield' })[0]
+      }
+      assert.equal(s.energy, 3)
+      assert.equal(preview(s).clash.recoil, 0)
+      assert.equal(cardSurcharge(s), extra)
+      assert.equal(cardCost(s, 0), extra)
+      assert.equal(cardCost(s, 1), 1 + extra)
+      const lock = { type: 'card', reel: 1, index: 0 } as const
+      if (extra) {
+        const poor = { ...s, energy: 0 }
+        assert.equal(combatReducer(poor, lock)[0], poor)
+      }
+      s = combatReducer(s, lock)[0]
+      assert.equal(s.energy, 3 - extra)
+      assert.equal(s.costs[0], 1)
+      s = combatReducer(s, { type: 'card', index: 0 })[0]
+      assert.equal(s.energy, 2 - extra * 2)
+      const p = preview(s)
+      const next = combatReducer(s, { type: 'attack' })[0]
+      assert.equal(next.hp, p.clash.hpAfter)
+      assert.equal(next.hp, s.hp)
+      assert.equal(next.turn, 2)
+      assert.equal(cardSurcharge(next), 0)
     }
-    const p = preview(s)
-    const next = combatReducer(s, { type: 'attack' })[0]
-    assert.equal(next.hp, p.clash.hpAfter)
-    assert.equal(bloodCost(next), 0)
-  }
 })
 
 test('归脉每场只在首次带进化部位出击时回复', () => {

@@ -10,6 +10,7 @@ import { prices, offerings } from '../src/data/journey'
 import { canLearn, nodes } from '../src/engine/roots'
 import {
   canSpin,
+  cardCost,
   combatReducer,
   preview,
   type BattleAction,
@@ -42,10 +43,10 @@ function value(b: BattleState, legacy: boolean) {
 
 function* targets(b: BattleState, legacy: boolean): Generator<BattleAction> {
   if (!legacy && b.freeLocks) {
-    for (const [reel, r] of b.reels.slice(0, 3).entries()) if (!r.locked) yield { type: 'lock', reel }
+    for (const [reel, r] of b.reels.entries()) if (!r.locked) yield { type: 'lock', reel }
   }
   for (const [index, id] of b.hand.entries()) {
-    if (b.costs[index] > b.energy) continue
+    if (cardCost(b, index) > b.energy) continue
     // These would roll the wheel in a hypothetical child state. Neither
     // pilot is allowed to compare that future result to the current hand.
     if (['remake', 'almanac', 'tempest', 'gamble'].includes(id)) continue

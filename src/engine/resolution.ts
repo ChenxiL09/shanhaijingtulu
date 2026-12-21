@@ -1,12 +1,13 @@
+import { partBeat, finishSteps } from './steps'
 import { rootFactor, rootHealing } from './roots'
 import { matchup, project } from './clash'
-import { bloodCost, anchored, pressure, pressureFactor } from './pressure'
+import { anchored, pressure, pressureFactor } from './pressure'
 import { charm } from './controls'
 import { bossRules } from '../data/bossRules'
 import { talentBonus } from '../data/naming'
 import { cards, relics } from '../data'
 import type { BattleState, Preview } from './battleTypes'
-import { available, currentPart, evaluateFormation, hasElement, hasGenus, valid } from './evaluator'
+import { attuned, available, currentPart, evaluateFormation, hasElement, hasGenus, valid } from './evaluator'
 import { noBonus } from './setup'
 
 // A single strike cannot bypass a new phase of the hidden boss.
@@ -29,17 +30,16 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   }
   const { reels, enemyId, spell } = state
   const formation = evaluateFormation(state)
-  const { kind, recipeId } = formation
+  const { kind, recipeId, pure = [] } = formation
+  const steps: import('./steps').ResolutionStep[] = []
   const duel = matchup(state, kind)
   const awake = recipeId === 'baize'
   const rebel = recipeId === 'qiongqi'
   if (awake || rebel) {
-    duel.ward = 0
     duel.guarded = false
     duel.factor = Math.max(1, duel.factor)
   }
   const has = (id: string) => !shadow && state.relics.includes(id)
-  const trio = reels.slice(0, 3)
   const axes = reels.filter(available)
   const next = noBonus()
   if (!shadow && spell.bank) {
@@ -119,6 +119,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     const prior = { baseAttack, baseShield, mult, xMult, selfDamage }
     const triggers = repeats(reel) + (counts[reel.axis] ?? 0)
     for (let n = 0; n < triggers; n++) {
+      const beforeBeat = { baseAttack, baseShield, mult }
       // Slot investments, temporary attack and independent factors are paid once.
       // Extra triggers replay the creature, not the whole forge.
       const slotActive = !state.campaign || n === 0
@@ -169,6 +170,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
             break
         }
       }
+      partBeat(steps, state, reel, n, beforeBeat, { baseAttack, baseShield, mult })
     }
     if (trace) {
       const extra = [
@@ -196,6 +198,29 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     healing += rootHealing(state)
   }
   let extraDamage = 0
+  if (pure.includes('wood')) {
+    next.draws++
+    next.singleDiscount++
+    trace?.attack.push('纯木 · 下回多抽 1 张，随机 1 张减费')
+  }
+  if (pure.includes('bird')) {
+    next.spins++
+    trace?.attack.push('纯羽禽 · 下回合转数 +1')
+  }
+  if (pure.includes('deity')) {
+    next.energy++
+    trace?.attack.push('纯神魔 · 下回灵气 +1')
+  }
+  if (pure.includes('earth') && duel.shieldCap !== null) {
+    duel.shieldCap++
+    trace?.attack.push('纯土 · 盾倍率上限 +1')
+  }
+  if (pure.includes('scale')) {
+    baseShield = Math.floor(baseShield * 1.25)
+    const stacks = Math.floor(baseShield / 20) / 10
+    mult += stacks
+    trace?.attack.push('纯鳞虫 · 基础盾 ×1.25，倍率 +' + stacks)
+  }
   if (has('shellDrum') && duel.bodyGuard && (state.spinsLeft || spell.freeSpin)) {
     const drum = Math.floor(baseShield * 0.45)
     baseAttack += drum
@@ -219,6 +244,14 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     source(name, n)
     xMult *= n
   }
+  const harmony = attuned(reels)
+  if (harmony) factor('天人感应', 1.15)
+  if (enemyId === 'chaos' && kind === 'custom' && !shadow) factor('自创破沌', 1.3)
+  if (pure.includes('eldritch')) {
+    factor('纯诡异', 1.25)
+    selfDamage += 4
+    trace?.cost.push('纯诡异 · 自损　−4')
+  }
   if (has('mirror') && (kind === 'mixed' || kind === 'custom'))
     factor('百相鉴', 1.09 ** new Set(axes.filter(valid).map((r) => currentPart(r).genus)).size)
   if (has('thorn') && state.hp * 2 < state.maxHp) factor('荆棘冠', selfDamage ? 1.6 : 1.36)
@@ -238,10 +271,20 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     pierce = true
     factor('穷奇 · 诡异', 1.22 ** axes.filter((r) => valid(r) && hasGenus(r, 'eldritch')).length)
   }
-  const fire = kind === 'pure' && trio.every((r) => hasElement(r, 'fire'))
-  if (kind === 'pure' && !fire && trio.every((r) => hasGenus(r, 'beast'))) {
+  if (pure.includes('beast')) {
     trace?.attack.push('纯血走兽　基础攻 ×1.15，向下取整')
     baseAttack = Math.floor((baseAttack * 115) / 100)
+  }
+  const metal = pure.includes('metal')
+  if (metal) {
+    const shred = Math.floor((baseAttack * 15) / 100)
+    extraDamage += shred
+    trace?.attack.push('纯金 · 无视半盾，破甲 +' + shred)
+  }
+  if (pure.includes('fire')) {
+    const burn = Math.floor(baseAttack * 0.8)
+    extraDamage += burn
+    trace?.attack.push('纯火 · 穿盾灼烧 +' + burn)
   }
   const spirit = kind === 'spirit' || kind === 'custom'
   for (const id of state.relics) {
@@ -270,16 +313,17 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   if (enemyId === 'zhuyin' && !awake) shieldX = state.daylight ? 0 : bossRules.nightShield
   mult = Number(mult.toFixed(6))
   xMult = Number(xMult.toFixed(6))
+  if (pure.includes('water')) {
+    shieldX *= 1.35
+    trace?.attack.push('纯水 · 总盾 ×1.35')
+  }
   if (recipeId === 'xuanwu') {
     shieldX *= 2
     trace?.attack.push('玄武 · 总盾 ×2，反震六成')
   }
   let trueDamage =
     extraDamage +
-    Math.round(
-      ((recipeId === 'yinglong' ? Math.round(baseAttack * 0.4) * 2 : 0) + (fire ? 20 : 0) + state.curse) *
-        time,
-    )
+    Math.round(((recipeId === 'yinglong' ? Math.round(baseAttack * 0.4) * 2 : 0) + state.curse) * time)
   // Round final damage to the nearest integer: 122 × 5.8 × 1.3 → 920.
   const hit = () => Math.round(baseAttack * mult * xMult + 1e-8) + trueDamage
   const shieldMult = shadow ? mult : Math.min(mult, duel.shieldCap ?? mult)
@@ -291,9 +335,6 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   if (recipeId === 'xuanwu') trueDamage += Math.round(guard(0) * 0.6)
   const lawMet =
     state.law === 'shield' ? guard(hit()) >= bossRules.lawShield : state.law === 'cycle' && kind === 'cycle'
-  if (!shadow && !rebel && !awake && state.campaign && enemyId === 'luwu' && state.turn === 1) {
-    duel.ward = lawMet ? 0 : Math.floor(state.enemyMaxHp / 2)
-  }
   if (lawMet) {
     xMult *= 2
     source('奉律', 2)
@@ -312,21 +353,39 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
       ? Math.floor(damage * 0.4)
       : 0
   const enemyShield = shatter ? 0 : state.enemyShield - devoured + added
-  const blocked = pierce ? 0 : Math.min(enemyShield, damage - trueDamage)
+  const cover = metal ? Math.floor(enemyShield / 2) : enemyShield
+  const blocked = pierce ? 0 : Math.min(cover, damage - trueDamage)
   const pivot =
     state.campaign && enemyId === 'xingtian' && state.stage === 1 ? Math.floor(state.enemyMaxHp / 2) : 0
   const floor = shadow ? 0 : Math.max(phaseFloor(state), duel.ward, pivot)
-  const terrain = shadow
-    ? { recoil: 0, volleys: 0 }
-    : awake
-      ? { recoil: bloodCost(state), volleys: 0 }
+  const terrain =
+    shadow || awake
+      ? { recoil: 0, volleys: 0 }
       : pressure(state, { damage, kind, evil, lawMet, counters: duel.advantage.length })
+  const reflected = !!(
+    !shadow &&
+    enemyId === 'chaos' &&
+    state.stage > 1 &&
+    recipeId &&
+    state.memorized?.includes(recipeId) &&
+    !duel.interrupted
+  )
+  if (reflected) terrain.recoil += 12
+  if (duel.auraGuard && terrain.recoil) {
+    terrain.recoil = Math.ceil(terrain.recoil / 2)
+    trace?.attack.push('锁象 · 场地反伤减半')
+  }
+  if (duel.wingGuard && terrain.volleys && !stunned && damage - blocked < state.enemyHp)
+    trace?.attack.push('锁翼 · 抵消一段追击')
   if (trueDamage) trace?.attack.push('穿盾真伤　+' + trueDamage)
   if (blocked) trace?.attack.push('敌方护盾吸收　−' + blocked)
   if (floor && damage - blocked > state.enemyHp - floor)
     trace?.attack.push('护心或换相　敌方至少保留 ' + floor + ' 气血')
   selfDamage += terrain.recoil
   const receipt: Omit<Preview, 'clash'> = {
+    steps,
+    attuned: harmony,
+    reflected,
     formation,
     baseAttack,
     baseShield,
@@ -335,6 +394,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     damage,
     shield,
     healing,
+    waterHealing: 0,
     selfDamage,
     devoured,
     trueDamage,
@@ -344,6 +404,20 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     lawMet,
   }
   const result: Preview = { ...receipt, clash: project(state, duel, receipt, next.weak, floor, terrain) }
+  // A stopped, interrupted or lethal response isn't a full block. Apply
+  // the heal after projection so it cannot pay the cost of the attack.
+  if (
+    pure.includes('water') &&
+    result.clash.incoming > 0 &&
+    result.clash.loss === 0 &&
+    result.clash.hpAfter > 0
+  ) {
+    result.waterHealing = 3
+    result.healing += result.waterHealing
+    result.clash.hpAfter = Math.min(state.maxHp, result.clash.hpAfter + 3)
+    trace?.attack.push('纯水 · 全挡回春 +3')
+  }
+  finishSteps(state, result)
   return { result, next, curse }
 }
 

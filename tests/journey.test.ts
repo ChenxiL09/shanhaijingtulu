@@ -299,7 +299,7 @@ test('有无天赋均能以真实动作覆盖两条地脉与轮换首领，混�
 })
 
 test('第十二劫有可行的三阶段通关路径', () => {
-  const { j, stages, actions } = expedition({ seed: 117, trial: 12 }, 1, true, true)
+  const { j, stages, actions } = expedition({ seed: 44, trial: 12 }, 0, true, true)
   assert.ok(actions.some((a) => a.type === 'learn'))
   assert.equal(j.battle.phase, 'won')
   assert.equal(j.battle.enemyId, 'chaos')

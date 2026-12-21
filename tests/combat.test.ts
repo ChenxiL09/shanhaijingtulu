@@ -548,7 +548,8 @@ test('羽翼法相重演与天象独立乘区不参与前三轴牌型，破云�
   s.reels.push(startReel('wing', ['axe', 'wings']), startReel('aura', ['meteor']))
   const p = preview(s)
   assert.equal(p.formation.recipeId, 'taotie')
-  assert.deepEqual([p.baseAttack, p.mult, p.xMult, p.damage], [44, 5.4, 2, 475])
+  assert.deepEqual([p.baseAttack, p.mult, p.xMult, p.damage], [44, 5.4, 2.3, 546])
+  assert.equal(p.attuned, true)
   s.reels[3].currentIndex = 1
   s.reels[0].currentIndex = 0
   s.enemyShield = 700
@@ -557,7 +558,7 @@ test('羽翼法相重演与天象独立乘区不参与前三轴牌型，破云�
   assert.equal(pierce.hpDamage, pierce.damage)
 })
 
-test('混沌初阶封印上古真灵，锁血转入独立五轴镜像，下回合暗影重新转动', () => {
+test('混沌初阶古方基础倍率减半但保留吞盾，锁血转入独立五轴镜像，下回合暗影重新转动', () => {
   const s = fixed('chaos', [5, 0, 0])
   s.reels.push(startReel('wing', ['axe', 'wings']), startReel('aura', ['night', 'meteor']))
   s.reels[2].slots[0].permAttackBonus = 5
@@ -565,12 +566,17 @@ test('混沌初阶封印上古真灵，锁血转入独立五轴镜像，下回�
   s.enemyHp = 5001
   s.enemyShield = 20
   const sealed = preview(s)
-  assert.equal(sealed.formation.kind, 'pair')
-  assert.equal(sealed.devoured, 0)
+  assert.equal(sealed.formation.kind, 'spirit')
+  assert.equal(sealed.formation.baseMult, 2.5)
+  assert.equal(sealed.devoured, 20)
   assert.equal(sealed.hpDamage, 1)
   const [mirror, events] = combatReducer(s, { type: 'attack' })
   assert.ok(events.some((e) => e.type === 'stage'))
   assert.equal(mirror.stage, 2)
+  assert.deepEqual(mirror.memorized, ['taotie'])
+  assert.match(mirror.intent.description, /记 饕餮/)
+  assert.equal(preview(mirror).reflected, true)
+  assert.equal(preview(mirror).clash.recoil, 12)
   assert.equal(mirror.enemyHp, 5000)
   assert.equal(mirror.shadow.length, 5)
   assert.equal(
@@ -732,16 +738,16 @@ test('双土打断蛊雕的水系腐骨，避免伤害、敌盾和废槽', () =>
   assert.equal(next.hp, p.clash.hpAfter)
 })
 
-test('首回合护心限制真实扣血，双克可直接突破，第二回合自然解除', () => {
+test('白虎首回合护心已解除，同一轮用饕餮或双克均可一击降伏', () => {
   const s = fixed('baihu', [5, 0, 0])
   s.spell.attack = 100
   const p = preview(s)
   assert.ok(p.damage > s.enemyHp)
-  assert.equal(p.hpDamage, 130)
-  assert.equal(p.clash.ward, 130)
+  assert.equal(p.hpDamage, p.damage)
+  assert.equal(p.clash.ward, 0)
   const next = act(s, { type: 'attack' })
-  assert.equal(next.enemyHp, 130)
-  assert.equal(preview(next).clash.ward, 0)
+  assert.equal(next.enemyHp, 0)
+  assert.equal(next.phase, 'won')
   const counter = fixed('baihu', [2, 4, 3])
   counter.spell.attack = 100
   assert.equal(preview(counter).clash.ward, 0)

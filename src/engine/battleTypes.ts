@@ -1,3 +1,4 @@
+import type { PureTrait } from './evaluator'
 import type { Clash } from './clash'
 import type { CustomSpeciesRecord, ReelState } from '../types/game'
 
@@ -61,6 +62,7 @@ export interface BattleState extends Required<BattleConfig> {
   reversed: boolean
   stage: number
   shadow: ReelState[]
+  memorized?: string[]
   log: string[]
   next: {
     energy: number
@@ -113,11 +115,15 @@ export interface Formation {
   name: string
   baseMult: number
   recipeId?: string
+  pure?: PureTrait[]
   signature?: string
   matched: number[]
   description: string
 }
 export interface Preview {
+  steps: import('./steps').ResolutionStep[]
+  attuned: boolean
+  reflected: boolean
   lawMet: boolean
   clash: Clash
   formation: Formation
@@ -129,6 +135,7 @@ export interface Preview {
   shield: number
   hpDamage: number
   healing: number
+  waterHealing: number
   selfDamage: number
   devoured: number
   trueDamage: number

@@ -10,7 +10,8 @@ import {
   combatReducer,
   type BattleState,
 } from '../src/engine/combatReducer'
-import { pressureHint } from '../src/engine/pressure'
+import { lawGuard, pressureHint } from '../src/engine/pressure'
+import { openingArmor, wardedEnemies } from '../src/data/duels'
 import { createJourney, afterBattle, journeyReducer } from '../src/engine/journey'
 
 function field(enemyId: string, faces = [0, 0, 0]) {
@@ -44,6 +45,24 @@ test('游历先保留入门资源，再减少基础转数与灵气，固定试�
   assert.equal(preview(pinned).clash.volleys, 0)
   const swift = createBattle({ seed: 223, machineId: 'fox', enemyId: 'baihu', campaign: true })
   assert.equal(swift.spinsLeft, 2)
+})
+
+test('南山凡兽起手盾只加一次，空打留血，追加聚灵可在第一回合直接斩杀', () => {
+  for (const [id, faces] of [
+    ['xingxing', [4, 4, 0]],
+    ['lushu', [1, 5, 1]],
+  ] as const) {
+    const s = field(id, [...faces])
+    s.hand = ['gather']
+    s.costs = [1]
+    const raw = preview(s)
+    assert.ok(raw.damage >= s.enemyHp && raw.hpDamage < s.enemyHp)
+    const next = attack(s)
+    assert.equal(next.turn, 2)
+    assert.equal(next.enemyShield, raw.enemyShieldAfter)
+    const boosted = combatReducer(s, { type: 'card', index: 0, choice: 'attack' })[0]
+    assert.equal(attack(boosted).phase, 'won')
+  }
 })
 
 test('南山雨鹿首回伤害减半，可以留转、留免费转或拼成相生穿透', () => {
@@ -130,7 +149,7 @@ test('寅支卯粮斩杀时透支结转到下一场首回合，只偿还一次',
   assert.equal(nextBattle(attack(noBorrow), 'yulu').energy, 3)
 })
 
-test('陆吾首回只认律令，双克仍可断招，留气可免惩罚却无法破护心', () => {
+test('陆吾违令仍可双克打断、留气免罚，破盾后无半血限制', () => {
   const s = field('luwu')
   s.energy = 2
   s.law = 'shield'
@@ -139,8 +158,9 @@ test('陆吾首回只认律令，双克仍可断招，留气可免惩罚却无�
   assert.equal(p.lawMet, false)
   assert.equal(p.clash.interrupted, true)
   assert.equal(p.clash.recoil, 0)
-  assert.equal(p.hpDamage, 700)
-  assert.equal(attack(s).enemyHp, 700)
+  assert.equal(p.clash.ward, 0)
+  assert.equal(p.hpDamage, p.damage - s.enemyShield)
+  assert.equal(attack(s).phase, 'won')
   assert.equal(attack({ ...s, campaign: false }).phase, 'won')
   s.spell.shield = 80
   assert.equal(preview(s).lawMet, true)
@@ -246,23 +266,49 @@ test('相柳分段追击随克制递减，共工逆流封轴可预防且仅持�
   assert.equal(attack(surge).reels[0].brokenTurns, 0)
 })
 
-test('玄武首回护心独立于双克，锁首留转或相生都能破；普通试炼仍按双克', () => {
-  const s = field('xuanwu', [5, 0, 0])
-  s.spell.attack = 2000
-  s.spinsLeft = 0
-  const c = preview(s)
-  assert.equal(c.clash.interrupted, true)
-  assert.equal(c.hpDamage, s.enemyMaxHp / 2)
-  assert.match(c.clash.warning, /留转锁首或相生/)
-  assert.equal(preview({ ...s, campaign: false }).clash.ward, 0)
-  s.reels[0].locked = true
-  assert.ok(preview(s).clash.ward)
-  s.spinsLeft = 1
-  assert.equal(preview(s).clash.ward, 0)
-  const cycle = field('xuanwu', [0, 3, 3])
-  cycle.spinsLeft = 0
-  assert.equal(preview(cycle).formation.kind, 'cycle')
-  assert.equal(preview(cycle).clash.ward, 0)
+test('仅保留三位强制换相的首回护心，其他强敌改为可穿透、可抢夺的起始护盾', () => {
+  assert.deepEqual(wardedEnemies, new Set(['xingtian', 'gonggong', 'chaos']))
+  for (const id of Object.keys(enemies)) {
+    const s = field(id)
+    assert.equal(!!preview(s).clash.ward, wardedEnemies.has(id), id)
+    if (!(id in openingArmor)) continue
+    assert.equal(s.enemyShield, openingArmor[id])
+    const basic = createBattle({ seed: 223, enemyId: id })
+    assert.equal(basic.enemyShield, 0)
+    s.spell.attack = 12000
+    assert.equal(attack(s).phase, 'won', id)
+  }
+  const armored = field('xuanwu', [0, 5, 0])
+  assert.ok(preview(armored).clash.guarded)
+  armored.reels[0].locked = true
+  assert.equal(preview(armored).clash.guarded, false)
+  armored.reels.push(startReel('wing', ['wings']))
+  assert.equal(preview(armored).hpDamage, preview(armored).damage)
+  assert.equal(preview(armored).enemyShieldAfter, armored.enemyShield)
+})
+
+test('陆吾第三张起先叠盾，敲山可以当张反夺，饕餮可吞剩余敌盾，非法操作不叠盾', () => {
+  const s = field('luwu', [5, 0, 0])
+  s.hand = ['gather', 'gather', 'ransom', 'lock']
+  s.costs = [0, 0, 1, 0]
+  s.enemyShield = 0
+  const action = { type: 'card', index: 0, choice: 'shield' } as const
+  const one = combatReducer(s, action)[0]
+  assert.equal(lawGuard(one), 0)
+  const two = combatReducer(one, action)[0]
+  assert.equal(two.enemyShield, 0)
+  assert.equal(lawGuard(two), 18)
+  assert.equal(combatReducer(two, { type: 'card', index: 1, reel: 40 })[0], two)
+  const three = combatReducer(two, { type: 'card', index: 0 })[0]
+  assert.equal(three.spell.attack, 9)
+  assert.equal(three.enemyShield, 0)
+  assert.equal(three.energy, 1)
+  const four = combatReducer(three, { type: 'card', index: 0, reel: 1 })[0]
+  assert.equal(four.energy, 0)
+  assert.equal(four.enemyShield, 18)
+  assert.equal(preview(four).devoured, 18)
+  assert.equal(preview(four).enemyShieldAfter, 0)
+  assert.equal(lawGuard({ ...four, campaign: false }), 0)
 })
 
 test('游历共工首击即使双克斩杀也止于半血，下一回合逆序后可击破', () => {
@@ -284,17 +330,19 @@ test('游历共工首击即使双克斩杀也止于半血，下一回合逆序�
   assert.equal(attack({ ...wave, campaign: false }).phase, 'won')
 })
 
-test('游历烛阴首击在白昼止于半血，切入黑夜后仍能双克破护心', () => {
+test('游历烛阴可昼夜一击斩杀，切换昼夜仍改变伤害与护盾', () => {
   const sun = field('zhuyin', [2, 4, 3])
   sun.daylight = true
   sun.spell.attack = 4200
   const day = preview(sun)
   assert.ok(day.damage > sun.enemyMaxHp)
   assert.equal(day.clash.interrupted, true)
-  assert.equal(day.hpDamage, 1950)
-  assert.match(day.clash.warning, /入夜双克/)
-  assert.equal(attack(sun).enemyHp, 1950)
+  assert.equal(day.hpDamage, day.damage - sun.enemyShield)
+  assert.equal(day.shield, 0)
+  assert.equal(attack(sun).phase, 'won')
   const dark = { ...sun, daylight: false }
+  assert.ok(preview(dark).damage < day.damage)
+  assert.ok(preview(dark).shield > 0)
   assert.equal(preview(dark).clash.ward, 0)
   assert.equal(attack(dark).phase, 'won')
   assert.equal(attack({ ...sun, campaign: false }).phase, 'won')

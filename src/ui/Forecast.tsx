@@ -1,6 +1,6 @@
 import { cards } from '../data'
-import { bloodCost, sealCost, pressureHint, taxRate } from '../engine/pressure'
-import { combatReducer, preview, type BattleState } from '../engine/combatReducer'
+import { sealCost, pressureHint, lawGuard } from '../engine/pressure'
+import { cardCost, combatReducer, preview, type BattleState } from '../engine/combatReducer'
 import { arcanaHint } from './arcanaPreview'
 
 const sign = (n: number) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0')
@@ -18,43 +18,51 @@ export function forecast(s: BattleState, index: number) {
     if (after === s) return ''
     if (after.phase === 'lost') return '气运耗尽'
     const q = preview(after)
-    return (
-      '伤害 ' +
-      base.hpDamage +
-      ' → ' +
-      q.hpDamage +
-      '　盾 ' +
-      base.shield +
-      ' → ' +
-      q.shield +
-      '　气运 ' +
-      sign(base.clash.hpAfter - s.hp) +
-      ' → ' +
-      sign(q.clash.hpAfter - s.hp)
-    )
+    const lines: string[] = []
+    const diff = (label: string, a: number, b: number) => {
+      if (a !== b) lines.push(label + ' ' + a + '→' + b)
+    }
+    diff('锁魂钉', s.freeLocks, after.freeLocks)
+    if (id === 'bind') lines.push('已锁轴攻防 ×' + card.params!.factor)
+    diff('转数', s.spinsLeft, after.spinsLeft)
+    if (after.hand.length > s.hand.length - 1) lines.push('入手 +' + (after.hand.length - s.hand.length + 1))
+    if (after.energy > s.energy) diff('灵气', s.energy, after.energy)
+    if (lawGuard(s)) lines.push('陆吾叠盾 +' + lawGuard(s))
+    diff('伤害', base.hpDamage, q.hpDamage)
+    diff('盾', base.shield, q.shield)
+    diff('气运', base.clash.hpAfter, q.clash.hpAfter)
+    return lines.join(' · ')
   }
+  if (cardCost(s, index) > s.energy)
+    return { text: '灵气不足 · 还需 ' + (cardCost(s, index) - s.energy), denied: true }
   const text = id === 'gather' ? '攻　' + delta('attack') + '\n盾　' + delta('shield') : delta()
-  return text ? { text: (hint ? hint.text + '\n' : '') + text, denied: false } : hint
+  return text
+    ? { text: (hint ? hint.text + '\n' : '') + text, denied: false }
+    : (hint ?? { text: card.description, denied: false })
 }
 export function Ledger({ state: s, type }: { state: BattleState; type: 'cost' | 'attack' }) {
   const trace = { attack: [] as string[], cost: [] as string[] }
   const p = preview(s, trace),
-    c = p.clash,
-    tax = bloodCost(s)
+    c = p.clash
   if (c.pierce) trace.cost.push('敌方反击穿盾　−' + c.pierce)
   if (c.loss > c.pierce) trace.cost.push('反击与追击未挡　−' + (c.loss - c.pierce))
   const stamp = p.formation.recipeId === 'baize' ? 0 : sealCost(s, c.advantage.length)
-  if (stamp) trace.cost.push('劫印 · 转尽　−8')
-  if (c.recoil > tax + stamp) {
+  const stampPaid = Math.min(c.recoil, c.auraGuard ? Math.ceil(stamp / 2) : stamp)
+  if (stampPaid) trace.cost.push('劫印 · 转尽　−' + stampPaid)
+  if (c.wingGuard) trace.cost.push('锁翼 · 可拦截一段追击')
+  if (c.auraGuard) trace.cost.push('锁象 · 场地反伤减半')
+  if (c.reduced) trace.cost.push('纯土 · 减免 ' + c.reduced)
+  if (c.recoil > stampPaid) {
     const title =
       s.enemyId === 'chaos' && s.stage > 1
-        ? '镜映 · 同位同形'
+        ? p.reflected
+          ? '镜映 · 同形与旧方'
+          : '镜映 · 同位同形'
         : s.enemyId === 'luwu'
           ? '违背律令'
           : pressureHint(s).split(' · ')[0]
-    trace.cost.push(title + '　−' + (c.recoil - tax - stamp))
+    trace.cost.push(title + '　−' + (c.recoil - stampPaid))
   }
-  if (tax) trace.cost.push('第 3 张起反噬 ' + tax / taxRate + ' 次　−' + tax)
   if (p.healing) {
     const landed = Number(
       trace.cost

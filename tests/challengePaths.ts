@@ -89,10 +89,6 @@ export const challengePaths: BattleAction[][] = [
     { type: 'spin' },
     { type: 'card', index: 2, reel: 0, slot: 3 },
     { type: 'attack' },
-    { type: 'spin' },
-    { type: 'card', index: 1, reel: 1 },
-    { type: 'card', index: 0, reel: 0, slot: 3 },
-    { type: 'attack' },
   ],
   // 12
   [

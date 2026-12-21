@@ -3,7 +3,14 @@ import { BookOpen, Check, ChevronRight, Feather, Flame, PenLine, Shield, Waves }
 import { machines, parts, recipes } from '../data'
 import { talentBonus } from '../data/naming'
 import type { BattleAction, BattleState, SpeciesRecord } from '../engine/battleTypes'
-import { currentPart, matchesRecipe, valid, spiritMultiplier } from '../engine/evaluator'
+import {
+  currentPart,
+  matchesRecipe,
+  valid,
+  spiritMultiplier,
+  pureTraits,
+  evaluateFormation,
+} from '../engine/evaluator'
 import { speciesLore, spiritGoal, talents, speciesNameLimit } from '../engine/progression'
 import type { TrueSpiritRecipe } from '../types/game'
 import { Corners, Creature, Zodiac, partArt } from './Art'
@@ -43,7 +50,7 @@ function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecip
       </button>
       <div className="cx-heading">
         {recipe.name}
-        <b>×{mult.toFixed(1)}</b>
+        <b>×{sealed ? +(mult * 0.5).toFixed(2) : mult.toFixed(1)}</b>
       </div>
       <div className="cx-parts">
         {pieces.map(({ ids, matched, wild }) => (
@@ -79,7 +86,15 @@ function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecip
           ))}
         </span>
       </div>
-      {complete && <div className="cx-stamp">{sealed ? '封禁' : '相合'}</div>}
+      {complete && (
+        <div className="cx-stamp">
+          {sealed
+            ? '折半'
+            : state.enemyId === 'chaos' && state.memorized?.includes(recipe.id)
+              ? '镜反'
+              : '相合'}
+        </div>
+      )}
       <Corners />
     </article>
   )
@@ -158,6 +173,11 @@ function Species({ state, entries }: { state: BattleState; entries: SpeciesRecor
 export function Codex({ state }: { state: BattleState }) {
   const [page, turn] = useState(0)
   const [custom, showCustom] = useState(false)
+  const [pure, open] = useState(false)
+  const current =
+    state.phase === 'modify' && !state.reels.some((r) => r.blinded)
+      ? evaluateFormation(state).pure
+      : undefined
   const entries = Object.values(state.customSpecies).sort(
     (a, b) =>
       Number(b.isPromoted) - Number(a.isPromoted) ||
@@ -167,20 +187,60 @@ export function Codex({ state }: { state: BattleState }) {
   return (
     <div className="cx-book">
       <nav className="cx-nav" aria-label="图鉴分卷">
-        <button aria-pressed={!custom} onClick={() => showCustom(false)}>
+        <button
+          aria-pressed={!custom && !pure}
+          onClick={() => {
+            showCustom(false)
+            open(false)
+          }}
+        >
           <BookOpen /> 上古真灵
         </button>
-        <button aria-pressed={custom} onClick={() => showCustom(true)}>
+        <button
+          aria-pressed={custom}
+          onClick={() => {
+            showCustom(true)
+            open(false)
+          }}
+        >
           <Feather /> 自创异种 <small>{entries.length}</small>
         </button>
+        <button
+          aria-pressed={pure}
+          onClick={() => {
+            showCustom(false)
+            open(true)
+          }}
+        >
+          <Flame />
+          纯血十脉
+        </button>
         {!custom &&
+          !pure &&
           ['卷一', '卷二', '卷三'].map((t, i) => (
             <button key={i} aria-pressed={i === page} onClick={() => turn(i)}>
               {t}
             </button>
           ))}
       </nav>
-      {custom ? (
+      {pure ? (
+        <>
+          <div className="blood-scroll">
+            {Object.entries(pureTraits).map(([id, t], i) => (
+              <article key={id} className={current?.some((key) => key === id) ? 'resonant' : ''}>
+                <i>{'金木水火土兽鳞羽神诡'[i]}</i>
+                <span>
+                  <b>{t.name}</b>
+                  {t.description}
+                </span>
+              </article>
+            ))}
+          </div>
+          <div className="cx-legend">
+            首、躯、尾同五行或同科属成纯血，两脉可并发　·　天象与三轴主行相合或相生，天人感应 ×1.15
+          </div>
+        </>
+      ) : custom ? (
         <Species state={state} entries={entries} />
       ) : (
         <>

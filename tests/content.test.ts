@@ -188,7 +188,7 @@ test('足爪及背饰在无网络环境下仍能独立解码', async () => {
 test('帝江翼重演枯骨尾的攻击与自损，朔风翼重演熔岩躯的灵气与自损', () => {
   const { result: first } = resolveParts('ghost', 'obsidian', 'bone', 'dijiangWing')
   assert.equal(first.baseAttack, 24 + 22 + 16 * 2 + 5)
-  assert.equal(first.selfDamage, 6)
+  assert.equal(first.selfDamage, 3 * 2 + 4, '枯骨尾重演两次，纯诡异只扣一次')
   const { result, next } = resolveParts('moonFox', 'blaze', 'cinder', 'iceWing', 'solstice')
   assert.equal(result.selfDamage, 8)
   assert.equal(result.healing, 4)

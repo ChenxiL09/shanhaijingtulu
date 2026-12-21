@@ -666,7 +666,7 @@ export const challenges: Challenge[] = [
     7,
     'seal',
     1,
-    '第一阶段古方失效。跨过五千时，混沌会照搬你的部位，留一手法术破镜。',
+    '初阶古方倍率减半，终结技仍有效。二阶避开旧方，锁同形或双克破镜。',
     { machineId: 'fox', relics: [...provisions, 'stone'], doubled: ['ghost', 'dragon'], vitality: 95 },
   ),
 ]

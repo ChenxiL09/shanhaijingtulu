@@ -1,4 +1,5 @@
 import type { BattleState, Preview } from '../engine/battleTypes'
+import type { ResolutionStep } from '../engine/steps'
 import { currentPart, valid } from '../engine/evaluator'
 import { grade, resonances } from '../engine/highlights'
 import type { ElementType } from '../types/game'
@@ -24,6 +25,15 @@ const finishes: Record<string, AttackKind> = {
   baize: 'wood',
   xuanwu: 'water',
   qilin: 'earth',
+}
+// A long chain accelerates in small steps. Leave headroom for the seal to
+// make contact and for the counter glyph to settle before the actual hit.
+export function beatDuration(kind: ResolutionStep['kind'], index: number, length: number) {
+  if (kind === 'strike') return 0
+  if (kind === 'seal') return 284
+  if (kind === 'sky') return 154
+  if (kind === 'counter') return 116
+  return Math.max(42, 96 - index * 4 - Math.max(0, length - 5) * 2)
 }
 // Milliseconds at normal speed. Sound, life bars, the camera and the ink
 // simulation share the contact frame, including while playing on fast forward.

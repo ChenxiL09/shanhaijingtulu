@@ -35,6 +35,7 @@ function carved(
   return part(id, name, axis, element, genus, atk, shield, mult, fragment, {
     act,
     tier: 'rare',
+    extraGenus: dualLineage[id],
     assetKey: asset,
     description,
     effects,
@@ -45,6 +46,15 @@ const repeat = (targetAxis: 'head' | 'body' | 'tail'): PartEffect => ({
   ...effect('retrigger_axis', 1),
   targetAxis,
 })
+
+// These four carvings bridge the missing head/body and body/tail pairs.
+// Their original affinities remain available for existing builds.
+const dualLineage: Partial<Record<string, PartDefinition['genus']>> = {
+  bixie: 'bird',
+  fogPelt: 'bird',
+  bronzeHide: 'deity',
+  gouMang: 'deity',
+}
 
 // Unlock order is part of saved progression. Append future sets at the end.
 export const ascendedParts = [
@@ -60,8 +70,8 @@ export const ascendedParts = [
     15,
     3,
     0.1,
-    '鬣若赤霞，遇恶则吼',
-    '敌人下回合攻击减半，附加 6 层诅咒。',
+    '鬣若赤霞，双翼蔽日',
+    '兼属羽禽。敌人下回合攻击减半，附加 6 层诅咒。',
     [effect('weaken_enemy_and_curse', 6)],
   ),
   carved(
@@ -77,7 +87,7 @@ export const ascendedParts = [
     15,
     0,
     '腹有金烟，百兽不近',
-    '出击后回复 3 点气运。',
+    '兼属神魔。出击后回复 3 点气运。',
     [effect('heal_hp', 3)],
   ),
   carved(
@@ -93,7 +103,7 @@ export const ascendedParts = [
     4,
     0.35,
     '爪按春泥，草木复苏',
-    '下回合多抽 1 张牌。',
+    '兼属神魔。下回合多抽 1 张牌。',
     [effect('draw_card', 1)],
   ),
   carved(
@@ -160,8 +170,8 @@ export const ascendedParts = [
     11,
     10,
     0.1,
-    '云行于皮，雨不沾毛',
-    '每回合首次重转免费。',
+    '云行于皮，雾凝为羽',
+    '兼属羽禽。每回合首次重转免费。',
     [effect('free_respin', 1, 'on_spin_land')],
   ),
   carved(

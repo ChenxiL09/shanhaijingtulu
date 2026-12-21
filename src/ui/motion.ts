@@ -1,14 +1,18 @@
 import type { BattleState, VisualEvent, Preview } from '../engine/battleTypes'
+import type { ResolutionStep } from '../engine/steps'
 import { cards, parts } from '../data'
-import { attackKind, impactTiming } from './impactTiming'
+import { attackKind, beatDuration, impactTiming } from './impactTiming'
 
 export interface DrumRun {
   start: number
   stop: number
   to: string
   steps: number
+  suspense?: boolean
 }
 export interface Motion {
+  beat?: ResolutionStep
+  sun?: boolean
   highlights?: import('../engine/highlights').SpinHighlightEvent[]
   rolling: number[]
   suspense: number | null
@@ -66,6 +70,45 @@ export const track = [
   [0.963, 0.996],
   [1, 1],
 ]
+// The clutch holds one notch above the winning face, then slips under load.
+export const suspenseTrack = [
+  [0, 0],
+  [0.046, -0.032],
+  [0.115, 0.076],
+  [0.267, 0.499],
+  [0.424, 0.787],
+  [0.557, 0.862],
+  [0.735, 0.89],
+  [0.816, 0.913],
+  [0.892, 1.018],
+  [0.938, 0.993],
+  [0.972, 1.002],
+  [1, 1],
+]
+
+// Side reels may still be free when the core is one face short. Defer just
+// the suspense reel and its jade lock until all the other faces have landed.
+export function presentationOrder(events: VisualEvent[]) {
+  const ordered: VisualEvent[] = []
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i]
+    if (e.type !== 'spin' || e.suspense === null) {
+      ordered.push(e)
+      continue
+    }
+    ordered.push({ ...e, reels: [...e.reels.filter((r) => r !== e.suspense), e.suspense] })
+    const delayed: VisualEvent[] = []
+    while (i + 1 < events.length) {
+      const landing = events[i + 1]
+      if (landing.type !== 'land' && landing.type !== 'lock') break
+      if (landing.reel === e.suspense) delayed.push(landing)
+      else ordered.push(landing)
+      i++
+    }
+    ordered.push(...delayed)
+  }
+  return ordered
+}
 export function drumRuns(events: VisualEvent[], index: number, speed: number) {
   const event = events[index]
   const drums: Record<number, DrumRun> = {}
@@ -75,8 +118,14 @@ export function drumRuns(events: VisualEvent[], index: number, speed: number) {
       const target = events.slice(index + 1).find((e) => e.type === 'land' && e.reel === i)
       if (target?.type !== 'land') continue
       const slow = event.suspense === i
-      const ms = (event.reels.length === 1 ? 525 : 580) + n * 138 + (slow ? 535 : 0)
-      drums[i] = { start, stop: start + ms / speed, to: target.partId, steps: 6 + n + (slow ? 3 : 0) }
+      const ms = slow ? 1120 + n * 76 : (event.reels.length === 1 ? 525 : 580) + n * 138
+      drums[i] = {
+        start,
+        stop: start + ms / speed,
+        to: target.partId,
+        steps: slow ? 9 : 6 + n,
+        suspense: slow,
+      }
     }
   }
   return drums
@@ -84,11 +133,12 @@ export function drumRuns(events: VisualEvent[], index: number, speed: number) {
 export async function animate(
   before: BattleState,
   after: BattleState,
-  events: VisualEvent[],
+  sequence: VisualEvent[],
   frame: (m: Motion, b: BattleState) => void,
   sound: Sound,
   speed: number,
 ) {
+  const events = presentationOrder(sequence)
   const visible = structuredClone(before)
   let motion: Motion = { ...quiet }
   const show = (patch: Partial<Motion>) => {
@@ -108,7 +158,10 @@ export async function animate(
         motion = { ...quiet }
         show({ drums, rolling: e.reels, suspense: e.suspense, cue: 'spinning' })
         sound('spin', undefined, e.reels.length)
-        if (e.suspense !== null) sound('suspense')
+        if (e.suspense !== null && drums[e.suspense]) {
+          const run = drums[e.suspense]
+          sound('suspense', undefined, ((run.stop - run.start) * speed) / 1000)
+        }
         break
       }
       case 'land': {
@@ -116,8 +169,8 @@ export async function animate(
         const drum = motion.drums?.[i]
         if (drum) {
           if (i === motion.suspense) {
-            await until(drum.stop - 297 / speed)
-            sound('land', e.partId, 0.45)
+            await until(drum.start + (drum.stop - drum.start) * 0.706)
+            sound('tooth', undefined, 5)
           }
           await until(drum.stop)
         }
@@ -165,6 +218,14 @@ export async function animate(
         await wait(255)
         break
       case 'seal':
+        // The formation and interruption stamps are already in the strike
+        // timeline. Post-strike status changes still get their own seal.
+        if (
+          strike &&
+          index < events.indexOf(strike) &&
+          strike.result.steps.some((s) => s.kind === (e.text === '破招' ? 'counter' : 'seal'))
+        )
+          break
         show({ caption: '', cue: 'seal-hit', stamp: e.text, contact: undefined })
         await wait(85)
         sound('seal')
@@ -183,14 +244,42 @@ export async function animate(
           e.result.formation.kind === 'custom'
             ? e.result.formation.name
             : (rites[e.result.formation.recipeId ?? ''] ?? techniques[kind])
-        for (const i of [1, 2, 3]) {
-          sound('count' + i)
-          show({ strikeStep: i, caption: '', result: e.result, contact: undefined })
-          await wait(54)
+        let at = performance.now()
+        const { steps } = e.result
+        for (const [i, beat] of steps.entries()) {
+          const { kind } = beat
+          sound('beat', kind, i)
+          if (kind === 'strike') break
+          const delay = beatDuration(kind, i, steps.length)
+          const seal = kind === 'seal'
+          show({
+            beat,
+            result: e.result,
+            contact: undefined,
+            sun: motion.sun || kind === 'sky',
+            strikeStep: kind === 'part' || kind === 'repeat' ? 1 : kind === 'relic' || seal ? 2 : 3,
+            cue: seal ? 'seal-hit' : 'resolving',
+            stamp: seal ? beat.label : '',
+            caption: '',
+          })
+          if (seal) {
+            await until(at + 85 / speed)
+            sound('seal')
+          }
+          at += delay / speed
+          await until(at)
         }
         const { hit, total } = impactTiming('striking', e.result, visible)
         sound('cast', kind)
-        show({ cue: 'striking', skill })
+        show({
+          cue: 'striking',
+          beat: steps.at(-1),
+          result: e.result,
+          strikeStep: 3,
+          stamp: '',
+          skill,
+          caption: '',
+        })
         await wait(hit)
         sound('impact', kind, e.result.hpDamage >= before.enemyHp ? 1.25 : 1)
         visible.enemyShield = e.result.enemyShieldAfter
@@ -207,7 +296,12 @@ export async function animate(
           : [[0, 1]]) {
           if (offset) await until(started + offset / speed)
           const number = Math.round(ratio * amount)
-          show({ caption: amount ? '−' + number : '挡下', foeHP: Math.max(0, before.enemyHp - number) })
+          show({
+            beat: undefined,
+            sun: false,
+            caption: amount ? '−' + number : '挡下',
+            foeHP: Math.max(0, before.enemyHp - number),
+          })
         }
         await until(started + (total - hit) / speed)
         show({ cue: '', caption: '', skill: '' })

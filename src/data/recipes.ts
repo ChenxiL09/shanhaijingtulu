@@ -107,7 +107,7 @@ export const recipes = byId<TrueSpiritRecipe>([
     baseMult: 4.8,
     multPerLevel: 1.25,
     ultimateEffectKey: 'qiongqi_awaken',
-    description: '无视敌盾、护体、减伤与护心。每个诡异部位再乘 1.22。',
+    description: '穿透敌盾与护体，免场地减伤。每个诡异部位再乘 1.22。',
     loreText: '邽山之兽，闻诤则至，啮冠折戟，以恶为翼。',
   },
   {

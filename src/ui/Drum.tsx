@@ -5,7 +5,7 @@ import { memo, useLayoutEffect, useRef, type HTMLAttributes } from 'react'
 import type { ReelState } from '../types/game'
 import { parts, elementNames, genusNames } from '../data'
 import { partArt } from './Art'
-import { track, type DrumRun } from './motion'
+import { track, suspenseTrack, type DrumRun } from './motion'
 
 // 12 engraved faces at 30 degrees, apothem = height / (2 tan(15°)).
 // Data for a landing is sampled once by the engine. Animation is cosmetic.
@@ -23,7 +23,7 @@ export const Drum = memo(function Drum({
     const cylinder = ref.current
     if (!cylinder || simple || run.stop - run.start < 40) return
     const anim = cylinder.animate(
-      track.map(([offset, distance]) => ({
+      (run.suspense ? suspenseTrack : track).map(([offset, distance]) => ({
         transform: 'translateZ(-186.6px) rotateX(' + -30 * run.steps * distance + 'deg)',
         offset,
       })),

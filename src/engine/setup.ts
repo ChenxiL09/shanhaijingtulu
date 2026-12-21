@@ -1,4 +1,5 @@
 import { pressureTurn } from './pressure'
+import { openingArmor } from '../data/duels'
 import { awakenTurn } from './roots'
 import type { ExpeditionTraits } from './battleTypes'
 import { intentIndex, intentScale } from './clash'
@@ -130,7 +131,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits): BattleSta
     costs: [],
     enemyHp: enemyMaxHp,
     enemyMaxHp,
-    enemyShield: trial >= 2 ? 20 : 0,
+    enemyShield: (trial >= 2 ? 20 : 0) + (config.campaign ? openingArmor[enemyId] ?? 0 : 0),
     intent: { name: '', attack: 0, shield: 0, description: '' },
     pendingSpecies: null,
     daylight: false,

@@ -7,6 +7,7 @@ import { Ink, clamp, pigment } from './impactInk'
 import { burst, gather, guard, channelParts } from './impactContact'
 import { grade } from '../engine/highlights'
 import { signatureMove, invocation, apparition } from './impactMoves'
+import { HeavenLight } from './HeavenLight'
 import './impact.css'
 
 const themes: Record<AttackKind, keyof typeof pigment> = {
@@ -272,10 +273,20 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
     // A caption or HP update replaces the visible battle during hit stop.
     // Keep the original pose and clock until the cue itself changes.
   }, [cue, speed, result, counter, simple, intensity])
+  const counterBeat =
+    motion.beat?.kind === 'counter' || motion.beat?.kind === 'strike'
+      ? result?.steps.find((step) => step.kind === 'counter')
+      : undefined
   return (
     <>
       <canvas ref={canvas} className="impact" width="1600" height="460" aria-hidden />
       <canvas ref={halo} className="impact-halo" width="320" height="92" aria-hidden />
+      {motion.sun && <HeavenLight state={state} speed={speed} simple={simple || intensity <= 0} />}
+      {counterBeat && (
+        <div className={'element-sever' + (result?.clash.interrupted ? ' interrupt' : '')}>
+          {counterBeat.label}　×{counterBeat.value}
+        </div>
+      )}
     </>
   )
 }

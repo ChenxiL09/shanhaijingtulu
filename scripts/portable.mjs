@@ -2,6 +2,7 @@
 // Binary assets are shared between element sources and CSS to keep only one
 // copy of each WebP. There are no remote requests or runtime module imports.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { rollup } from 'rollup'
 import { join, dirname } from 'node:path'
 
 const read = (path) => readFileSync(path, 'utf8')
@@ -15,7 +16,11 @@ const entry = read('dist/index.html')
 const jsPath = entry.match(/<script[^>]* src="([^"]+\.js)"/)?.[1]
 const cssPath = entry.match(/<link rel="stylesheet"[^>]* href="([^"]+\.css)"/)?.[1]
 if (!jsPath || !cssPath) throw Error('Missing Vite entry')
-const js = read(join('dist', jsPath))
+const bundle = await rollup({ input: join('dist', jsPath) })
+const { output } = await bundle.generate({ format: 'es', inlineDynamicImports: true, compact: true })
+await bundle.close()
+if (output.length !== 1 || output[0].imports.length) throw Error('Offline bundle has external dependencies')
+const js = output[0].code
 const styles = read(join('dist', cssPath)).replace(/url\(([^)]+)\)/g, (original, path) => {
   if (path.startsWith('#')) return original
   if (path.endsWith('.woff2')) return 'url(' + data(join('dist', dirname(cssPath), path), 'font/woff2') + ')'
@@ -35,7 +40,8 @@ const notices = [
   .join('\n\n')
 writeFileSync('dist/LICENSES.txt', notices)
 const source = entry
-  .replace(/<link rel="(?:stylesheet|icon)"[^>]*>|<script[^>]*><\/script>/g, '')
+  .replace(/<link rel="(?:stylesheet|icon|modulepreload)"[^>]*>|<script[^>]*><\/script>/g, '')
+  .replace(/^ +$/gm, '')
   .replace('</head>', () => '<style>' + styles + '</style></head>')
   .replace(
     '</body>',

@@ -50,6 +50,17 @@ function attack(s: BattleState, events: VisualEvent[]) {
   s.next = next
   reapStrike(s, result)
   s.curse = curse
+  if (
+    s.enemyId === 'chaos' &&
+    s.stage === 1 &&
+    formation.recipeId &&
+    !s.memorized?.includes(formation.recipeId)
+  ) {
+    s.memorized ??= []
+    s.memorized.push(formation.recipeId)
+    s.log.unshift('混沌记下古方 · ' + formation.name + '，二阶再用将遭镜反')
+  }
+  if (result.reflected) events.push({ type: 'seal', text: '镜反' })
   if (formation.recipeId) events.push({ type: 'seal', text: recipes[formation.recipeId].sealText })
   else if (formation.kind === 'custom') events.push({ type: 'seal', text: formation.name })
   if (result.clash.interrupted && hpDamage < s.enemyHp) events.push({ type: 'seal', text: '破招' })
@@ -63,7 +74,7 @@ function attack(s: BattleState, events: VisualEvent[]) {
   }
   s.enemyShield = enemyShieldAfter
   s.shield = shield
-  s.hp = Math.min(s.maxHp, s.hp + healing - selfDamage)
+  s.hp = Math.min(s.maxHp, s.hp + healing - result.waterHealing - selfDamage)
   events.push({ type: 'strike', result })
   s.log.unshift('第' + s.turn + '回合 · ' + formation.name + ' · 伤害 ' + hpDamage + ' · 护盾 ' + shield)
   recordStrike(s, result, events)
@@ -87,6 +98,7 @@ function attack(s: BattleState, events: VisualEvent[]) {
     s.shield -= hit.blocked
     events.push({ type: 'enemy', ...hit })
   }
+  if (result.waterHealing) s.hp = Math.min(s.maxHp, s.hp + result.waterHealing)
   if (!result.stunned) s.enemyShield += intent.shield
   if (id === 'xingxing' && result.clash.loss) next.spins--
   if (!result.stunned && (id === 'gudiao' || id === 'gudiaoElite') && s.turn % 2 === 0) {

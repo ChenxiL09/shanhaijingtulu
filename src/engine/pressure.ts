@@ -1,5 +1,6 @@
+import { bossRules } from '../data/bossRules'
 import { axisNames, enemies, machines } from '../data'
-import { campaignRules as rules, wardedEnemies } from '../data/duels'
+import { campaignRules as rules, highlandEnemies } from '../data/duels'
 import type { BattleState, FormationKind } from './battleTypes'
 import { currentPart, valid } from './evaluator'
 
@@ -33,20 +34,23 @@ export function pressureTurn(s: BattleState) {
   if (machines[s.machineId].spins > 2) s.spinsLeft = Math.max(1, s.spinsLeft - 1)
   // The opening elite mist and this terrain cannot reduce energy twice.
   const mist = enemies[s.enemyId].rank === 'elite' && s.turn === 1
-  if (!mist && (wardedEnemies.has(s.enemyId) || s.enemyId === 'chaos')) s.energy = Math.max(0, s.energy - 1)
+  if (!mist && (highlandEnemies.has(s.enemyId) || s.enemyId === 'chaos')) s.energy = Math.max(0, s.energy - 1)
 }
 
-// Campaign terrain resolves on contact, before the opponent acts. It can
-// still hurt on a finishing blow. Pressure never reads a future roll or hand.
-export const taxed = (s: BattleState) => s.campaign && enemies[s.enemyId].rank !== 'normal'
-export const taxRate = 8
-export const bloodCost = (s: BattleState) => (taxed(s) ? Math.max(0, (s.spell.casts ?? 0) - 2) * taxRate : 0)
+// Compute the next fee separately from discounted cards. The extra energy
+// vanishes at turn end, including on cards retained through 藏锋.
+export const taxed = (s: BattleState) => !!s.campaign && enemies[s.enemyId].rank !== 'normal'
+export const taxRate = 1
+export const cardSurcharge = (s: BattleState) => (taxed(s) && (s.spell.casts ?? 0) >= 3 ? taxRate : 0)
+export const lawGuard = (s: BattleState) =>
+  s.campaign && s.enemyId === 'luwu' && (s.spell.casts ?? 0) >= 2 ? bossRules.lawGuard : 0
+
 export const sealCost = (s: BattleState, counters: number) =>
   s.sigil && s.turn === 1 && !s.spinsLeft && !s.spell.freeSpin && counters < 2 ? 8 : 0
 export function pressure(s: BattleState, strike?: Strike) {
   const field = (hint: string, recoil = 0, volleys = 0) => ({
     hint,
-    recoil: recoil + bloodCost(s) + sealCost(s, strike?.counters ?? 0),
+    recoil: recoil + sealCost(s, strike?.counters ?? 0),
     volleys,
   })
   if (!s.campaign) return field('')
@@ -101,7 +105,7 @@ export function pressure(s: BattleState, strike?: Strike) {
       if (turn % 2 === 1) return field('饥宴 · 立即吞下已锁槽，双克可免')
       return field('裂地 · 至少锁一轴，否则失12气运', locks ? 0 : 12)
     case 'luwu':
-      return field('违令失14并减伤五成，留2气免惩罚，仍受护心', strike?.lawMet || energy >= 2 ? 0 : 14)
+      return field('违令失14伤减半，留2气免罚 · 第三张起敌盾+18', strike?.lawMet || energy >= 2 ? 0 : 14)
     case 'xuanwu':
       return field('玄甲 · 抵六成普通伤害，锁首或克敌可破')
     case 'zhuyan':
@@ -121,7 +125,16 @@ export function pressure(s: BattleState, strike?: Strike) {
     case 'chaos': {
       if (stage === 1) return field('闭窍 · 克敌且留1灵气，否则失16气运', energy && strike?.counters ? 0 : 16)
       const copies = reels.slice(0, 3).filter((_, i) => mirrored(s, i))
-      return field('同位同形失10 · 锁同形或双克破镜，否则物伤两成', copies.length * 10)
+      const repeated = reels.slice(0, 3).some((r, i) => r.locked && s.previousLocks?.[i] && mirrored(s, i))
+      // An anchor still breaks the reflection. Change axes or double-counter
+      // to avoid charging the same mirror twice in a row.
+      const echo = repeated && !interrupted ? 18 : 0
+      return field(
+        s.previousLocks?.slice(0, 3).some(Boolean)
+          ? '同形失10 · 连锁同轴破镜另失18，双克免追加'
+          : '同形失10 · 旧方失12 · 锁同形或双克破镜',
+        copies.length * 10 + echo,
+      )
     }
     default:
       return field('')

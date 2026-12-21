@@ -1,4 +1,4 @@
-import { taxed } from './pressure'
+import { cardSurcharge, lawGuard, taxed } from './pressure'
 import { foxMove } from './clash'
 import { cards, parts } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
@@ -7,7 +7,7 @@ import { pick } from './rng'
 import { draw } from './setup'
 
 export function cardCost(s: BattleState, index: number) {
-  return s.costs[index] ?? cards[s.hand[index]]?.cost ?? Infinity
+  return (s.costs[index] ?? cards[s.hand[index]]?.cost ?? Infinity) + cardSurcharge(s)
 }
 
 function movable(s: BattleState) {
@@ -135,6 +135,15 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
   s.hand.splice(index, 1)
   s.costs.splice(index, 1)
   events.push({ type: 'card', cardId: id })
+  // Apply the law before resolving the card: an immediately played
+  // 敲山夺甲 can turn this very shield into attack. Invalid actions roll
+  // back the entire draft in combatReducer, including the enemy reaction.
+  const guard = lawGuard(s)
+  if (guard) {
+    s.enemyShield += guard
+    s.log.unshift('陆吾 · 天律护身，护盾 +' + guard)
+    events.push({ type: 'seal', text: '天律 +' + guard + '盾' })
+  }
   const val = (key: string) => Number(card.params![key])
   switch (card.scriptKey) {
     case 'nudge': {
