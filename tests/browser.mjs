@@ -7,10 +7,16 @@ import { cards, baseCardId } from '../src/data/index.ts'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { mkdirSync } from 'node:fs'
 // Only the presentation is accelerated. All progression happens through clicks.
 const url = process.env.GAME_URL || pathToFileURL(resolve('builds/山海造化轮.html')).href
-const seed = Number(process.argv[3] || (Number(process.argv[2] || 0) ? 7 : 11))
 const trials = process.argv[2] === 'trials'
+const seed = trials ? 0 : Number(process.argv[3] || (Number(process.argv[2] || 0) ? 7 : 11))
+// Walk through the first battle and the entire outer chapter with the
+// original animations. Unlock the intervening stages with fast UI clicks.
+const showcase = trials && process.argv[3] === 'real'
+const checkpoint = (level) => showcase && (level === 1 || level > 30)
+if (trials) mkdirSync('.test', { recursive: true })
 const branch = trials ? 0 : Number(process.argv[2] || 0)
 const talents = !trials && process.argv[4] === 'talents'
 const start = trials ? { seed: 0, mode: 'challenge', level: 1 } : { seed }
@@ -20,27 +26,58 @@ const actions = trials
 let j = createJourney(start)
 const b = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
-  headless: true,
+  headless: process.env.HEADED !== '1',
 })
-const p = await b.newPage({ viewport: { width: 1600, height: 900 } })
+const p = await b.newPage({
+  viewport: showcase ? { width: 1440, height: 900 } : { width: 1600, height: 900 },
+})
 const errors = []
 p.on('pageerror', (err) => errors.push(String(err)))
 p.on('console', (m) => {
   if (['error', 'warning'].includes(m.type())) errors.push(m.text().slice(0, 300))
 })
 p.on('requestfailed', (req) => errors.push(req.url().slice(0, 200)))
-await p.addInitScript(() =>
-  localStorage.setItem(
-    'shanhai.settings',
-    JSON.stringify({ speed: 120, mute: true, music: false, motion: false }),
-  ),
-)
+await p.addInitScript((normal) => {
+  if (!localStorage.getItem('shanhai.settings'))
+    localStorage.setItem(
+      'shanhai.settings',
+      JSON.stringify({ speed: normal ? 1 : 120, mute: true, music: false, motion: normal }),
+    )
+}, showcase)
+const skipCSS = () =>
+  p.addStyleTag({
+    content:
+      '*,*:before,*:after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}',
+  })
 await p.goto(url)
-await p.addStyleTag({
-  content:
-    '*,*:before,*:after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}',
-})
-p.setDefaultTimeout(15000)
+if (!showcase) await skipCSS()
+p.setDefaultTimeout(30000)
+async function capture(label) {
+  await p.evaluate(() => document.fonts.ready)
+  await p.waitForTimeout(540)
+  await p.screenshot({ path: '.test/trial-' + label + '.jpg', quality: 84 })
+}
+async function changePace(normal) {
+  await p.evaluate((normal) => {
+    const settings = JSON.parse(localStorage.getItem('shanhai.settings'))
+    localStorage.setItem(
+      'shanhai.settings',
+      JSON.stringify({ ...settings, speed: normal ? 1 : 120, motion: normal }),
+    )
+  }, normal)
+  await p.reload()
+  if (!normal) await skipCSS()
+  await click('.path-challenge')
+  assert.match(
+    await p.locator('.task-nodes .here').innerText(),
+    new RegExp('^' + String(j.level + 1).padStart(2, '0')),
+  )
+  if (normal) {
+    assert.equal(await p.locator('.task-nodes button').count(), 6)
+    await capture('outer')
+  }
+  await click('.trial-path .confirm')
+}
 const click = (sel, n = 0) => p.locator(sel).nth(n).click()
 const saved = () => p.evaluate(() => localStorage.getItem('shanhai.v1.run'))
 async function slot(uid) {
@@ -53,6 +90,14 @@ let i = 0
 try {
   if (trials) {
     await click('.path-challenge')
+    assert.equal(await p.locator('.bookmarks button').count(), 7)
+    await click('.bookmarks button', 6)
+    assert.equal(await p.locator('.task-nodes button').count(), 6)
+    assert.equal(await p.locator('.trial-path .confirm').isDisabled(), true)
+    await click('.task-nodes button', 5)
+    assert.match(await p.locator('.challenge-sheet h3').innerText(), /麒麟/)
+    if (showcase) await capture('locked')
+    await click('.bookmarks button', 0)
     await click('.trial-path .confirm')
     await p.locator('.combat').waitFor()
   } else {
@@ -76,7 +121,8 @@ try {
         break
       case 'nextChallenge':
         assert.equal(j.stars, 3)
-        await click('.j-foot .j-confirm')
+        if (showcase && [1, 30].includes(j.level)) await changePace(j.level === 30)
+        else await click('.j-foot .j-confirm')
         break
       case 'lock':
         await click('.reels .reel', a.reel)
@@ -129,6 +175,9 @@ try {
       case 'rest':
         await click('.j-tablet')
         break
+      case 'lamp':
+        await p.getByText('燃照影灯', { exact: true }).click()
+        break
       case 'seal':
         await click('.j-tablet', 3)
         break
@@ -161,6 +210,14 @@ try {
     // Compare all persisted fields, including talent points, reel mutations,
     // depleted cards and the remaining enemy guard, after every UI action.
     assert.deepEqual(JSON.parse(last), JSON.parse(JSON.stringify({ ...j, legacy: undefined })))
+    if (trials && checkpoint(j.level)) {
+      assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.settings')).speed), 1)
+      if (a.type === 'spin' && j.battle.turn === 1) await capture(j.level + '-spin')
+      if (j.scene === 'ending') {
+        console.log('正常速度', j.level, '关', j.stars, '星')
+        await capture(j.level + '-end')
+      }
+    }
   }
   assert.deepEqual(errors, [])
   assert.equal(j.battle.phase, 'won')
@@ -168,9 +225,11 @@ try {
     const stars = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v2.journal')).stars)
     assert.equal(
       Object.values(stars).reduce((a, b) => a + b, 0),
-      90,
+      108,
     )
-    console.log('30 关满星，星数 90')
+    assert.equal(Object.keys(stars).length, 36)
+    assert.match(await p.locator('.j-kicker').innerText(), /外篇·十灵问道/)
+    console.log('36 关满星，星数 108')
   } else {
     if (talents) assert.ok(j.battle.arts.length > 0)
     assert.equal(await p.evaluate(() => localStorage.getItem('shanhai.trial')), '1')

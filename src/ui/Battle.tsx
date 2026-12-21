@@ -1,4 +1,4 @@
-import { taxed, cardSurcharge, lawGuard, mirrored, pressureHint } from '../engine/pressure'
+import { taxed, cardSurcharge, lawGuard, mirrored, offBeat, pressureHint } from '../engine/pressure'
 import { freeFirstLock } from '../engine/controls'
 import { art, wheelKey } from './artSource'
 import { useState, useEffect, type CSSProperties } from 'react'
@@ -133,7 +133,7 @@ function Receipt({ state: s, motion, open, inspect }: Controls) {
               ? s.stage === 1
                 ? '古方倍率减半 · 终结技保留'
                 : result.reflected
-                  ? '此方曾被摹写 · 双克免镜反'
+                  ? '旧方伤×0.2，双克免镜反'
                   : '古方未入镜 · 终结技保留'
               : f.recipeId
                 ? s.campaign && f.recipeId === 'fuzhu'
@@ -405,7 +405,8 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     if (warning) return warning
     if (omen && !omen.prevented)
       return '锁住' + axisNames[s.reels[omen.reel].axis] + '轴可防魅惑　·　预览已计入干扰'
-    if (now.reflected) return '混沌摹形 · 换方或双克可免镜反'
+    if (offBeat(s, now.formation.kind)) return s.turn % 2 ? '留1灵气或改用自创真灵' : '用尽转数或改用自创真灵'
+    if (now.reflected) return '旧方伤×0.2、反12 · 换方或双克'
     if (listening === 'counter' && canSpin(s))
       return '绝境听牌 · 差一处' + elementNames[duel.weakTo] + '系打断重击'
     if (now.clash.lethal) return '此击后气运将尽　·　可用双克破招或补盾'
@@ -1047,7 +1048,7 @@ export function Battle(props: Controls) {
                     '--offset': d * spacing + 'px',
                     '--grip': Math.min(170, spacing) + 'px',
                     '--dip': Math.min(9, d * d * 3) + 'px',
-                    '--turn': Math.max(-7, Math.min(7, d * 2.7)) + 'deg',
+                    '--turn': Math.max(-7, Math.min(7, d * 2.7)) * Math.min(1, spacing / 115) + 'deg',
                   } as CSSProperties
                 }
               >

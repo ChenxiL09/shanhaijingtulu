@@ -1,6 +1,22 @@
 import { useState } from 'react'
-import { BookOpen, Check, ChevronRight, Feather, Flame, PenLine, Shield, Waves } from 'lucide-react'
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  Feather,
+  Flame,
+  PenLine,
+  Shield,
+  Waves,
+  Repeat2,
+  Sword,
+  Sprout,
+  ScrollText,
+  Anchor,
+  Wind,
+} from 'lucide-react'
 import { machines, parts, recipes } from '../data'
+import { RecipeScan } from './Lineage'
 import { talentBonus } from '../data/naming'
 import type { BattleAction, BattleState, SpeciesRecord } from '../engine/battleTypes'
 import {
@@ -9,15 +25,26 @@ import {
   valid,
   spiritMultiplier,
   pureTraits,
+  recipePool,
   evaluateFormation,
 } from '../engine/evaluator'
-import { speciesLore, spiritGoal, talents, speciesNameLimit } from '../engine/progression'
+import { offeredTalents, speciesLore, spiritGoal, talents, speciesNameLimit } from '../engine/progression'
 import type { TrueSpiritRecipe } from '../types/game'
 import { Corners, Creature, Zodiac, partArt } from './Art'
 import './codex.css'
 
 type Talent = keyof typeof talents
-const marks = { soul: Waves, blood: Flame, armor: Shield }
+const marks = {
+  soul: Waves,
+  blood: Flame,
+  armor: Shield,
+  tail: Repeat2,
+  pierce: Sword,
+  spring: Sprout,
+  ash: ScrollText,
+  anchor: Anchor,
+  gale: Wind,
+}
 const axes = ['head', 'body', 'tail'] as const
 
 function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecipe }) {
@@ -156,6 +183,7 @@ function Species({ state, entries }: { state: BattleState; entries: SpeciesRecor
               <>
                 <strong>
                   {talent.name}　×{(talentBonus.mult + (record.growth ?? 0)).toFixed(1)}
+                  {record.ashAttack ? '　永久攻 +' + record.ashAttack : ''}
                 </strong>
                 {talent.description}
               </>
@@ -223,6 +251,7 @@ export function Codex({ state }: { state: BattleState }) {
             </button>
           ))}
       </nav>
+      <RecipeScan pool={recipePool(state)} />
       {pure ? (
         <>
           <div className="blood-scroll">
@@ -293,9 +322,9 @@ export function Promote({ state, play }: { state: BattleState; play: (action: Ba
           <div className="cx-origin">{record.partIds.map((id) => parts[id].name).join('　·　')}</div>
         </div>
       </div>
-      <div className="cx-invite">赐名后，择一项冠名天赋</div>
+      <div className="cx-invite">冠名天赋共九项　·　从本次出现的三项中择一</div>
       <div className="cx-talents">
-        {(Object.keys(talents) as Talent[]).map((id) => {
+        {offeredTalents(state).map((id) => {
           const Mark = marks[id]
           return (
             <button

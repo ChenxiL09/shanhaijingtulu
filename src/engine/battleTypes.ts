@@ -1,9 +1,11 @@
+import type { TalentId } from '../data/naming'
 import type { PureTrait } from './evaluator'
 import type { Clash } from './clash'
 import type { CustomSpeciesRecord, ReelState } from '../types/game'
 
 export interface SpeciesRecord extends CustomSpeciesRecord {
   growth?: number
+  ashAttack?: number
   bossName?: string
   maxKillDamage?: number
   bosses?: string[]
@@ -13,6 +15,7 @@ export interface ExpeditionTraits {
   lamp?: boolean
   campaign?: boolean
   tower?: boolean
+  doubleCycle?: boolean
   machineArts?: boolean
   arts?: string[]
   charm?: string
@@ -38,6 +41,7 @@ export interface BattleState extends Required<BattleConfig> {
   sigil?: boolean
   campaign?: boolean
   tower?: boolean
+  doubleCycle?: boolean
   machineArts?: boolean
   arts?: string[]
   charm?: string
@@ -63,6 +67,7 @@ export interface BattleState extends Required<BattleConfig> {
   enemyShield: number
   intent: { name: string; attack: number; shield: number; description: string }
   pendingSpecies: string | null
+  pendingTalents?: TalentId[]
   daylight: boolean
   reversed: boolean
   stage: number
@@ -77,6 +82,7 @@ export interface BattleState extends Required<BattleConfig> {
     locks: number
     weak: boolean
     singleDiscount: number
+    crownSpin?: boolean
   }
   spell: {
     giftedPin?: boolean
@@ -94,6 +100,7 @@ export interface BattleState extends Required<BattleConfig> {
     respins: number
     discards: number
     freeSpin: boolean
+    crownSpin?: boolean
     discount: number
   }
   pins: number[]
@@ -117,7 +124,7 @@ export type BattleAction =
       choice?: 'attack' | 'shield'
     }
   | { type: 'attack' }
-  | { type: 'promote'; name: string; talent: 'soul' | 'blood' | 'armor' }
+  | { type: 'promote'; name: string; talent: TalentId }
 
 export type FormationKind = 'spirit' | 'custom' | 'pure' | 'cycle' | 'pair' | 'mixed'
 export interface Formation {
@@ -162,7 +169,7 @@ export type VisualEvent =
   | { type: 'charm'; reel: number }
   | { type: 'devour'; amount: number }
   | { type: 'seal'; text: string }
-  | { type: 'strike'; result: Preview }
+  | { type: 'strike'; result: Preview; lineup?: { ids: string[]; broken: boolean; relics: string[] } }
   | { type: 'evolve'; reel: number; partId: string }
   | { type: 'enemy'; damage: number; blocked: number; name: string }
   | { type: 'revive' }

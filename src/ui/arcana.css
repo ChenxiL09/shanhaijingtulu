@@ -56,7 +56,7 @@
 /* Hit areas stay put even when the focus card lifts over its neighbour. */
 .hand .grip {
   position: absolute;
-  left: calc(50% + var(--offset) - var(--grip) / 2);
+  left: calc(50% + var(--offset) - 85px);
   top: 2px;
   width: var(--grip);
   height: 218px;
@@ -64,21 +64,15 @@
 }
 .hand .grip > .card {
   display: block;
-  left: calc(50% - 85px);
+  left: 0;
   top: 0;
   pointer-events: none;
   transform: translateY(var(--dip)) rotate(var(--turn));
 }
-.hand .grip:first-child:before,
-.hand .grip:last-child:after {
-  content: '';
-  position: absolute;
-  inset: 0 100% 0 auto;
-  width: calc(85px - var(--grip) / 2);
-}
-.hand .grip:last-child:after {
-  left: 100%;
-  right: auto;
+/* One button owns the exposed interval, including the visible title.
+   Raising a card must not move the adjacent cards' hit targets. */
+.hand .grip:last-child {
+  width: 170px;
 }
 .game .grip:is(:hover, :focus-visible) > .card {
   z-index: 12;
@@ -124,51 +118,52 @@
     serif;
   text-shadow: 0 1px 1px #301003;
 }
-/* 拥挤时将印记移至牌名左侧，避免下一张牌盖住强化状态。 */
-.hand:has(.grip:nth-child(5)) .grip:not(:hover, :focus-visible) .tempered-title {
+
+/* Dense hands use a vertical title on the exposed part of each paper slip. */
+.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-title {
+  writing-mode: vertical-rl;
   display: flex;
   align-items: center;
-  gap: 3px;
   justify-content: center;
+  flex-direction: row;
+  gap: 4px;
+  top: 56px;
+  left: calc(var(--grip) / 2 - 18px);
+  width: 32px;
+  height: 149px;
+  background:
+    linear-gradient(90deg, #70441a30, transparent 14% 88%, #70441a20),
+    linear-gradient(#e0bd87f0, #f6e7c7 36%, #ddbd8bf5);
+  border: 1px solid #80532180;
+  outline: 1px solid #f2d6909e;
+  outline-offset: 1px;
+  box-shadow: 0 2px 5px #27170955;
+  color: #301f14;
+  text-shadow: 0 1px #ffefcdbb;
+  font-size: 23px;
+  white-space: nowrap;
 }
-.hand:has(.grip:nth-child(5)) .grip:not(:hover, :focus-visible) .tempered-title em {
-  order: -1;
-  margin-left: 0;
+.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-title em {
+  flex: none;
+  writing-mode: horizontal-tb;
+  margin: 0;
 }
-.pins .pin-gift {
-  font: 16px var(--serif);
-  letter-spacing: 0;
-  color: var(--gold);
+.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-info {
+  visibility: hidden;
 }
-.game .target .tempered-nudge {
-  grid-template-rows: 30px repeat(4, 100px);
+.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .cost {
+  left: calc(var(--grip) / 2 - 24px);
 }
-.game .target .tempered-nudge button {
-  grid-template-columns: 50px 1fr 95px;
-  grid-template-rows: repeat(2, 1fr);
-  padding: 4px 6px;
-  min-height: 0;
-  width: 252px;
-  font-size: 15px;
+.game .hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .tax-tag {
+  top: 31px;
+  left: calc(var(--grip) / 2 - 19px);
+  width: 34px;
+  white-space: nowrap;
+  font-size: 0;
+  line-height: 17px;
+  padding: 0;
 }
-.game .target .tempered-nudge button img {
-  width: 48px;
-  height: 46px;
-  grid-row: 1 / 3;
-}
-.game .target .tempered-nudge button strong {
-  font-size: 21px;
-  align-self: end;
-}
-.game .target .tempered-nudge button > span {
-  align-self: start;
-}
-.game .target .tempered-nudge button p {
-  grid-column: 3;
-  grid-row: 1 / 3;
-  line-height: 1.32;
-  font-size: 14px;
-}
-.game .target .tempered-nudge button p span {
-  font-size: 13px;
+.game .hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .tax-tag:after {
+  content: '+1';
+  font: bold 15px/17px var(--serif);
 }

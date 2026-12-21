@@ -46,7 +46,8 @@
 }
 .recipe-scan span {
   display: block;
-  max-height: 52px;
+  max-height: 58px;
+  scrollbar-color: #a88450 #06191a;
   overflow: auto;
   scrollbar-width: thin;
 }

@@ -21,7 +21,17 @@ export function RecipeScan({ pool }: { pool: Parameters<typeof scanRecipes>[0] }
       <span>
         本盘可直出　<b>{complete.join('、') || '尚无'}</b>
       </span>
-      <span>差一件　{close.join('　') || '尚无'}</span>
+      <span>
+        差一件　
+        {close.length
+          ? close.map((line, i) => (
+              <em key={line}>
+                {i ? '　' : ''}
+                {line}
+              </em>
+            ))
+          : '尚无'}
+      </span>
     </div>
   )
 }

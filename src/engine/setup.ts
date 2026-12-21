@@ -50,7 +50,7 @@ export function initialReels(machineId: string): ReelState[] {
   })
 }
 
-export const noBonus = () => ({
+export const noBonus = (): BattleState['next'] => ({
   energy: 0,
   draws: 0,
   discount: 0,
@@ -106,6 +106,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits, opening = 
     ...(config.campaign || config.tower
       ? {
           ...(config.campaign ? { campaign: true } : { tower: true }),
+          ...(config.doubleCycle ? { doubleCycle: true } : {}),
           ...(config.lamp ? { lamp: true } : {}),
           arts: config.arts?.slice() ?? [],
           charm: config.charm ?? '',
@@ -212,6 +213,7 @@ export function beginTurn(state: BattleState) {
   state.phase = 'initial'
   state.pins = []
   state.spell = noSpells()
+  if (next.crownSpin) state.spell.crownSpin = true
   state.shield = 0
   state.energy = rules.energy + next.energy - Number(first && trial >= 6)
   const extra = state.relics.includes('staff') ? 2 : 0

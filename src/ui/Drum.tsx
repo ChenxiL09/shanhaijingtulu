@@ -281,7 +281,9 @@ export function Crank({
             ? '次数已尽'
             : '请先解锁'
           : s.spell.freeSpin
-            ? '本次免费'
+            ? s.spell.crownSpin
+              ? '免费两次'
+              : '本次免费'
             : '剩 ' + s.spinsLeft + ' 次'}
       </small>
     </button>

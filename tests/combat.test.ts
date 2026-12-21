@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { evolutionGoal, speciesLore, speciesNameLimit, spiritGoal } from '../src/engine/progression'
+import {
+  evolutionGoal,
+  speciesLore,
+  speciesNameLimit,
+  spiritGoal,
+  offeredTalents,
+} from '../src/engine/progression'
 import {
   startReel,
   createBattle,
@@ -320,10 +326,10 @@ test('祭血失败与补天石的单战一次免死，不允许战败后再次�
 
 const signature = 'tiger|turtle|fish'
 
-function fixedReels(enemyId = 'lushu', machineId = 'bronze', ids = signature.split('|')) {
+function fixedReels(enemyId = 'lushu', machineId = 'bronze', ids = signature.split('|'), seed = 450) {
   return createBattle({
     enemyId,
-    seed: 450,
+    seed,
     machineId,
     reels: (['head', 'body', 'tail'] as const).map((axis, i) => startReel(axis, Array(3).fill(ids[i]))),
   })
@@ -334,8 +340,11 @@ function strike(s: BattleState) {
 }
 
 function pending() {
-  const ready = strike(strike(strike(fixedReels())))
+  // This seed draws all three original gifts for the same creature,
+  // so their numerical regressions still start at one legal naming offer.
+  const ready = strike(strike(strike(fixedReels('lushu', 'bronze', signature.split('|'), 39))))
   assert.equal(ready.pendingSpecies, signature)
+  assert.deepEqual(new Set(offeredTalents(ready)), new Set(['soul', 'armor', 'blood']))
   return ready
 }
 
@@ -400,7 +409,7 @@ test('铜皮铁骨增盾按最终伤害的两成取整，游戏胜利后仍可�
   const second = strike(strike(winning))
   assert.equal(second.phase, 'won')
   assert.equal(second.pendingSpecies, 'tiger|sheep|claw')
-  const earned = act(second, { type: 'promote', name: '归墟虎', talent: 'armor' })
+  const earned = act(second, { type: 'promote', name: '归墟虎', talent: offeredTalents(second)[0] })
   const carry = nextBattle(earned, 'lushu')
   assert.equal(preview(carry).formation.name, '归墟虎')
   assert.equal(carry.customSpecies['tiger|sheep|claw'].strikeCount, 2)
@@ -430,7 +439,7 @@ test('废槽及断首不产生伪异种，画皮引出的上古真灵优先于�
   const broken = fixed('xingtian', [5, 0, 0])
   assert.deepEqual(act(broken, { type: 'attack' }).customSpecies, {})
   const ready = strike(strike(fixedReels('xingxing', 'abyss', ['tiger', 'sheep', 'claw'])))
-  const own = act(ready, { type: 'promote', name: '归墟虎', talent: 'armor' })
+  const own = act(ready, { type: 'promote', name: '归墟虎', talent: offeredTalents(ready)[0] })
   const next = nextBattle(own, 'lushu')
   next.reels[0].tempWildThisTurn = true
   assert.equal(preview(next).formation.recipeId, 'taotie')
@@ -479,7 +488,7 @@ test('饕餮锁定计数按实际槽位，吞槽后禁止转到或选中，伤�
   s = lockHead(s, 1)
   assert.equal(s.swallowed, 250)
   assert.equal(s.reels[0].slots[1].tempDisabledTurns, 99)
-  if (s.pendingSpecies) s = act(s, { type: 'promote', talent: 'soul', name: '' })
+  if (s.pendingSpecies) s = act(s, { type: 'promote', talent: offeredTalents(s)[0], name: '' })
   const spun = act(s, { type: 'spin' })
   assert.notEqual(spun.reels[0].currentIndex, 1)
   assert.equal(combatReducer(spun, { type: 'card', index: 0, reel: 0, slot: 1 })[0], spun)

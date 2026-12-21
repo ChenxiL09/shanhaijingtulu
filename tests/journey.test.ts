@@ -324,11 +324,12 @@ test('有无天赋均能以真实动作覆盖三条地脉、北山新怪与轮�
   }
 })
 
-test('第十二劫有可行的三阶段通关路径', () => {
+test('第十二劫可从西山预留灯钱，终卷开灯打穿三阶段', () => {
   const { j, stages, actions } = expedition({ seed: 3, trial: 12 }, 2, true, true)
   assert.ok(actions.some((a) => a.type === 'learn'))
   assert.equal(j.battle.phase, 'won')
   assert.equal(j.battle.enemyId, 'chaos')
+  assert.ok(actions.some((a) => a.type === 'lamp'))
   assert.deepEqual(stages, [1, 2, 3])
 })
 

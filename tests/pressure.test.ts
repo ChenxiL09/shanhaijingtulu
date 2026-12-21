@@ -466,6 +466,9 @@ test('万兽重鸣每战只回响一次，蜕变的鹿首可叠遗骨与归脉',
   assert.ok(Math.abs(first.xMult - base.xMult * 1.15 * 1.6) < 1e-6)
   const unprimed = structuredClone(s)
   unprimed.reels[0].locked = false
+  const noLock = preview(unprimed)
+  assert.equal(noLock.xMult, preview({ ...unprimed, arts: [] }).xMult)
+  assert.equal(noLock.healing, base.healing + 2)
   assert.equal(attack(unprimed).echoed, undefined)
   assert.equal(s.echoed, undefined)
   const second = attack(s)

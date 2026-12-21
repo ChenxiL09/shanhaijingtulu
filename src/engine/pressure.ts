@@ -17,6 +17,13 @@ export function mirrored(s: BattleState, i: number) {
   return !!mirror && !!r && valid(r) && currentPart(r).id === currentPart(mirror).id
 }
 export const anchored = (s: BattleState) => s.reels.slice(0, 3).some((r, i) => r.locked && mirrored(s, i))
+// The two mirror beats alternate. Named creations travel outside the clock.
+export const offBeat = (s: BattleState, kind?: FormationKind) =>
+  !!s.campaign &&
+  s.enemyId === 'chaos' &&
+  s.stage > 1 &&
+  kind !== 'custom' &&
+  (s.turn % 2 === 1 ? s.energy < 1 : s.spinsLeft > 0)
 export function pressureFactor(s: BattleState, lawMet: boolean, interrupted: boolean, kind?: FormationKind) {
   if (!s.campaign) return 1
   if (s.enemyId === 'chaos' && s.stage > 1 && !interrupted && !anchored(s)) return 0.2
@@ -138,9 +145,7 @@ export function pressure(s: BattleState, strike?: Strike) {
       // to avoid charging the same mirror twice in a row.
       const echo = repeated && !interrupted ? 18 : 0
       return field(
-        s.previousLocks?.slice(0, 3).some(Boolean)
-          ? '同形失10 · 连锁同轴破镜另失18，双克免追加'
-          : '同形失10 · 旧方失12 · 锁同形或双克破镜',
+        (turn % 2 === 1 ? '阳镜 · 留1气' : '阴镜 · 用尽转数') + '，失拍伤×0.2 · 锁同形或双克破镜',
         copies.length * 10 + echo,
       )
     }

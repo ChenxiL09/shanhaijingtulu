@@ -1,4 +1,6 @@
 import { useEscape } from './ui/escape'
+import { inviteVisitor } from './engine/reunion'
+import { conditions, recordDay } from './engine/daily'
 import { memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
 import { Tutorial } from './ui/Tutorial'
 import { Orbit, ScanEye, Smartphone, X } from 'lucide-react'
@@ -75,7 +77,9 @@ function Header({
             ? '无尽天梯'
             : j.mode === 'sandbox'
               ? '三关试炼'
-              : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
+              : daily && j.daily
+                ? '残卷 · ' + conditions[j.daily.rule][0]
+                : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
         <small>
           {j.mode === 'challenge'
             ? j.level + ' / ' + challenges.length
@@ -135,7 +139,15 @@ function Header({
           {j.gold}
           <div className="tip">妖丹 · 可在天工铸炉购买宝物</div>
         </span>
-        <button className="quick-look" aria-label="鉴物模式" aria-pressed={inspect} onClick={toggleInspect}>
+        <button
+          className="quick-look"
+          aria-label="鉴物模式"
+          aria-pressed={inspect}
+          onClick={(event) => {
+            if (event.detail) event.currentTarget.blur()
+            toggleInspect()
+          }}
+        >
           <ScanEye size={32} />
         </button>
         <button onClick={() => open('deck')}>
@@ -444,6 +456,14 @@ function App() {
           if (ended && active === 'campaign' && j.act === 4)
             copy.trials = { ...old.trials, [machine]: Math.max(after.trial, old.trials?.[machine] ?? 0) }
           if (ended && active === 'campaign') copy.clears++
+          if (active === 'daily' && j.daily) {
+            copy.dailyBook = recordDay(
+              old.dailyBook,
+              j.daily.day,
+              next.scroll?.best?.damage ?? 0,
+              ended ? next.scroll?.turns : undefined,
+            )
+          }
           if (ended && active === 'daily') copy.daily++
           return copy
         })
@@ -463,8 +483,10 @@ function App() {
       running.current = false
     }
   }
-  function restart(config: JourneyConfig) {
-    activate(route)
+  function restart(config: JourneyConfig, path = route) {
+    if (path === 'campaign') config = { ...config, visitor: inviteVisitor(config.seed, stats.species) }
+    activate(path)
+    select(path)
     showTitle(false)
     sound('begin')
     set(createJourney(config))
@@ -593,6 +615,23 @@ function App() {
                     else if (['enchant', 'evolve', 'buy', 'seal', 'melt'].includes(a.type)) sound('evolve')
                     set(next)
                   }}
+                  onNewSeed={
+                    active === 'daily' || active === 'challenge'
+                      ? undefined
+                      : () => {
+                          const seed = crypto.getRandomValues(new Uint32Array(1))[0]
+                          restart(
+                            {
+                              mode: j.mode,
+                              seed: seed === j.initialSeed ? (seed + 1) >>> 0 : seed,
+                              trial: s.trial,
+                              machineId: s.machineId,
+                              ...(j.mode === 'campaign' ? { legacy: j.legacy, gear: j.gear } : {}),
+                            },
+                            active,
+                          )
+                        }
+                  }
                   onRestart={(mode?: JourneyConfig['mode']) =>
                     launch(active === 'daily' ? 'daily' : mode || active)
                   }

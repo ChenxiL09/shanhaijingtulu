@@ -13,13 +13,18 @@ import { createJourney, afterBattle, journeyReducer } from '../src/engine/journe
 import { combatReducer, type BattleAction } from '../src/engine/combatReducer'
 import { fight, plan } from './expedition'
 const size = Number(process.argv[2] || 20)
+const tempo = process.argv[3] === 'tempo'
 const ablate = process.argv[3] === 'ablate'
 const seeds = Array.from({ length: size }, (_, i) => (i ? i - 1 : 2026))
 type Metric = { runs: number; wins: number; spent: number; turns: number; lastHp: number }
 const metrics: Record<string, Metric> = {}
-for (const pilot of ablate ? ['wild', 'echo', 'draft'] : ['tap', 'once', 'legacy', 'plan', 'talents'])
+for (const pilot of tempo
+  ? ['tempo']
+  : ablate
+    ? ['wild', 'echo', 'draft']
+    : ['tap', 'once', 'legacy', 'plan', 'talents'])
   for (const mode of ['campaign', 'sandbox'] as const) {
-    if (mode === 'sandbox' && (pilot === 'talents' || ablate)) continue
+    if (mode === 'sandbox' && (pilot === 'talents' || tempo || ablate)) continue
     for (const seed of seeds)
       for (const branch of mode === 'campaign' ? [0, 1, 2] : [0]) {
         let j = createJourney({ seed, mode, autoBless: seed === 2026 })
@@ -49,7 +54,7 @@ for (const pilot of ablate ? ['wild', 'echo', 'draft'] : ['tap', 'once', 'legacy
               used = false
             } else if (pilot === 'tap' || (pilot === 'once' && used)) action = { type: 'attack' }
             else {
-              action = fight(b, pilot === 'legacy')
+              action = fight(b, pilot === 'legacy', tempo)
               used = true
               if (pilot === 'once' && action.type === 'spin') action = { type: 'attack' }
             }
@@ -64,7 +69,7 @@ for (const pilot of ablate ? ['wild', 'echo', 'draft'] : ['tap', 'once', 'legacy
           } else {
             const next = journeyReducer(
               j,
-              plan(j, branch, true, pilot === 'talents' || ablate, ablate ? pilot : ''),
+              plan(j, branch, true, pilot === 'talents' || tempo || ablate, ablate ? pilot : ''),
             )
             if (next === j) throw new Error('invalid map decision in ' + j.scene)
             j = next

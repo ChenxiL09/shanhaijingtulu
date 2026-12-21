@@ -14,7 +14,7 @@ import type { ReelState } from '../types/game'
 export const partArt = (id: string) =>
   partEngraving(id) ?? art('parts/' + parts[id].assetKey) + (inlays[id] ? '#inlay-' + id : '')
 const variantStyles = Object.entries(inlays)
-  .filter(([, v]) => v.socket !== 'spine' && v.socket !== 'forepaw')
+  .filter(([id, v]) => id !== 'bronzeHide' && v.socket !== 'spine' && v.socket !== 'forepaw')
   .map(
     ([id, v]) =>
       'img[src$="#inlay-' +
@@ -350,6 +350,15 @@ export function SpriteFilter() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
       <style>{variantStyles}</style>
+      <filter id="bronze-patina" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="saturate" values=".54" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues=".03 .06 .09 .13 .24 .45 .66 .88 .99" />
+          <feFuncG type="table" tableValues=".06 .16 .23 .31 .38 .48 .63 .75 .88" />
+          <feFuncB type="table" tableValues=".07 .18 .22 .26 .3 .34 .4 .54 .65" />
+          <feFuncA type="table" tableValues="0 0 0 .12 .40 .62 .8 .94 1" />
+        </feComponentTransfer>
+      </filter>
       <filter id="block-print" x="-6%" y="-10%" width="112%" height="122%" colorInterpolationFilters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency=".38 .14" numOctaves="1" seed="8" result="fiber" />
         <feDisplacementMap

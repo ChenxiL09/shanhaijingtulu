@@ -6,7 +6,7 @@ import { tideIndex } from './pressure'
 import { axisNames, recipes } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
 import { canSpin, charm, playCard, spin, toggleLock } from './controls'
-import { recordStrike, speciesNameLimit, talents } from './progression'
+import { recordStrike, speciesNameLimit, offeredTalents, talents } from './progression'
 import { spinHighlights } from './highlights'
 import { resolveAttack, phaseFloor, preview } from './resolution'
 import { beginTurn, clearReels, makeSlot } from './setup'
@@ -37,6 +37,7 @@ function survive(s: BattleState, events: VisualEvent[]) {
   s.hp = 0
   s.phase = 'lost'
   s.pendingSpecies = null
+  delete s.pendingTalents
   events.push({ type: 'lost' })
   return false
 }
@@ -76,7 +77,15 @@ function attack(s: BattleState, events: VisualEvent[]) {
   s.enemyShield = enemyShieldAfter
   s.shield = shield
   s.hp = Math.min(s.maxHp, s.hp + healing - result.waterHealing - selfDamage)
-  events.push({ type: 'strike', result })
+  events.push({
+    type: 'strike',
+    result,
+    lineup: {
+      ids: s.reels.map((r) => r.slots[r.currentIndex].partId),
+      broken: s.reels[0].brokenTurns > 0,
+      relics: s.relics.slice(),
+    },
+  })
   s.log.unshift('第' + s.turn + '回合 · ' + formation.name + ' · 伤害 ' + hpDamage + ' · 护盾 ' + shield)
   if (
     s.machineId === 'kunlun' &&
@@ -173,13 +182,19 @@ function attack(s: BattleState, events: VisualEvent[]) {
 export function combatReducer(state: BattleState, action: BattleAction): [BattleState, VisualEvent[]] {
   const unchanged: [BattleState, VisualEvent[]] = [state, []]
   if (state.pendingSpecies) {
-    if (action.type !== 'promote' || !Object.hasOwn(talents, action.talent)) return unchanged
+    if (
+      action.type !== 'promote' ||
+      !Object.hasOwn(talents, action.talent) ||
+      !offeredTalents(state).includes(action.talent)
+    )
+      return unchanged
     const s = structuredClone(state)
     const record = s.customSpecies[state.pendingSpecies]
     record.bonusTalentId = action.talent
     record.isPromoted = true
     record.name = action.name.trim().slice(0, speciesNameLimit) || record.name
     s.pendingSpecies = null
+    delete s.pendingTalents
     return [s, [{ type: 'seal', text: record.name }]]
   }
   if (action.type === 'promote' || (action.type !== 'spin' && state.phase !== 'modify')) return unchanged

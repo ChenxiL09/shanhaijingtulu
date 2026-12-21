@@ -1,3 +1,4 @@
+import { conditions, dailyFor, dayKey, resultLine, type Almanac } from '../engine/daily'
 import { EnemyPortrait } from './beastRegalia'
 import { memo, useEffect, useRef, useState } from 'react'
 import {
@@ -11,7 +12,13 @@ import {
   ScrollText,
 } from 'lucide-react'
 import type { JourneyState } from '../engine/journey'
-import { challengeChapters, challenges } from '../data/challenges'
+import {
+  challengeChapter,
+  challengeChapters,
+  challenges,
+  challengeTitle,
+  outerRules,
+} from '../data/challenges'
 import { enemies, machines, recipes } from '../data'
 import { art } from './artSource'
 import { talents } from '../data/naming'
@@ -25,14 +32,14 @@ import './home.css'
 export type Path = JourneyState['mode'] | 'daily'
 export const modes: Record<Path, string> = {
   campaign: '山海游历',
-  challenge: '问道三十关',
+  challenge: challengeTitle,
   tower: '无尽天梯',
   daily: '每日残卷',
   sandbox: '三关试炼',
 }
 const notes: Record<Path, string> = {
   campaign: '收集三印，闯入大荒',
-  challenge: '定局破题，逐境摘星',
+  challenge: '七章定局，逐境摘星',
   tower: '孤身连战，层层取舍',
   daily: '一日一卷，同种异途',
   sandbox: '三战定胜负，直面刑天',
@@ -59,6 +66,7 @@ export type Archive = {
   guardian?: string
   species?: Record<string, Memorial>
   clears: number
+  dailyBook?: Almanac
   daily: number
 }
 export const emptyArchive: Archive = {
@@ -241,7 +249,13 @@ export function Home({
             {id === 'sandbox' ? (
               <em className="recommend">新手推荐</em>
             ) : (
-              <small>{id === 'resume' ? modes[mode] : notes[id]}</small>
+              <small>
+                {id === 'resume'
+                  ? modes[mode]
+                  : id === 'daily'
+                    ? '今日 · ' + conditions[dailyFor().rule][0]
+                    : notes[id]}
+              </small>
             )}
           </button>
         ))}
@@ -291,7 +305,13 @@ export function SelectTrial({
   const unlocked = levelOf(stats)
   const [selected, choose] = useState(level || unlocked)
   const c = challenges[selected - 1]
-  const chapter = Math.floor((selected - 1) / 5)
+  const chapter = challengeChapter(selected)
+  const slate = challenges.filter((q) => challengeChapter(q.level) === chapter)
+  const outer = c.bonus === 'changes'
+  const legend = outer ? recipes[c.objective] : undefined
+  const required =
+    legend &&
+    Object.values(legend.requiredPartIds).map((choices, i) => c.reels[i].find((id) => choices.includes(id))!)
   const foe = enemies[c.enemyId]
   return (
     <div className="select-trial">
@@ -300,18 +320,24 @@ export function SelectTrial({
           <button
             key={x}
             className={chapter === i ? 'here' : ''}
-            onClick={() => choose(Math.max(i * 5 + 1, Math.min(unlocked, i * 5 + 5)))}
+            aria-pressed={chapter === i}
+            onClick={() => {
+              const levels = challenges.filter((q) => challengeChapter(q.level) === i)
+              choose(Math.max(levels[0].level, Math.min(unlocked, levels.at(-1)!.level)))
+            }}
           >
-            <b>{'壹贰叁肆伍陆'[i]}</b>
+            <b>{'壹贰叁肆伍陆柒'[i]}</b>
             {x}
           </button>
         ))}
       </div>
-      <div className="trial-path">
+      <div className={outer ? 'trial-path outer-trial' : 'trial-path'}>
         <div className="task-nodes">
-          {challenges.slice(chapter * 5, chapter * 5 + 5).map((q) => (
+          {slate.map((q) => (
             <button
               key={q.level}
+              aria-label={'第' + q.level + '关 ' + q.name + (q.level > unlocked ? ' 未解锁' : '')}
+              aria-pressed={selected === q.level}
               onClick={() => choose(q.level)}
               className={selected === q.level ? 'here' : ''}
             >
@@ -328,8 +354,19 @@ export function SelectTrial({
         </div>
         <div className="challenge-sheet">
           <figure>
-            <EnemyPortrait id={foe.id} alt={foe.name} />
+            {legend && required ? (
+              <>
+                <div className="trial-emblem" key={legend.id}>
+                  <Creature spirit={legend.id} ids={required} tier={3} />
+                  <b>{legend.sealText}</b>
+                </div>
+                <span className="trial-ingredients">{required.map((id) => parts[id].name).join(' · ')}</span>
+              </>
+            ) : (
+              <EnemyPortrait id={foe.id} alt={foe.name} />
+            )}
             <figcaption>
+              {legend ? '对阵 · ' : ''}
               {foe.name}　气血 {c.hp}
               {c.shield > 0 ? '　护盾 ' + c.shield : ''}
             </figcaption>
@@ -345,6 +382,7 @@ export function SelectTrial({
               </div>
             ))}
             <p>{c.tactic}</p>
+            {outer && <small className="trial-rule">{outerRules}</small>}
           </div>
         </div>
         <button className="confirm" disabled={selected > unlocked} onClick={() => start(c.level)}>
@@ -359,12 +397,27 @@ export function RecordBook({ stats, appoint }: { stats: Archive; appoint: (id: s
   return (
     <div className="archive">
       <p>
-        问道 {Object.keys(stats.stars).length} / {challenges.length} 关　·　{countStars(stats)} 星　　
-        天梯最高 {stats.tower} 层
+        问道 {Object.keys(stats.stars).length} / {challenges.length} 关　·　{countStars(stats)} /{' '}
+        {challenges.length * 3} 星　　 天梯最高 {stats.tower} 层
       </p>
       <p>
         最高伤害 {stats.best}　　 主线通关 {stats.clears} 次　　 每日残卷 {stats.daily} 胜
       </p>
+      <details className="almanac">
+        <summary>
+          今日残卷　{conditions[dailyFor().rule][0]}　·　{resultLine(stats.dailyBook?.[dayKey()])}
+        </summary>
+        {Object.keys(stats.dailyBook ?? {})
+          .sort()
+          .reverse()
+          .map((key) => (
+            <p key={key}>
+              {key.slice(0, 4)} 年 {key.slice(4, 6)} 月 {key.slice(6)} 日　
+              {conditions[dailyFor(Number(key)).rule][0]}　{resultLine(stats.dailyBook?.[Number(key)])}
+            </p>
+          ))}
+        {!stats.dailyBook && <p>在每日残卷中出击，便可留下今日战绩。</p>}
+      </details>
       <p className="kept-spirits">守卷真灵　·　以真灵出击一次，即可将其请到标题画面</p>
       <div className="keepers">
         {['', ...Object.keys(recipes)].map((id) => {

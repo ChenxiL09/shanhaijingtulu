@@ -7,6 +7,8 @@
 import { pathToFileURL } from 'node:url'
 import { baseCardId, cards, enchants, enemies, parts } from '../src/data'
 import { prices, offerings } from '../src/data/journey'
+import { offeredTalents } from '../src/engine/progression'
+import { offBeat } from '../src/engine/pressure'
 import { freeFirstLock } from '../src/engine/controls'
 import { canLearn, nodes } from '../src/engine/roots'
 import {
@@ -75,8 +77,11 @@ function* targets(b: BattleState, legacy: boolean): Generator<BattleAction> {
   }
 }
 
-export function fight(b: BattleState, legacy = false): BattleAction {
-  if (b.pendingSpecies) return { type: 'promote', name: '', talent: 'armor' }
+export function fight(b: BattleState, legacy = false, tempo = false): BattleAction {
+  if (b.pendingSpecies) {
+    const choices = offeredTalents(b)
+    return { type: 'promote', name: '', talent: choices.includes('armor') ? 'armor' : choices[0] }
+  }
   if (b.phase === 'initial') return { type: 'spin' }
   if (b.reels[0].blinded) return { type: 'attack' }
   let best: BattleAction = { type: 'attack' }
@@ -91,7 +96,21 @@ export function fight(b: BattleState, legacy = false): BattleAction {
       best = a
     }
   }
-  if (best.type === 'attack' && score < 45 && canSpin(b)) return { type: 'spin' }
+  if (best.type === 'attack' && canSpin(b)) {
+    if (score < 45) return { type: 'spin' }
+    if (tempo && b.enemyId === 'chaos' && b.turn % 2 === 0) {
+      // At ordinary difficulties, only risk a blind reroll to avoid a hit
+      // costing half the whole life bar. The twelfth trial has a third
+      // phase, so always try to beat the clock there.
+      const p = preview(b)
+      if (
+        offBeat(b, p.formation.kind) &&
+        p.hpDamage < b.enemyHp &&
+        ((b.hp - p.clash.hpAfter) * 2 >= b.maxHp || b.trial >= 12)
+      )
+        return { type: 'spin' }
+    }
+  }
   return best
 }
 
@@ -144,6 +163,8 @@ export function plan(
         ),
       }
     case 'altar': {
+      if (talents && hidden && b.trial >= 12 && j.act === 4 && j.gold >= offerings.lampPrice)
+        return { type: 'lamp' }
       if (hidden && !j.marks?.includes('altar')) return { type: 'seal' }
       if (b.hp < b.maxHp) return { type: 'rest' }
       const reel = b.reels.find((r) => r.slots.length > 3)
@@ -155,12 +176,15 @@ export function plan(
       return { type: 'choose', index: 1 }
     case 'forge': {
       if (hidden && !j.marks?.includes('craft') && j.gold >= prices.craft) return { type: 'craft' }
-      if (j.stock!.relic && j.gold >= priceOf('relic', j.stock!.relic, j))
+      // On the double mirror route, start saving half the lantern's
+      // price after the first volume. The craft seal still takes priority.
+      const reserve = talents && hidden && b.trial >= 12 && j.act >= 2 ? offerings.lampPrice / 2 : 0
+      if (j.stock!.relic && j.gold - reserve >= priceOf('relic', j.stock!.relic, j))
         return { type: 'buy', item: 'relic', id: j.stock!.relic }
       const slot = b.reels
         .flatMap((r) => r.slots)
         .find((s) => s.enchant === 'none' && parts[s.partId].tier !== 'junk')
-      if (slot && j.gold >= enchants.crimson_gold.price)
+      if (slot && j.gold - reserve >= enchants.crimson_gold.price)
         return { type: 'enchant', uid: slot.uid, id: 'crimson_gold' }
       return { type: 'continue' }
     }
@@ -183,7 +207,7 @@ export function expedition(config: JourneyConfig, branch: number, hidden = true,
       const b = j.battle
       if (b.phase === 'initial' && b.turn === 1) encounters.push(b.enemyId)
       if (b.enemyId === 'chaos') stages.add(b.stage)
-      const action = fight(b)
+      const action = fight(b, false, talents)
       const [battle, events] = combatReducer(b, action)
       if (battle === b) throw new Error('Invalid battle action ' + JSON.stringify(action))
       j = afterBattle({ ...j, battle }, events)

@@ -1,7 +1,7 @@
 import { partBeat, finishSteps } from './steps'
 import { rootFactor, rootHealing } from './roots'
 import { matchup, project } from './clash'
-import { anchored, pressure, pressureFactor } from './pressure'
+import { anchored, offBeat, pressure, pressureFactor } from './pressure'
 import { charm } from './controls'
 import { bossRules } from '../data/bossRules'
 import { talentBonus } from '../data/naming'
@@ -118,10 +118,43 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     next.discount++
   }
   if (kind === 'cycle') next.draws += 2
-  const talent = formation.signature && state.customSpecies[formation.signature]?.bonusTalentId
-  if (talent === 'soul') {
-    next.energy += talentBonus.energy
-    next.draws += talentBonus.cards
+  const species = formation.signature ? state.customSpecies[formation.signature] : undefined
+  const talent = species?.bonusTalentId
+  switch (talent) {
+    case 'soul':
+      next.energy += talentBonus.energy
+      next.draws += talentBonus.cards
+      trace?.attack.push('灵韵归宗 · 下回灵气 +2，抽牌 +2')
+      break
+    case 'blood':
+      trace?.attack.push('血脉沸腾 · 出击后永久倍率 +' + talentBonus.growth)
+      break
+    case 'tail':
+      counts.tail = (counts.tail ?? 0) + 1
+      trace?.attack.push('长尾叠浪 · 重演尾轴')
+      break
+    case 'spring':
+      if (duel.interrupted) {
+        healing += talentBonus.spring
+        trace?.attack.push('枯木逢春 · 双克回春 +' + talentBonus.spring)
+      }
+      break
+    case 'ash': {
+      const stored = species?.ashAttack ?? 0
+      baseAttack += stored
+      trace?.attack.push('焚简饲灵 · 基础攻 +' + stored + '，出击后再加 ' + spell.discards * talentBonus.ash)
+      break
+    }
+    case 'anchor': {
+      const bonus = talentBonus.anchor ** pinned.length
+      xMult *= bonus
+      source('镇岳锁魂 · 锁 ' + pinned.length + ' 轴', bonus)
+      break
+    }
+    case 'gale':
+      next.crownSpin = true
+      trace?.attack.push('御风再起 · 下回免费重转 +1')
+      break
   }
   for (const reel of axes) {
     const part = currentPart(reel)
@@ -363,29 +396,6 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     xMult *= 2
     source('奉律', 2)
   }
-  if (!shadow) {
-    const terrainFactor = awake || rebel ? 1 : pressureFactor(state, lawMet, duel.interrupted, kind)
-    source('场地法则', terrainFactor)
-    xMult *= terrainFactor
-  }
-  const grounded = !shadow && state.campaign && enemyId === 'chaos' && state.stage > 1 && anchored(state)
-  const stunned = awake || grounded || lawMet || (!shadow && duel.interrupted)
-  const damage = hit()
-  const shield = guard(damage)
-  const added =
-    enemyId === 'qiongqi' && !evil && (kind === 'pure' || recipeId === 'fuzhu' || recipeId === 'yinglong')
-      ? Math.floor(damage * 0.4)
-      : 0
-  const enemyShield = shatter ? 0 : state.enemyShield - devoured + added
-  const cover = metal ? Math.floor(enemyShield / 2) : enemyShield
-  const blocked = pierce ? 0 : Math.min(cover, damage - trueDamage)
-  const pivot =
-    state.campaign && enemyId === 'xingtian' && state.stage === 1 ? Math.floor(state.enemyMaxHp / 2) : 0
-  const floor = shadow ? 0 : Math.max(phaseFloor(state), duel.ward, pivot)
-  const terrain =
-    shadow || awake
-      ? { recoil: 0, volleys: 0 }
-      : pressure(state, { damage, kind, evil, lawMet, counters: duel.advantage.length })
   const reflected = !!(
     !shadow &&
     enemyId === 'chaos' &&
@@ -394,6 +404,45 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     state.memorized?.includes(recipeId) &&
     !duel.interrupted
   )
+  if (!shadow) {
+    const mistimed = offBeat(state, kind)
+    const terrainFactor =
+      reflected || mistimed ? 0.2 : awake || rebel ? 1 : pressureFactor(state, lawMet, duel.interrupted, kind)
+    source(reflected ? '古方镜反' : mistimed ? '失拍' : '场地法则', terrainFactor)
+    if (mistimed)
+      trace?.attack.push(
+        '镜律 · ' + (state.turn % 2 ? '须留 1 灵气' : '须用尽剩余转数') + '，普通伤害仅余两成',
+      )
+    if (reflected) trace?.attack.push('镜反 · 旧方普通伤害仅余两成，同形锁不止反击，双克可破')
+    xMult *= terrainFactor
+  }
+  const grounded =
+    !shadow && !reflected && state.campaign && enemyId === 'chaos' && state.stage > 1 && anchored(state)
+  const stunned = awake || grounded || lawMet || (!shadow && duel.interrupted)
+  const damage = hit()
+  const shield = guard(damage)
+  if (talent === 'armor') trace?.attack.push('铜皮铁骨 · 护盾 +' + (shield - guard(0)))
+  const added =
+    enemyId === 'qiongqi' && !evil && (kind === 'pure' || recipeId === 'fuzhu' || recipeId === 'yinglong')
+      ? Math.floor(damage * 0.4)
+      : 0
+  const enemyShield = shatter ? 0 : state.enemyShield - devoured + added
+  const cover = metal ? Math.floor(enemyShield / 2) : enemyShield
+  // Redistribute existing damage only after multiplying it. Damage that
+  // already pierces (e.g. 玄雷印) should not count twice.
+  if (talent === 'pierce' && !pierce) {
+    const bypass = Math.floor((damage - trueDamage) * talentBonus.pierce)
+    trueDamage += bypass
+    trace?.attack.push('破甲穿云 · 普通伤害中 ' + bypass + ' 转为穿盾')
+  }
+  const blocked = pierce ? 0 : Math.min(cover, damage - trueDamage)
+  const pivot =
+    state.campaign && enemyId === 'xingtian' && state.stage === 1 ? Math.floor(state.enemyMaxHp / 2) : 0
+  const floor = shadow ? 0 : Math.max(phaseFloor(state), duel.ward, pivot)
+  const terrain =
+    shadow || awake
+      ? { recoil: 0, volleys: 0 }
+      : pressure(state, { damage, kind, evil, lawMet, counters: duel.advantage.length })
   if (reflected) terrain.recoil += 12
   if (duel.auraGuard && terrain.recoil) {
     terrain.recoil = Math.ceil(terrain.recoil / 2)
@@ -401,7 +450,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   }
   if (duel.wingGuard && terrain.volleys && !stunned && damage - blocked < state.enemyHp)
     trace?.attack.push('锁翼 · 抵消一段追击')
-  if (trueDamage) trace?.attack.push('穿盾真伤　+' + trueDamage)
+  if (trueDamage) trace?.attack.push((talent === 'pierce' ? '合计穿盾真伤　' : '穿盾真伤　+') + trueDamage)
   if (blocked) trace?.attack.push('敌方护盾吸收　−' + blocked)
   if (floor && damage - blocked > state.enemyHp - floor)
     trace?.attack.push('护心或换相　敌方至少保留 ' + floor + ' 气血')

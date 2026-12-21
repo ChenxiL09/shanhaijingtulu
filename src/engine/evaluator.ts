@@ -1,7 +1,7 @@
 import { preview } from './resolution'
 import { tactics } from '../data/duels'
 import type { TrueSpiritRecipe } from '../types/game'
-import { talentBonus } from '../data/naming'
+import { talentBonus, talents, type TalentId } from '../data/naming'
 import { parts, recipes } from '../data'
 import type { ElementType, GenusType, PartDefinition, ReelState } from '../types/game'
 import type { BattleState, Formation } from './battleTypes'
@@ -35,6 +35,18 @@ export function hasElement(reel: ReelState, element: ElementType) {
 export function hasGenus(reel: ReelState, genus: GenusType) {
   const part = currentPart(reel)
   return reel.tempWildThisTurn || part.genus === 'wild' || part.genus === genus || part.extraGenus === genus
+}
+
+// Scan reachable faces, not just the current stops. A blind turn hides
+// stop positions, while a seal or a swallowed face removes a recipe option.
+export function recipePool(state: BattleState) {
+  const pool: Record<(typeof core)[number], string[]> = { head: [], body: [], tail: [] }
+  for (const [i, axis] of core.entries()) {
+    const r = state.reels[i]
+    if (!r?.unlocked || r.brokenTurns) continue
+    pool[axis] = r.slots.filter((slot) => !slot.tempDisabledTurns).map((slot) => slot.partId)
+  }
+  return pool
 }
 
 export function signature(reels: ReelState[]): string | undefined {
@@ -122,13 +134,14 @@ export function evaluateFormation(state: BattleState): Formation {
     }
     const species = state.customSpecies[key]
     if (species?.isPromoted) {
+      const gift = talents[species.bonusTalentId as TalentId]
       return {
         kind: 'custom',
         name: species.name,
         signature: key,
         baseMult: talentBonus.mult + (species.growth ?? 0),
         matched,
-        description: chaos ? '自创破沌 ×1.3，发动冠名天赋' : '自创真灵，发动冠名天赋',
+        description: (chaos ? '自创破沌 ×1.3' : '自创真灵') + ' · ' + (gift?.name ?? '冠名天赋'),
       }
     }
     // A dual lineage can claim one elemental and one genus trait at once.
@@ -152,7 +165,7 @@ export function evaluateFormation(state: BattleState): Formation {
       return {
         kind: 'cycle',
         name: '五行相生',
-        baseMult: 2.5,
+        baseMult: state.doubleCycle ? 5 : 2.5,
         matched,
         description: '五行递生，下回合多抽两张牌',
       }

@@ -1,5 +1,5 @@
 import { towerRules } from '../data/tower'
-import { parts } from '../data'
+import { baseCardId, parts } from '../data'
 import {
   challenges,
   feats,
@@ -50,14 +50,20 @@ const kinds = ['mixed', 'pair', 'cycle', 'pure', 'seal', 'custom'] as const
 
 // Only committed visual events count. Hover previews, undoable selections,
 // and settlement animations must never award a goal twice.
-export function track(b: BattleState, metrics: Metrics, events: VisualEvent[]): Metrics {
+export function track(b: BattleState, metrics: Metrics, events: VisualEvent[], outer = false): Metrics {
   const m = { ...metrics, hp: b.hp }
   const inc = (key: Stat, v = 1) => (m[key] = (m[key] ?? 0) + v)
   const high = (key: Stat, v: number) => (m[key] = Math.max(m[key] ?? 0, v))
+  // Only the leading event represents the player's decision. An almanac
+  // locks and spins, but is still one play. Unpinning is a decision too.
+  const command = events[0]?.type
+  if (outer && (command === 'card' || command === 'lock' || (command === 'spin' && b.spell.respins > 0)))
+    inc('changes')
   for (const e of events) {
     if (e.type === 'card') {
       inc('cards')
-      if (specialCards[e.cardId]) inc(specialCards[e.cardId])
+      const objective = specialCards[baseCardId(e.cardId)]
+      if (objective) inc(objective)
     }
     if (e.type === 'spin') {
       inc('spins')
@@ -83,7 +89,7 @@ export function track(b: BattleState, metrics: Metrics, events: VisualEvent[]): 
     if (b.enemyId === 'zhuyin') inc(b.daylight ? 'day' : 'night')
     if (f.kind === 'spirit') {
       inc('seal')
-      if (f.recipeId === 'fuzhu' || f.recipeId === 'fox' || f.recipeId === 'yinglong') inc(f.recipeId)
+      if (f.recipeId && Object.hasOwn(objectiveText, f.recipeId)) inc(f.recipeId as Objective)
     } else inc(f.kind)
     m.variety = kinds.filter((k) => m[k]).length
   }
@@ -95,7 +101,7 @@ export function earned(c: Challenge, m: Metrics) {
   return [
     (m[c.objective] ?? 0) >= c.target,
     (m.turns ?? 0) <= c.par,
-    ['cards', 'spins'].includes(c.bonus) ? value <= c.amount : value >= c.amount,
+    ['cards', 'spins', 'changes'].includes(c.bonus) ? value <= c.amount : value >= c.amount,
   ]
 }
 
@@ -149,5 +155,7 @@ export function challengeGoal(j: JourneyState): string {
     c.objective === 'strike'
       ? '击败敌人'
       : objectiveText[c.objective] + ' ' + Math.min(count, c.target) + '/' + c.target
+  if (c.bonus === 'changes')
+    return label + ' · 改命 ' + (j.metrics.changes ?? 0) + '/' + c.amount + ' · 限' + c.limit + '回合'
   return label + ' · 限 ' + c.limit + ' 回合'
 }

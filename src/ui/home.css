@@ -515,3 +515,85 @@
 .game .panel-record p {
   margin-bottom: 12px;
 }
+
+.title-menu .path-challenge b {
+  letter-spacing: 3px;
+  white-space: nowrap;
+}
+.bookmarks button:last-child {
+  gap: 15px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.outer-trial .task-nodes {
+  grid-template-columns: repeat(6, 1fr);
+}
+.outer-trial .task-nodes::before {
+  left: 8.33%;
+  width: 83.34%;
+}
+.outer-trial .challenge-sheet{
+  grid-template-columns: 43% 57%;
+}
+.outer-trial .challenge-sheet h3{
+  margin: 5px 0 9px;
+}
+.outer-trial .challenge-sheet p{
+  margin-top: 8px;
+}
+.outer-trial .challenge-sheet figcaption{
+  margin-top: 8px;
+}
+.trial-emblem {
+  width: 100%;
+  height: 208px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: radial-gradient(ellipse,#8c51254a,transparent 68%);
+}
+.trial-emblem > svg{
+  width: 94%;
+  height: 100%;
+  object-fit: contain;
+}
+.trial-emblem b {
+  position: absolute;
+  top: 12px;
+  left: 24px;
+  writing-mode: vertical-rl;
+  padding: 8px 4px;
+  font: 21px var(--brush);
+  letter-spacing: 4px;
+  color: #ffdfae;
+  background: #982d1a;
+  border: 3px double #ebb56b;
+  transform: rotate(-5deg);
+}
+.trial-ingredients {
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.outer-trial .trial-rule, .j-ledger .j-record .trial-rule {
+  display: block;
+  margin-top: 8px;
+  color: #d5c4aa;
+  font: 16px/1.45 var(--serif);
+}
+/* Let the engraved parts appear as a group when changing an outer trial. */
+@media (prefers-reduced-motion: no-preference) {
+  .game:not(.simple) .trial-emblem > svg {
+    animation: reveal-trial-spirit 260ms cubic-bezier(.16,.78,.22,1) 90ms backwards;
+  }
+}
+@keyframes reveal-trial-spirit {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

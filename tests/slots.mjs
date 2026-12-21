@@ -39,6 +39,14 @@ try {
   const rolled = await slot('sandbox')
   assert.equal(rolled.battle.spinsLeft, 2)
   assert.equal(rolled.battle.phase, 'modify')
+  await p.getByText('图鉴', { exact: true }).click()
+  const scan = p.locator('.cx-book .recipe-scan')
+  assert.match(await scan.innerText(), /本盘可直出.*饕餮/)
+  assert.match(await scan.innerText(), /差一件/)
+  await click('.cx-nav button', 5)
+  assert.equal(await p.locator('.cx-scrolls article').count(), 2)
+  await p.keyboard.press('Escape')
+  assert.deepEqual(await slot('sandbox'), rolled)
   for (const [index, target] of [
     [1, 1],
     [2, 0],

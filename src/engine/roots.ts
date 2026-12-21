@@ -11,7 +11,7 @@ export const nodes = [
   ['molt', '蜕鳞', '所有部位进化所需次数减少一，最低一次。', 1],
   ['kin', '同源', '自创异种晋升所需出击次数减一，最低两次。', 2],
   ['pulse', '归脉', '每场首次带蜕变部位出击时，回复两点气运。', 2],
-  ['inherit', '遗骨', '蜕变部位每有一件，此击获得独立乘区 ×1.15。', 3],
+  ['inherit', '遗骨', '锁住的蜕变部位每有一件，此击获得独立乘区 ×1.15。', 3],
   ['echo', '万兽重鸣', '锁轴或重转后以真灵出击，伤害 ×1.6。每战一次，仍受换相限制。', 5],
   ['draft', '燃简', '开战多抽一张牌。', 1],
   ['barter', '散财', '每次在造物坛或炼化时凿去一格，得 30 妖丹。', 2],
@@ -59,9 +59,10 @@ export function saveHand(s: BattleState) {
   s.hand = s.hand.slice(0, keep)
   s.costs = s.costs.slice(0, keep).map((c) => Math.max(0, c - 1))
 }
-const evolved = (s: BattleState) =>
+const evolved = (s: BattleState, locked = false) =>
   s.reels.filter(
     (r) =>
+      (!locked || r.locked) &&
       !r.brokenTurns &&
       !r.slots[r.currentIndex].tempDisabledTurns &&
       parts[r.slots[r.currentIndex].partId].tier === 'evolved',
@@ -81,7 +82,7 @@ export function rootFactor(s: BattleState, f: Formation, apply?: (label: string,
   if (s.charm === 'jaw' && s.enemyShield) factor('饕餮牙', 1.3)
   if (s.charm === 'eye' && s.spell.respins && !s.reels.some((r) => r.locked)) factor('烛龙瞳', 1.45)
   if (s.arts?.includes('incise')) factor('刻骨', 1.25 ** Math.min(3, s.severed ?? 0))
-  if (s.arts?.includes('inherit')) factor('遗骨', 1.15 ** evolved(s))
+  if (s.arts?.includes('inherit')) factor('遗骨', 1.15 ** evolved(s, true))
   if (s.arts?.includes('echo') && spirit(f) && canEcho(s)) factor('万兽重鸣', 1.6)
   if (s.arts?.includes('abyss') && empty(s)) factor('背水绝命', 1.85)
   return x
@@ -126,7 +127,7 @@ export function benefit(id: NodeId, s: BattleState) {
     pulse: s.pulsed
       ? '本战已触发'
       : '当前上阵 ' + evolved(s) + ' 件蜕变 · 可回 ' + (evolved(s) ? 2 : 0) + ' 气运',
-    inherit: '上阵 ' + evolved(s) + ' 件蜕变 · ×' + (1.15 ** evolved(s)).toFixed(2),
+    inherit: '已锁 ' + evolved(s, true) + ' 件蜕变 · ×' + (1.15 ** evolved(s, true)).toFixed(2),
     echo: s.echoed ? '本战已重鸣' : canEcho(s) ? '已蓄力 · 成灵 ×1.60' : '需锁轴或重转蓄力',
     draft: '开战抽 ' + (machines[s.machineId].draw + 1 - Number(s.trial >= 3)) + ' 张',
     barter: '已凿 ' + count + ' 槽 · 下次凿槽得 30 妖丹',
@@ -136,7 +137,7 @@ export function benefit(id: NodeId, s: BattleState) {
       '剩 ' +
       s.energy +
       ' 灵气、' +
-      (s.spinsLeft + Number(s.spell.freeSpin)) +
+      (s.spinsLeft + Number(s.spell.freeSpin) + Number(!!s.spell.crownSpin)) +
       ' 转 · ' +
       (empty(s) ? '×1.85' : '尚未触发'),
   }

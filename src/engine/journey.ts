@@ -1,3 +1,5 @@
+import { placeVisitor, meeting, type Visitor } from './reunion'
+import { dailyFor, grantDaily, type Daily } from './daily'
 import {
   award,
   blankLegacy,
@@ -10,6 +12,7 @@ import {
   type Gear,
 } from './legacy'
 import { canLearn, nodes } from './roots'
+import { closeVolume, inscribeFinds, inscribeStrike, type RunScroll } from './scroll'
 import type { BattleState, VisualEvent } from './battleTypes'
 import { trialBattle, track, settleChallenge, featEarned, type Metrics } from './challenges'
 import { enterGate, towerReward, learnStar } from './tower'
@@ -49,6 +52,8 @@ import { evolutionGoal } from './progression'
 import { pick, shuffle, randInt } from './rng'
 
 export interface JourneyConfig {
+  daily?: boolean
+  visitor?: Visitor
   legacy?: Legacy
   gear?: Gear
   seed: number
@@ -78,6 +83,7 @@ export interface RouteNode {
   path: BattleState['path']
   sigil?: boolean
   story?: number
+  reunion?: boolean
   lane?: number
   next?: number[]
 }
@@ -118,6 +124,9 @@ function claimMark(j: JourneyState, mark: Mark) {
   return true
 }
 export interface JourneyState {
+  daily?: Daily
+  visitor?: Visitor
+  scroll?: RunScroll
   starOffer?: string[]
   retrained?: boolean
   marks?: Mark[]
@@ -171,7 +180,7 @@ export type JourneyAction =
   | { type: 'retrain' }
   | { type: 'edit'; drop: number; id?: string }
   | { type: 'travel'; branch: number }
-  | { type: 'choose'; index: number }
+  | { type: 'choose'; index: number; uid?: string }
   | { type: 'reward'; id?: string; uid?: string }
   | { type: 'buy'; item: Purchase; id: string; uid?: string }
   | { type: 'enchant'; id: Enchant; uid: string }
@@ -252,6 +261,8 @@ function survey(seed: number, act: number, tutorial = false, seen: number[] = []
   return { map, secretStep, trail: [0] }
 }
 export function createJourney(config: JourneyConfig): JourneyState {
+  if (config.daily)
+    config = { seed: config.seed, mode: 'campaign', machineId: 'bronze', trial: 0, daily: true }
   const { seed, mode = 'campaign', machineId, trial, autoBless } = config
   const c = mode === 'challenge' ? (challenges[(config.level ?? 1) - 1] ?? challenges[0]) : undefined
   const legacy = mode === 'campaign' ? structuredClone(config.legacy ?? blankLegacy()) : undefined
@@ -306,7 +317,16 @@ export function createJourney(config: JourneyConfig): JourneyState {
     j.map = gauntlet.map((enemyId) => [{ kind: enemies[enemyId].rank, enemyId, path: null }])
     return j
   }
+  if (config.daily) {
+    j.daily = dailyFor(seed)
+    grantDaily(j.battle, j.daily)
+    collectOwned(j)
+  }
   Object.assign(j, survey(seed, 1, autoBless))
+  if (config.visitor) {
+    j.visitor = structuredClone(config.visitor)
+    placeVisitor(j)
+  }
   if (autoBless) {
     j.gold += blessings[0].amount
     j.step = 2
@@ -456,6 +476,7 @@ function applyMutation(j: JourneyState, index: number) {
   else j.notice = [j.notice, label].filter(Boolean).join('　·　')
   delete j.mutations
   collectOwned(j)
+  inscribeFinds(j)
   return true
 }
 
@@ -463,9 +484,15 @@ function applyMutation(j: JourneyState, index: number) {
 export function afterBattle(state: JourneyState, events: VisualEvent[] = []): JourneyState {
   if (state.scene !== 'battle') return state
   if (events.length) {
-    state = { ...state, metrics: track(state.battle, state.metrics, events) }
-    if (events.some((e) => e.type === 'evolve')) collectOwned(state)
-    const hit = events.find((e) => e.type === 'strike')?.result
+    const outer = state.mode === 'challenge' && challenges[state.level - 1]?.bonus === 'changes'
+    state = { ...state, metrics: track(state.battle, state.metrics, events, outer) }
+    if (events.some((e) => e.type === 'evolve')) {
+      collectOwned(state)
+      inscribeFinds(state)
+    }
+    const strike = events.find((e) => e.type === 'strike')
+    if (strike) inscribeStrike(state, strike)
+    const hit = strike?.result
     if (hit)
       state.lastStrike = {
         formation: hit.formation.name,
@@ -506,6 +533,7 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   if (reforged) b.bonusMult += offerings.duplicateRelicMult
   else if (relic) b.relics.push(relic)
   j.gold += gold
+  inscribeFinds(j)
   if (b.path === 'water') b.hp = Math.min(b.maxHp, b.hp + pathRules.water.heal)
   if (rank === 'boss') {
     j.scene = 'ending'
@@ -646,7 +674,8 @@ function travel(j: JourneyState, branch: number) {
     case 'event':
     case 'forge':
       j.scene = node.kind
-      if (node.kind === 'event' && node.story != null) (j.seenEventIds ??= []).push(node.story)
+      if (node.kind === 'event' && !node.reunion && node.story != null)
+        (j.seenEventIds ??= []).push(node.story)
       if (node.kind === 'forge') stockForge(j)
       break
     default: {
@@ -854,8 +883,27 @@ export function canChoose(j: JourneyState, boon: Boon) {
   return true
 }
 
-function choose(j: JourneyState, index: number) {
+function choose(j: JourneyState, index: number, uid?: string) {
   const b = j.battle
+  const visitor = j.scene === 'event' ? meeting(currentNode(j), j.visitor) : undefined
+  if (visitor) {
+    if (index === 0) {
+      if (!changePart(b, uid, visitor.gift)) return false
+      finish(j, visitor.memory.name + ' 遗赠 · ' + parts[visitor.gift].name)
+    } else if (index === 1) {
+      // Keep the exact wheel if a replacement would break the player's recipe.
+      const slot = b.reels.flatMap((r) => r.slots).find((s) => visitor.memory.partIds.includes(s.partId))
+      if (slot) {
+        slot.permAttackBonus += 8
+        slot.permShieldBonus += 5
+        finish(j, '旧契重续 · ' + parts[slot.partId].name + ' 永久攻 +8、盾 +5')
+      } else {
+        j.gold += 60
+        finish(j, '赠别 · 妖丹 +60')
+      }
+    } else return false
+    return true
+  }
   const boon = (j.scene === 'blessing' ? boonsFor(j.act) : stories[currentNode(j).story!].choices)[index]
   if (!boon || !canChoose(j, boon)) return false
   if (j.scene === 'event') {
@@ -1098,6 +1146,8 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       legacy: state.legacy,
       gear: state.gear,
       seed: state.initialSeed,
+      daily: !!state.daily,
+      visitor: state.visitor,
       mode: state.mode,
       machineId: state.battle.machineId,
       trial: state.battle.trial,
@@ -1148,6 +1198,7 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       }
       j.gold -= 25
       collectOwned(j)
+      inscribeFinds(j)
       return j
     }
   }
@@ -1168,7 +1219,7 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       break
     case 'blessing':
     case 'event':
-      accepted = action.type === 'choose' && choose(j, action.index)
+      accepted = action.type === 'choose' && choose(j, action.index, action.uid)
       break
     case 'altar':
       accepted = altar(j, action)
@@ -1182,11 +1233,13 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
     case 'expand':
       if (action.type !== 'continue') break
       if (action.uid !== undefined && (j.act !== 3 || !changePart(j.battle, action.uid, 'genesis'))) break
+      closeVolume(j)
       j.act++
       delete j.rested
       j.step = 1
       j.battle.path = null
       Object.assign(j, survey(j.initialSeed, j.act, false, j.seenEventIds, j.echoes))
+      placeVisitor(j)
       j.scene = j.act === 4 ? 'altar' : 'blessing'
       j.notice = ''
       accepted = true
@@ -1194,5 +1247,6 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
   }
   if (!accepted) return state
   collectOwned(j)
+  inscribeFinds(j)
   return j
 }

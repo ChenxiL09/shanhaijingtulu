@@ -1,3 +1,4 @@
+import { dailyFor, dayKey, ruleText, resultLine } from '../engine/daily'
 import { Career, Ladder } from './Lineage'
 import { useEscape } from './escape'
 import { Workshop, Talents } from './Roots'
@@ -31,7 +32,7 @@ import { Compass } from './Compass'
 import { basicGear } from '../engine/legacy'
 import { pressureHint } from '../engine/pressure'
 import { volumeNames } from '../data/journey'
-import { challenges } from '../data/challenges'
+import { challenges, challengeTitle } from '../data/challenges'
 import './panels.css'
 
 const titles: Record<Panel, string> = {
@@ -39,7 +40,7 @@ const titles: Record<Panel, string> = {
   roots: '命星图',
   map: '山海堪舆卷',
   record: '山海战绩',
-  choose: '问道三十关',
+  choose: challengeTitle,
   deck: '天命牌库',
   discard: '弃牌堆',
   draw: '抽牌堆',
@@ -211,8 +212,7 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
   const [machineId, choose] = useState('bronze')
   const [trial, level] = useState(0)
   const [seed, setSeed] = useState(() => String(randomSeed()))
-  const now = new Date()
-  const daily = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate()
+  const daily = dayKey()
   const dailyRun = mode === 'daily'
   const tower = mode === 'tower'
   const m = dailyRun ? 'bronze' : machineId
@@ -247,13 +247,17 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
           document.querySelector('.game')!,
         )}
       <p>
-        {tower
-          ? '从三轴起步，每四层迎战守关者。战后择路，气运耗尽即止。'
-          : dailyRun
-            ? '今日共用同一山海之种。以青铜古轮闯三卷，集三印入大荒。'
-            : mode === 'sandbox'
-              ? '连战狌狌、青丘妖狐、刑天，战间恢复气运。'
-              : '混沌吞山，三印散落。踏遍南、西、北三山，降劫印精英、在铸炉铸印并于造物坛铭刻，方可进入大荒。'}
+        {tower ? (
+          '从三轴起步，每四层迎战守关者。战后择路，气运耗尽即止。'
+        ) : dailyRun ? (
+          <span className="daily-edict">
+            {ruleText(dailyFor(daily))}　{resultLine(stats.dailyBook?.[daily])}
+          </span>
+        ) : mode === 'sandbox' ? (
+          '连战狌狌、青丘妖狐、刑天，战间恢复气运。'
+        ) : (
+          '混沌吞山，三印散落。踏遍南、西、北三山，降劫印精英、在铸炉铸印并于造物坛铭刻，方可进入大荒。'
+        )}
       </p>
       <div className="machines">
         {Object.values(machines).map((item) => (
@@ -334,6 +338,7 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
         onClick={() =>
           restart({
             seed: dailyRun ? daily : Number(seed),
+            daily: dailyRun,
             mode: dailyRun ? 'campaign' : mode,
             trial: dailyRun || tower ? 0 : trial,
             machineId: m,

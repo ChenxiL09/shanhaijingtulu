@@ -200,8 +200,18 @@ test('混沌镜反只认本场已记古方，双克免去反伤，换成自创�
   assert.equal(preview(after).reflected, false)
   after.turn = 3
   assert.equal(preview(after).reflected, true)
+  after.campaign = true
+  after.shadow = structuredClone(after.reels)
+  after.reels[0].locked = true
+  const echoed = preview(after)
+  assert.equal(echoed.stunned, false)
   after.memorized = ['baize']
-  assert.equal(preview(after).reflected, false)
+  const other = preview(after)
+  assert.equal(other.reflected, false)
+  assert.equal(other.stunned, true)
+  assert.equal(echoed.trueDamage, other.trueDamage)
+  assert.ok(Math.abs(echoed.xMult * 5 - other.xMult) < 1e-6)
+  assert.equal(echoed.clash.recoil - other.clash.recoil, 12)
   const custom = join(['tiger', 'sheep', 'fish'], 'chaos')
   promote(custom, ['tiger', 'sheep', 'fish'])
   assert.equal(preview(custom).xMult, 1.3)

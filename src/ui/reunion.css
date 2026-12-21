@@ -1,0 +1,97 @@
+.old-soul {
+  display: grid;
+  grid-template-columns: 510px 510px;
+  align-items: center;
+  gap: 40px;
+  padding: 18px 62px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 26% 49%, #3c7e7359, transparent 50%),
+    linear-gradient(90deg, transparent, #061d1ddb 30%, #0c2625ee 80%, transparent);
+  border-block: 1px solid #d9b67850;
+}
+.old-soul article {
+  padding: 16px 0 16px 48px;
+  border-left: 1px solid #c29e5e65;
+  font: 21px/1.55 var(--serif);
+  text-align: left;
+}
+.old-soul article > span,
+.daily-edict {
+  color: #ecd09b;
+}
+.old-soul article > div {
+  min-height: 106px;
+  padding-top: 10px;
+  font-size: 18px;
+}
+.old-soul h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 33px var(--brush);
+}
+.old-soul article > div img.j-beast {
+  float: left;
+  width: 114px;
+  height: 108px;
+  object-fit: contain;
+  margin-right: 26px;
+}
+.old-soul .ancestor {
+  animation: oldSpiritIn 0.78s cubic-bezier(0.18, 0.92, 0.27, 1) both;
+}
+.old-soul p {
+  max-height: 89px;
+  overflow: auto;
+  margin: 15px 0;
+  font-size: 19px;
+  color: #c7cec1;
+}
+@keyframes oldSpiritIn {
+  from {
+    transform: scale(0.88) translateY(28px);
+    opacity: 0;
+    filter: brightness(2.1) saturate(0.2);
+  }
+  47% {
+    filter: brightness(1.48) drop-shadow(0 0 25px #32c8b690);
+  }
+  to {
+    transform: none;
+    filter: none;
+    opacity: 1;
+  }
+}
+.almanac {
+  font: 18px/1.8 var(--serif);
+  margin: 12px auto;
+  max-height: 169px;
+  overflow: auto;
+  background: #092827ab;
+  border-block: 1px solid #a88f5e61;
+}
+.almanac summary {
+  cursor: pointer;
+  color: #e8c78b;
+  padding: 6px 18px;
+}
+.almanac summary:hover {
+  color: white;
+}
+.almanac p {
+  margin: 0;
+}
+
+/* Keep extra rows of enemies and the expandable calendar within the scroll. */
+.game .panel-record .archive {
+  max-height: 570px;
+  max-width: 100%;
+  padding-inline: 8px;
+  margin: 0 auto;
+  overflow: auto;
+  scrollbar-color: #a88450 #06191a;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.game .panel-record .archive p { margin: 4px auto 8px }
+.game .archive .portraits { padding-bottom: 20px; }

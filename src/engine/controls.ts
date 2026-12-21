@@ -67,6 +67,12 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
     const options = s.reels[reel].slots.flatMap((slot, i) => (slot.tempDisabledTurns ? [] : [i]))
     land(s, reel, pick(s, options), events)
   }
+  // 御风再起 is an extra pull. Let landing rewards and 星移斗转 fill
+  // the ordinary free-pull slot first, then spend the reserve independently.
+  if (s.spell.crownSpin && !s.spell.freeSpin) {
+    s.spell.freeSpin = true
+    delete s.spell.crownSpin
+  }
   // One draw after all mechanical stops keeps redraw shuffles out of this spin.
   if (
     !s.spell.plumeDrawn &&

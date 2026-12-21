@@ -367,4 +367,39 @@ export const challengePaths: BattleAction[][] = [
     { type: 'card', index: 0, reel: 0, direction: -1 },
     { type: 'attack' },
   ],
+  // 31 凤凰 · 狂轮三转后回拨赤蛇躯，三火恰好灼穿玄甲。
+  [
+    { type: 'spin' },
+    { type: 'card', index: 0 },
+    { type: 'card', index: 0, reel: 1, direction: -1 },
+    { type: 'attack' },
+  ],
+  // 32 毕方 · 定住铜甲，归潮化锁为盾，再把三十点盾烧尽。
+  [{ type: 'spin' }, { type: 'card', index: 2, reel: 1 }, { type: 'card', index: 0 }, { type: 'attack' }],
+  // 33 玄武 · 同样锁躯，这次需保留锁以打破护盾上限，敲钟重演碧玉甲。
+  [
+    { type: 'spin' },
+    { type: 'card', index: 0, reel: 1 },
+    { type: 'card', index: 0, reel: 1 },
+    { type: 'attack' },
+  ],
+  // 34 穷奇 · 用尾轴顽石养翼，再断翼。先断会失去喂养目标。
+  [
+    { type: 'spin' },
+    { type: 'card', index: 1, reel: 3 },
+    { type: 'card', index: 1, reel: 3 },
+    { type: 'attack' },
+  ],
+  // 35 白泽 · 把两转存到下回，触发孤注一掷的额外倍率，免受魅惑。
+  [{ type: 'spin' }, { type: 'card', index: 1 }, { type: 'card', index: 0 }, { type: 'attack' }],
+  // 36 麒麟 · 先定尾再留首，补转中轴。首战成长留到天倾后再用。
+  [
+    { type: 'spin' },
+    { type: 'card', index: 2, reel: 2 },
+    { type: 'card', index: 1, reel: 0 },
+    { type: 'spin' },
+    { type: 'attack' },
+    { type: 'spin' },
+    { type: 'attack' },
+  ],
 ]

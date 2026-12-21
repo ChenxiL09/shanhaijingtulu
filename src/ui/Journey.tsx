@@ -1,7 +1,11 @@
+import { Creature, Zodiac } from './Art'
+import { meeting, type Visitor } from '../engine/reunion'
+import './reunion.css'
 import { markLine, owns, risk } from '../engine/journey'
 import { CardFace } from './Battle'
 import { EnemyPortrait } from './beastRegalia'
-import { art as itemSource, wheelKey } from './artSource'
+import { JourneyScroll } from './Scroll'
+import { art as itemSource } from './artSource'
 import { useState, type ReactNode } from 'react'
 import { useEscape } from './escape'
 import {
@@ -45,12 +49,19 @@ import {
   machines,
   parts,
   relics,
-  recipes,
   rules,
   tierNames,
   trials,
 } from '../data'
-import { challenges, challengeChapters, feats, targetText } from '../data/challenges'
+import {
+  challengeChapter,
+  challengeChapters,
+  challenges,
+  challengeTitle,
+  feats,
+  outerRules,
+  targetText,
+} from '../data/challenges'
 import { patterns, weakness } from '../data/duels'
 import { stairways, towerRules } from '../data/tower'
 import { earned } from '../engine/challenges'
@@ -81,10 +92,11 @@ import {
 } from '../engine/journey'
 import { evolutionGoal } from '../engine/progression'
 import type { ReelAxisType, ReelSlotInstance } from '../types/game'
-import { Totem, cardArt, partArt, Corners, PartLore } from './Art'
+import { cardArt, partArt, Corners, PartLore } from './Art'
 import './journey.css'
 
 interface Props {
+  onNewSeed?: () => void
   journey: JourneyState
   dispatch: (action: JourneyAction) => void
   onRestart: (mode?: JourneyState['mode']) => void
@@ -389,6 +401,7 @@ function GoalSheet({ journey: j }: Pick<Props, 'journey'>) {
           )
         })}
         <p>{c.tactic}</p>
+        {c.bonus === 'changes' && <small className="trial-rule">{outerRules}</small>}
       </div>
     </div>
   )
@@ -400,14 +413,14 @@ function TrialEnd({ journey: j, dispatch, onRestart }: Props) {
   return (
     <Stage
       overline={
-        '问道三十关　·　' + challengeChapters[Math.floor((j.level - 1) / 5)] + '　·　第 ' + j.level + ' 关'
+        challengeTitle + '　·　' + challengeChapters[challengeChapter(j.level)] + '　·　第 ' + j.level + ' 关'
       }
       title={won ? (j.stars === 3 ? '三星圆满' : next ? '破境' : '大道已成') : '试炼未成'}
       subtitle={
         won
           ? next
             ? '已解锁第 ' + (j.level + 1) + ' 关 · ' + challenges[j.level].name
-            : '三十境皆已踏破，仍可回溯旧关摘星。'
+            : '三十六境皆已踏破，仍可回溯旧关摘星。'
           : j.notice
       }
       footer={
@@ -611,99 +624,15 @@ function Stairway({ journey: j, dispatch }: Props) {
   )
 }
 
-function Ending({ journey: j, onRestart, dispatch }: Props) {
-  const { battle: b } = j
-  const failed = b.phase === 'lost'
-  const final = j.act === 4
-  const gauntlet = j.mode === 'sandbox'
-  const last = j.lastStrike?.enemyId === b.enemyId ? j.lastStrike : null
-  // A level-up resets uses, but the spirit remains in the run's collection.
-  const awakened = Object.keys(b.spirits)
-  const hint = failed
-    ? last?.pierce
-      ? '锁尾可挡穿盾，仍需备足护盾。'
-      : '凑齐两处克制，可打断对手反击。'
-    : gauntlet
-      ? '下次可入山海游历，集战、工、坛三印，开启大荒。'
-      : ''
-  const title = failed ? '气运已尽' : gauntlet ? '三战告捷' : final ? '天地初开' : '山海成卷'
-  const story = failed
-    ? '折戟于' + enemies[b.enemyId].name + '。残篇未尽，造化可重来。'
-    : gauntlet
-      ? '干戚落地，山门为你而开。'
-      : final
-        ? '混沌既破，清浊始分。山海有了名字，而你写下了第一笔。'
-        : '三卷已成。来日集齐' + offerings.sealsRequired + '枚山海残印，可再访大荒。'
+function Ending({ journey, onRestart, dispatch, onNewSeed }: Props) {
   return (
-    <Stage
-      title={title}
-      overline={volumeNames[j.act - 1] + ' · ' + (j.mode === 'sandbox' ? '连战' : '游历')}
-      subtitle={story}
-      footer={
-        <>
-          <button className="j-text" onClick={() => dispatch({ type: 'retry' })}>
-            <RefreshCw size={19} />
-            同种再战
-          </button>
-          {gauntlet && !failed && (
-            <button className="j-text" onClick={() => onRestart()}>
-              更换机匣
-            </button>
-          )}
-          <button
-            className="j-confirm"
-            onClick={() => (gauntlet && !failed ? onRestart('campaign') : onRestart())}
-          >
-            {gauntlet && !failed ? '山海游历' : '再入山海'} <ArrowRight size={20} />
-          </button>
-        </>
-      }
-    >
-      <div className="j-finish">
-        <div className={'j-procession' + (failed ? ' fallen' : '')}>
-          <figure>
-            {awakened.length ? (
-              <Totem id={awakened[awakened.length - 1]} />
-            ) : (
-              <img src={itemSource(wheelKey(b.machineId))} alt="" />
-            )}
-            <figcaption>
-              {awakened.length
-                ? awakened.map((id) => recipes[id].name).join(' · ')
-                : machines[b.machineId].name}
-            </figcaption>
-          </figure>
-          <div className="j-seal">{failed ? '缘灭' : final ? '造化' : '大成'}</div>
-          <figure>
-            <EnemyPortrait id={b.enemyId} />
-            <figcaption>
-              {enemies[b.enemyId].name}　·　第 {b.turn} 回合
-            </figcaption>
-          </figure>
-        </div>
-        {last && (
-          <div className="j-last-hit">
-            {failed ? '最后一击' : '制胜一击'}　{last.formation}
-            {last.devoured ? '　吞盾 ' + last.devoured : ''}
-            {last.interrupted ? '　双克打断' : ''}　伤害 {last.damage}
-          </div>
-        )}
-        <div>
-          胜场　{j.wins}　　　气运　{b.hp} / {b.maxHp}　　　真灵　{awakened.length}　　　自创异种{'　'}
-          {Object.values(b.customSpecies).filter((x) => x.isPromoted).length}
-        </div>
-        {hint && <small>{hint}</small>}
-        <small>
-          {j.mode === 'campaign' && '战功　' + j.feats + '　 · 　'}山海之种　{j.initialSeed}
-        </small>
-        {final && !failed && (
-          <small>
-            真结局 · 图鉴金框　
-            {b.trial >= trials.length ? '十二重天劫已破' : '第 ' + (b.trial + 1) + ' 重天劫已开启'}
-          </small>
-        )}
-      </div>
-    </Stage>
+    <JourneyScroll
+      journey={journey}
+      retry={() => dispatch({ type: 'retry' })}
+      onNewSeed={onNewSeed}
+      chooseMachine={() => onRestart()}
+      toCampaign={() => onRestart('campaign')}
+    />
   )
 }
 
@@ -717,11 +646,13 @@ const nodeIcons = {
   forge: Hammer,
 }
 const stopName = (n: RouteNode) =>
-  n.enemyId
-    ? (n.sigil ? '劫印·' : '') + enemies[n.enemyId].name
-    : n.story != null
-      ? stories[n.story].name
-      : trailNames[n.kind]
+  n.reunion
+    ? '旧灵重逢'
+    : n.enemyId
+      ? (n.sigil ? '劫印·' : '') + enemies[n.enemyId].name
+      : n.story != null
+        ? stories[n.story].name
+        : trailNames[n.kind]
 const pathInk = { fire: '#ad3e24', ridge: '#765016', water: '#105d63' }
 const laneOf = (n: RouteNode) => (n.lane === 1 ? 'ridge' : n.path)
 const connected = (from: RouteNode, to: RouteNode, index: number) =>
@@ -743,6 +674,8 @@ export function RouteMap({
   if (j.mode === 'challenge') return <GoalSheet journey={j} />
   if (j.mode === 'tower') return <TowerRecord journey={j} />
   const describe = (n: RouteNode) => {
+    if (n.reunion && j.visitor)
+      return j.visitor.memory.name + ' 携「' + parts[j.visitor.gift].name + '」在此等候。'
     if (!n.enemyId) return n.story != null ? stories[n.story].text : trailNames[n.kind]
     const feat = feats[n.enemyId]
     return (
@@ -1011,6 +944,75 @@ function Tablet({
   )
 }
 
+function Reunion({
+  journey: j,
+  dispatch,
+  visitor,
+}: {
+  journey: JourneyState
+  dispatch: Props['dispatch']
+  visitor: Visitor
+}) {
+  const [selecting, pick] = useState(false)
+  useEscape(20, selecting, () => pick(false))
+  const { gift, memory: m } = visitor
+  const p = parts[gift]
+  const axis = j.battle.reels.find((r) => r.axis === p.axis)
+  const allowed = (s: ReelSlotInstance) => parts[s.partId].tier !== 'junk' && s.partId !== gift
+  const slot = j.battle.reels.flatMap((r) => r.slots).find((s) => m.partIds.includes(s.partId))
+  return (
+    <Stage
+      overline={chapterLabel(j) + '　 · 　旧契'}
+      title="旧灵重逢"
+      subtitle={selecting ? '选择更替的部位。附魔与永久加成照旧保留。' : '林梢有声，故人犹识当年名。'}
+      footer={
+        selecting ? (
+          <button className="j-text" onClick={() => pick(false)}>
+            返回
+          </button>
+        ) : (
+          <button className="j-text" onClick={() => dispatch({ type: 'choose', index: 1 })}>
+            {slot ? '续旧契 · ' + parts[slot.partId].name + ' 永久攻 +8、盾 +5' : '挥手作别 · 妖丹 +60'}
+          </button>
+        )
+      }
+    >
+      {selecting ? (
+        <SlotPicker
+          journey={j}
+          axis={p.axis}
+          allowed={allowed}
+          label={() => '换为' + p.name}
+          select={(s) => dispatch({ type: 'choose', index: 0, uid: s.uid })}
+        />
+      ) : (
+        <div className="old-soul">
+          <div className="ancestor">
+            <Zodiac />
+            <Creature ids={m.partIds} tier={4} />
+            <strong>{m.name}</strong>
+          </div>
+          <article>
+            <span>
+              曾与你并肩 {m.strikeCount} 次　·　最强一击 {m.maxDamageDealt}
+            </span>
+            <p>{m.lore}</p>
+            <div>
+              <PartArt id={gift} />
+              <h3>{p.name}</h3>
+              <PartText id={gift} />
+              <PartData id={gift} />
+            </div>
+            <p>{p.description || p.loreFragment}</p>
+            <button className="j-confirm" disabled={!axis?.slots.some(allowed)} onClick={() => pick(true)}>
+              接受遗赠　·　选择槽位
+            </button>
+          </article>
+        </div>
+      )}
+    </Stage>
+  )
+}
 function Encounter({ journey: j, dispatch }: Props) {
   const story = j.scene === 'event' ? currentNode(j).story : undefined
   const event = story != null ? stories[story] : undefined
@@ -1019,6 +1021,8 @@ function Encounter({ journey: j, dispatch }: Props) {
   const [seen, look] = useState('')
   // This preview lives in the page. Any open panel sits above it.
   useEscape(5, !!seen, () => look(''))
+  const visitor = j.scene === 'event' && meeting(currentNode(j), j.visitor)
+  if (visitor) return <Reunion journey={j} dispatch={dispatch} visitor={visitor} />
   const icons = {
     omen: Stamp,
     coin: Coins,

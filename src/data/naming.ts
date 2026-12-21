@@ -51,9 +51,27 @@ export const gazetteer = {
 }
 export const speciesNameLimit = 12
 export const spiritGoal = 3
-export const talentBonus = { energy: 2, cards: 2, growth: 0.5, armor: 0.2, mult: 4.5 }
+export const talentBonus = {
+  energy: 2,
+  cards: 2,
+  growth: 0.5,
+  armor: 0.2,
+  mult: 4.5,
+  pierce: 0.35,
+  spring: 6,
+  ash: 2,
+  anchor: 1.15,
+}
 export const talents = {
   soul: { name: '灵韵归宗', description: '以此真灵出击，下回合多得 2 点灵气，多抽 2 张牌。' },
   blood: { name: '血脉沸腾', description: '每次出击后，此真灵的基础倍率永久增加 0.5。' },
   armor: { name: '铜皮铁骨', description: '将此真灵本次伤害的 20% 化为护盾，抵御敌方反击。' },
+  tail: { name: '长尾叠浪', description: '以此真灵出击，尾轴额外结算一次，可叠加赤金漆。' },
+  pierce: { name: '破甲穿云', description: '此真灵的普通伤害中有 35% 直接穿过敌盾。' },
+  spring: { name: '枯木逢春', description: '此真灵以双克打断敌招时，回复 6 点气运。' },
+  ash: { name: '焚简饲灵', description: '出击后，本回合每弃置或耗尽一张牌，此真灵永久加 2 攻。' },
+  anchor: { name: '镇岳锁魂', description: '以此真灵出击，每锁一根有效轴，伤害独立乘以 1.15。' },
+  gale: { name: '御风再起', description: '此真灵出击后，下回合获 1 次免费重转，可与其他来源叠加。' },
 } as const
+
+export type TalentId = keyof typeof talents

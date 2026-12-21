@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import { enemies, initialSlots, machines, trials } from '../src/data'
+import { offeredTalents } from '../src/engine/progression'
 import { createBattle, combatReducer, canSpin, preview, startReel } from '../src/engine/combatReducer'
 
 let battles = 0
@@ -32,7 +33,7 @@ for (const enemyId of Object.keys(enemies)) {
       let state = createBattle({ ...config, reels })
       while (state.phase === 'initial') {
         if (state.pendingSpecies) {
-          state = combatReducer(state, { type: 'promote', name: '', talent: 'armor' })[0]
+          state = combatReducer(state, { type: 'promote', name: '', talent: offeredTalents(state)[0] })[0]
         }
         assert.ok(state.turn <= 80 && canSpin(state), context)
         const spun = combatReducer(state, { type: 'spin' })[0]

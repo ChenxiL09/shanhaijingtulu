@@ -1,5 +1,17 @@
 /** Every trial is self-contained. Its seed, reels, deck and conditions travel together. */
-export const challengeChapters = ['初识造化', '借势改命', '寻访真灵', '物竞天择', '逆转乾坤', '大荒问道']
+export const challengeTitle = '问道三十六关'
+export const challengeChapters = [
+  '初识造化',
+  '借势改命',
+  '寻访真灵',
+  '物竞天择',
+  '逆转乾坤',
+  '大荒问道',
+  '外篇·十灵问道',
+]
+export const challengeChapter = (level: number) =>
+  Math.min(Math.floor((level - 1) / 5), challengeChapters.length - 1)
+export const outerRules = '出牌、重转、锁轴、解锁各算一次。每回首转与牌内连动不计。'
 
 export type Objective =
   | 'strike'
@@ -15,6 +27,12 @@ export type Objective =
   | 'fuzhu'
   | 'fox'
   | 'yinglong'
+  | 'fenghuang'
+  | 'bifang'
+  | 'xuanwu'
+  | 'qiongqi'
+  | 'baize'
+  | 'qilin'
   | 'damage'
   | 'custom'
   | 'evolve'
@@ -46,6 +64,12 @@ export const objectiveText: Record<Objective, string> = {
   fuzhu: '唤出夫诸',
   fox: '唤出九尾天狐',
   yinglong: '唤出应龙',
+  fenghuang: '唤出凤凰',
+  bifang: '唤出毕方',
+  xuanwu: '唤出玄武',
+  qiongqi: '唤出穷奇',
+  baize: '唤出白泽',
+  qilin: '唤出麒麟',
   damage: '单击伤害',
   custom: '自创真灵出击',
   evolve: '部位进化',
@@ -76,6 +100,7 @@ export type Bonus =
   | 'cycle'
   | 'seal'
   | 'locks'
+  | 'changes'
 export interface Challenge {
   level: number
   name: string
@@ -133,6 +158,7 @@ const bonusLabels: Record<Bonus, (n: number) => string> = {
   pure: (n) => '纯血大妖 ' + n + ' 次',
   cycle: (n) => '五行相生 ' + n + ' 次',
   seal: (n) => '原典真灵出击 ' + n + ' 次',
+  changes: (n) => '改命不超过 ' + n + ' 次',
   locks: (n) => '出击时累计锁 ' + n + ' 轴',
 }
 
@@ -668,6 +694,104 @@ export const challenges: Challenge[] = [
     1,
     '初阶古方倍率减半，终结技仍有效。二阶避开旧方，锁同形或双克破镜。',
     { machineId: 'fox', relics: [...provisions, 'stone'], doubled: ['ghost', 'dragon'], vitality: 95 },
+  ),
+  // Outer chapter. The opening spin and a strike are compulsory actions.
+  // Count each *manual* intervention once, including a lock or unlock, but
+  // never charge again for the chained spins/locks produced by a card.
+  test(
+    31,
+    '丹穴余烬',
+    'xuanwu',
+    24,
+    81,
+    ['fox snake tiger deer', 'turtle sheep horse serpent', 'feather phoenix claw brush'],
+    'tempest+ nudge+ abdicate',
+    'fenghuang',
+    1,
+    1,
+    'changes',
+    2,
+    '玄甲密不透风。凤凰穿盾灼烧 45，每个火部位再添 12。先让狂轮停稳，再补缺口。',
+    { shield: 1250 },
+  ),
+  test(
+    32,
+    '独足焚城',
+    'qitu',
+    223,
+    60,
+    ['tiger ghost face', 'horse sheep iron', 'fish claw bifang'],
+    'almanac+ tide+ marrow',
+    'bifang',
+    1,
+    1,
+    'changes',
+    2,
+    '毕方燃尽基础盾，每点化作 2 点穿盾伤害。定轨留下的锁，也可随潮换成护盾。',
+    { shield: 3300 },
+  ),
+  test(
+    33,
+    '龟蛇听钟',
+    'zhujian',
+    79,
+    360,
+    ['snake deer ghost', 'horse jadeShell sheep', 'fish claw brush'],
+    'almanac bellCast+ ransom',
+    'xuanwu',
+    1,
+    1,
+    'changes',
+    2,
+    '玄武用总盾的六成反震。锁躯能解除护盾倍率上限，铜钟只能敲响已锁的部位。',
+    { shield: 2400 },
+  ),
+  test(
+    34,
+    '负石折翼',
+    'luwu',
+    5,
+    1500,
+    ['fox tiger deer', 'obsidian horse sheep', 'claw fish bone rock', 'plume iceWing wings'],
+    'spoil+ ransomStone+ escrow',
+    'qiongqi',
+    1,
+    1,
+    'changes',
+    2,
+    '穷奇无视敌盾。三件成灵的部位都要保全，能否先喂大不入古方的部位，再舍弃它？',
+    { shield: 1800 },
+  ),
+  test(
+    35,
+    '百魅无形',
+    'fox',
+    506,
+    260,
+    ['face snake deer', 'iron horse sheep', 'windClaw fish bone'],
+    'gamble+ escrow marrow',
+    'baize',
+    1,
+    1,
+    'changes',
+    2,
+    '白泽现身，妖狐便无法换槽。孤注一掷须无转可用，存下转数也能让轮盘见底。',
+  ),
+  test(
+    36,
+    '仁足留痕',
+    'gonggong',
+    178,
+    335,
+    ['deer fox tiger', 'horse iron sheep', 'bone claw brush'],
+    'etch almanac+ marrow+',
+    'qilin',
+    2,
+    2,
+    'changes',
+    3,
+    '两度唤出麒麟。上回到过的槽位会长出新力，留影能让一轴跨过天倾仍锁定原处。',
+    { machineId: 'kunlun' },
   ),
 ]
 

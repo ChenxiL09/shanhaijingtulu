@@ -211,6 +211,18 @@
 .game .creature .slice {
   filter: url(#ink-cut);
 }
+.game .creature .slice.art-bronzeHide,
+.game img[src$='#inlay-bronzeHide'],
+.game .j-scene img.j-beast[src$='#inlay-bronzeHide'] {
+  filter: url(#bronze-patina) drop-shadow(0 4px 6px #030807ad);
+}
+.game .j-scene .j-tile:has(> img[src$='#inlay-bronzeHide']) {
+  border-color: #d1ac69;
+  background:
+    radial-gradient(ellipse at 50% 28%, #29695f70, transparent 61%),
+    linear-gradient(150deg, #0c262abf, #0e2422dc 57%, #091312e8),
+    url(/art/iron.webp) center/auto 145%;
+}
 @media (prefers-reduced-motion: no-preference) {
   .game:not(.simple) .animal .creature {
     animation: none;

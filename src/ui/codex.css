@@ -1,6 +1,37 @@
 .cx-book {
   width: 1280px;
-  height: 565px;
+  height: 605px;
+}
+.cx-book .cx-nav {
+  margin-bottom: 7px;
+}
+.cx-book .recipe-scan {
+  display: grid;
+  grid-template-columns: minmax(285px, auto) minmax(320px, 1fr);
+  align-items: center;
+  height: 46px;
+  margin: 0 0 7px;
+  padding: 0 25px;
+  background: linear-gradient(90deg, transparent, #32584b4d 12%, #152e2e22 55%, #664b273d 85%, transparent);
+  border-block: 1px solid #a4855836;
+  line-height: 1.25;
+}
+.cx-book .recipe-scan span {
+  max-height: 43px;
+  text-wrap: pretty;
+}
+.recipe-scan span em {
+  display: inline-block;
+  white-space: nowrap;
+  font-style: normal;
+}
+.cx-book .recipe-scan span:first-child {
+  padding-right: 22px;
+  border-right: 1px solid #ae8d5361;
+}
+.cx-book .recipe-scan span + span {
+  padding-left: 22px;
+  color: #e8cca1;
 }
 .cx-nav,
 .cx-nav button,
@@ -155,6 +186,20 @@
   width: 85%;
   filter: drop-shadow(0 7px 5px #01070ada);
   transition: transform 0.4s;
+}
+.cx-recipe:not(.awakened) .cx-plate .creature {
+  filter: saturate(0.45) brightness(1.11) contrast(1.06) drop-shadow(0 0 2px #ffe6aa)
+    drop-shadow(0 5px 5px #030c10);
+}
+.cx-recipe:not(.awakened) .cx-plate:hover .creature {
+  filter: saturate(0.84) brightness(1.17) drop-shadow(0 0 5px #ffdd82a1);
+}
+.game .keepers button:disabled:has(.creature) {
+  opacity: 0.82;
+}
+.game .register .sealed .creature,
+.game .keepers button:disabled .creature {
+  filter: saturate(0.45) brightness(1.1) drop-shadow(0 0 3px #ffe3a05c);
 }
 .cx-plate:hover .creature {
   transform: scale(1.05);
@@ -526,6 +571,24 @@
 }
 .cx-armor {
   --tint: #f8cc82;
+}
+.cx-tail {
+  --tint: #a2d7f2;
+}
+.cx-pierce {
+  --tint: #f4b68b;
+}
+.cx-spring {
+  --tint: #bfeb96;
+}
+.cx-ash {
+  --tint: #ff9064;
+}
+.cx-anchor {
+  --tint: #ffdc7f;
+}
+.cx-gale {
+  --tint: #8de2db;
 }
 .cx-talents button {
   padding: 28px 25px;

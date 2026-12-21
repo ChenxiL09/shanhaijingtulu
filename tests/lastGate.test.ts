@@ -142,3 +142,24 @@ test('归脉每场只在首次带进化部位出击时回复', () => {
   assert.equal(preview({ ...b, pulsed: true }).healing, 0)
   assert.equal(nextBattle(next, 'luwu').pulsed, undefined)
 })
+
+test('阴阳镜交替留气和竭转，破镜后仍要对拍，失拍不重复减伤', () => {
+  const s = createBattle({ seed: 730, enemyId: 'chaos', campaign: true })
+  s.stage = 2
+  s.phase = 'modify'
+  s.shadow = structuredClone(s.reels)
+  s.reels[0].locked = true
+  s.turn = 3
+  s.energy = 1
+  const light = preview(s)
+  s.energy = 0
+  const late = preview(s)
+  assert.ok(Math.abs(light.xMult - late.xMult * 5) < 1e-6)
+  s.turn = 4
+  s.spinsLeft = 0
+  const dark = preview(s)
+  s.spinsLeft = 1
+  assert.ok(Math.abs(dark.xMult - preview(s).xMult * 5) < 1e-6)
+  s.shadow[0].currentIndex = 4
+  assert.ok(Math.abs(dark.xMult - preview(s).xMult * 5) < 1e-6)
+})

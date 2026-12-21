@@ -1,4 +1,5 @@
-import { epithets, gazetteer, spiritGoal, talentBonus } from '../data/naming'
+import { epithets, gazetteer, spiritGoal, talentBonus, talents, type TalentId } from '../data/naming'
+import { shuffle } from './rng'
 export { spiritGoal, talents, speciesNameLimit } from '../data/naming'
 import { enemies, machines, parts, recipes } from '../data'
 import type { BattleState, Preview, VisualEvent, SpeciesRecord } from './battleTypes'
@@ -59,6 +60,22 @@ export function speciesLore(record: SpeciesRecord): string {
   return origin + features + '，名曰【' + record.name + '】' + kill + '。'
 }
 
+const legacyTalents = ['soul', 'blood', 'armor'] as const
+const talentPool = Object.keys(talents) as TalentId[]
+
+// A separate random stream keeps rolls and loot stable. Store the exact
+// offer when the creature earns its name, including on a victory strike.
+function drawTalents(seed: number, key: string) {
+  for (const glyph of key) seed = Math.imul(seed ^ glyph.charCodeAt(0), 16777619) >>> 0
+  return shuffle({ seed }, talentPool).slice(0, 3)
+}
+
+export function offeredTalents(state: BattleState): readonly TalentId[] {
+  if (!state.pendingSpecies) return []
+  // A save made at the naming altar before v1 still offers its original three choices.
+  return state.pendingTalents ?? legacyTalents
+}
+
 function recordSpecies(state: BattleState, result: Preview) {
   const { recipeId } = result.formation
   const victory = state.enemyHp <= 0
@@ -91,12 +108,19 @@ function recordSpecies(state: BattleState, result: Preview) {
   }
   record.maxDamageDealt = Math.max(record.maxDamageDealt, result.damage)
   if (record.bonusTalentId === 'blood') record.growth = (record.growth ?? 0) + talentBonus.growth
+  if (record.bonusTalentId === 'ash' && state.spell.discards) {
+    const gain = state.spell.discards * talentBonus.ash
+    record.ashAttack = (record.ashAttack ?? 0) + gain
+    state.log.unshift(record.name + ' · 焚简饲灵，永久攻 +' + gain)
+  }
   if (
     !record.isPromoted &&
     record.strikeCount >=
       Math.max(2, machines[state.machineId].promotionCount - Number(state.arts?.includes('kin') ?? false))
-  )
+  ) {
     state.pendingSpecies = key
+    state.pendingTalents = drawTalents(state.seed, key)
+  }
 }
 
 export function recordStrike(state: BattleState, result: Preview, events: VisualEvent[]) {

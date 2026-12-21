@@ -1,10 +1,11 @@
+import { dailyFor } from '../engine/daily'
 import { stars } from '../engine/tower'
 import { useEscape } from './escape'
 import { useState, useEffect } from 'react'
 import { cards, parts, machines, enemies, relics, recipes, enchants } from '../data'
-import { stories } from '../data/journey'
+import { stories, trailNames } from '../data/journey'
 import { talents } from '../data/naming'
-import { axes, goals, presetKey, type Schemes, type Legacy, gearError } from '../engine/legacy'
+import { catalog, axes, goals, presetKey, type Schemes, type Legacy, gearError } from '../engine/legacy'
 import type { SpeciesRecord } from '../engine/battleTypes'
 import { restoreJourney, type JourneyState } from '../engine/journey'
 import type { Archive } from './Home'
@@ -50,9 +51,63 @@ function species(entry: SpeciesRecord) {
       entry.partIds.join('|') === entry.signatureHash,
   )
   requireValid(!entry.isPromoted || Object.hasOwn(talents, entry.bonusTalentId!))
+  if (entry.ashAttack !== undefined)
+    requireValid(Number.isSafeInteger(entry.ashAttack) && entry.ashAttack >= 0)
 }
 function verifyRun(j: JourneyState, legacy: Legacy) {
   const b = j.battle
+  if (j.daily)
+    requireValid(
+      j.mode === 'campaign' && j.daily.day === j.initialSeed && dailyFor(j.daily.day).rule === j.daily.rule,
+    )
+  if (j.visitor) {
+    const { memory, gift, act } = j.visitor
+    species(memory)
+    requireValid(
+      memory.isPromoted &&
+        typeof memory.lore === 'string' &&
+        [1, 2, 3].includes(act) &&
+        known([gift], parts) &&
+        ['rare', 'evolved'].includes(parts[gift].tier) &&
+        axes.slice(0, 3).some((a) => parts[gift].axis === a),
+    )
+  }
+  if (j.scroll) {
+    const { best, volumes, unlocks, turns } = j.scroll
+    requireValid(
+      Number.isSafeInteger(turns) && turns >= 0 && Array.isArray(unlocks) && Array.isArray(volumes),
+    )
+    const items = new Set(catalog())
+    requireValid(
+      unlocks.every(
+        (id) =>
+          typeof id === 'string' &&
+          (items.has(id) || (id.startsWith('relic:') && known([id.slice(6)], relics))),
+      ),
+    )
+    if (best)
+      requireValid(
+        best.ids.length >= 3 &&
+          known(best.ids, parts) &&
+          known(best.relics, relics) &&
+          known([best.enemyId], enemies) &&
+          (!best.spirit || known([best.spirit], recipes)),
+      )
+    for (const page of volumes)
+      requireValid(
+        Number.isInteger(page.act) &&
+          page.act > 0 &&
+          page.act <= 4 &&
+          Array.isArray(page.stops) &&
+          page.stops.every(
+            (n) =>
+              Object.hasOwn(trailNames, n.kind) &&
+              (n.path == null || n.path === 'fire' || n.path === 'water') &&
+              (!n.enemyId || known([n.enemyId], enemies)) &&
+              (n.story == null || stories[n.story]),
+          ),
+      )
+  }
   requireValid(
     [
       'battle',
@@ -79,7 +134,10 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
           Array.isArray(row) &&
           row.length &&
           row.every(
-            (n) => (!n.enemyId || Object.hasOwn(enemies, n.enemyId)) && (n.story == null || stories[n.story]),
+            (n) =>
+              (!n.reunion || (j.visitor && n.kind === 'event')) &&
+              (!n.enemyId || Object.hasOwn(enemies, n.enemyId)) &&
+              (n.story == null || stories[n.story]),
           ),
       ),
   )
@@ -113,6 +171,13 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
       (!b.pendingSpecies || Object.hasOwn(b.customSpecies, b.pendingSpecies)),
   )
   for (const record of Object.values(b.customSpecies)) species(record)
+  if (b.pendingTalents !== undefined)
+    requireValid(
+      b.pendingSpecies &&
+        known(b.pendingTalents, talents) &&
+        b.pendingTalents.length === 3 &&
+        new Set(b.pendingTalents).size === 3,
+    )
   requireValid(
     known([b.enemyId], enemies) && known([b.machineId], machines) && known(b.relics, relics) && b.spell,
   )
@@ -192,6 +257,14 @@ function validate(input: string) {
           stats.seals.includes(stats.guardian) ||
           Object.hasOwn(stats.species ?? {}, stats.guardian)),
     )
+  for (const [date, result] of Object.entries(stats?.dailyBook ?? {})) {
+    requireValid(
+      /^\d{8}$/.test(date) &&
+        Number.isSafeInteger(result.best) &&
+        result.best >= 0 &&
+        (result.turns === undefined || (Number.isSafeInteger(result.turns) && result.turns > 0)),
+    )
+  }
   for (const r of Object.values(stats?.species ?? {})) {
     species(r)
     requireValid(r.isPromoted && typeof r.lore === 'string')
