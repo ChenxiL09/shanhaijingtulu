@@ -14,6 +14,8 @@ mkdirSync(folder, { recursive: true })
 try {
   for (const [width, height] of [
     [1440, 900],
+    [1280, 800],
+    [800, 850],
     [806, 852],
     [390, 844],
   ]) {

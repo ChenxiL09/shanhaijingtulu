@@ -1,4 +1,6 @@
-import { dailyFor, dayKey, ruleText, resultLine } from '../engine/daily'
+import { relicText } from '../data/equipment'
+import { markLine } from '../engine/journey'
+import { dailyStatus, dailyFor, dayKey, ruleText, resultLine } from '../engine/daily'
 import { Career, Ladder } from './Lineage'
 import { useEscape } from './escape'
 import { Workshop, Talents } from './Roots'
@@ -19,12 +21,12 @@ import {
   Volume2,
   Wind,
   X,
-} from 'lucide-react'
+} from './InkIcons'
 import { cards, enemies, parts, relics, machines, axisNames, trials, tierNames } from '../data'
 import type { BattleState } from '../engine/battleTypes'
 import type { JourneyConfig, JourneyState } from '../engine/journey'
 import { CardFace, PartInfo, type Panel } from './Battle'
-import { Corners, partArt } from './Art'
+import { Corners, partArt, cardArt } from './Art'
 import { RouteMap } from './Journey'
 import { Codex } from './Codex'
 import { Bestiary, modes, RecordBook, SelectTrial, type Archive, type Path } from './Home'
@@ -63,6 +65,8 @@ export type Preferences = {
   motion: boolean
 }
 interface Props {
+  inspect: boolean
+  toggleInspect: () => void
   tutorial: () => void
   legacy: Legacy
   equipment: Record<string, Gear>
@@ -119,7 +123,7 @@ function ReelIndex({ s }: { s: BattleState }) {
         {s.relics.length
           ? s.relics.map((id) => (
               <div key={id}>
-                <b>{relics[id].name}</b>　{relics[id].description}
+                <b>{relics[id].name}</b>　{relicText(s.relics, id)}
               </div>
             ))
           : '尚无法宝 · 击败精英或在铸炉寻宝'}
@@ -134,6 +138,7 @@ function FieldNotes({ j }: { j: JourneyState }) {
       <h3>
         {j.mode === 'campaign' ? '卷' + '一二三终'[j.act - 1] + ' · ' + volumeNames[j.act - 1] : '山海游历'}
       </h3>
+      {j.mode === 'campaign' && <p>{markLine(j, true)}</p>}
       <p>
         <b>三印</b>　击败劫印精英得战印，铸炉交 60 丹或献法宝得工印，在造物坛铭刻坛印。
       </p>
@@ -186,7 +191,7 @@ function Guide({ open, journey: j, tutorial }: Props) {
             <h3>转轮唤兽</h3>看右侧敌人的属性和招式，转出首、躯、尾。左侧预演本轮伤害与护盾。
           </article>
           <article>
-            <img src={art('cards/nudge')} />
+            <img src={cardArt('nudge')} />
             <h3>锁轴改命</h3>点选部位可锁定，重转其余轴。差一格时用「拨云见日」切到相邻部位。
           </article>
           <article>
@@ -223,10 +228,12 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
       <small>
         {[gear.axes.head, gear.axes.body, gear.axes.tail].map((row) => parts[row[0]].name).join(' · ')}
         <br />
-        {deck.length}
-        {mode !== 'sandbox' ? ' + 1' : ''} 牌　拨 {deck.filter((k) => k === 'nudge').length} · 锁{' '}
-        {deck.filter((k) => k === 'lock').length} · 聚 {deck.filter((k) => k === 'gather').length} · 转{' '}
-        {deck.filter((k) => k === 'respin').length}
+        <span className="deck-summary">
+          {deck.length}
+          {mode !== 'sandbox' ? '+1' : ''}牌　拨{deck.filter((k) => k === 'nudge').length}·锁
+          {deck.filter((k) => k === 'lock').length}·聚{deck.filter((k) => k === 'gather').length}·转
+          {deck.filter((k) => k === 'respin').length}
+        </span>
       </small>
     )
   }
@@ -364,7 +371,18 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
   )
 }
 
-function Settings({ tutorial, prefs: p, change, journey: j, open, unlocked, home, onTitle }: Props) {
+function Settings({
+  inspect,
+  toggleInspect,
+  tutorial,
+  prefs: p,
+  change,
+  journey: j,
+  open,
+  unlocked,
+  home,
+  onTitle,
+}: Props) {
   return (
     <div className="preferences">
       <div>
@@ -400,6 +418,13 @@ function Settings({ tutorial, prefs: p, change, journey: j, open, unlocked, home
       <div>
         <Sunrise />
         动态画面<button onClick={() => change({ motion: !p.motion })}>{p.motion ? '完整' : '精简'}</button>
+      </div>
+      <div>
+        <Wind />
+        鉴物模式
+        <button aria-pressed={inspect} onClick={toggleInspect}>
+          {inspect ? '已开启' : '已关闭'}
+        </button>
       </div>
       {document.fullscreenEnabled && (
         <div>
@@ -563,6 +588,15 @@ export function Panels(props: Props) {
         {panel === 'reels' && <ReelIndex s={s} />}
         {panel === 'laws' && (
           <div className="advanced-rules" style={{ width: 795 }}>
+            {j.daily && (
+              <p className="daily-rule">
+                每日残卷 · {ruleText(j.daily)}
+                <b>　{dailyStatus(j.daily, j.battle)}</b>
+                <button className="daily-map" onClick={() => open('map')}>
+                  查看舆图
+                </button>
+              </p>
+            )}
             <FieldNotes j={j} />
           </div>
         )}

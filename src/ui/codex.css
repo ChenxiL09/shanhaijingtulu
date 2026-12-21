@@ -12,7 +12,7 @@
   height: 46px;
   margin: 0 0 7px;
   padding: 0 25px;
-  background: linear-gradient(90deg, transparent, #32584b4d 12%, #152e2e22 55%, #664b273d 85%, transparent);
+  background: linear-gradient(90deg, transparent, #384c434d 12%, #26242022 55%, #664b273d 85%, transparent);
   border-block: 1px solid #a4855836;
   line-height: 1.25;
 }
@@ -76,13 +76,13 @@
 }
 .cx-nav button[aria-pressed='true'] {
   background: linear-gradient(90deg, transparent, #a6864557, transparent);
-  color: #ffe2a5;
+  color: #e5cba3;
   box-shadow:
-    0 1px #d4a457,
+    0 1px #be9a62,
     0 -1px #ad834d7a;
 }
 .cx-nav small {
-  font: 20px Georgia;
+  font: 20px var(--serif);
   color: var(--gold);
 }
 .cx-scrolls {
@@ -101,10 +101,10 @@
   border: 1px solid #a88756b3;
   box-shadow:
     0 9px 18px #0005,
-    inset 0 0 0 4px #0b1517,
+    inset 0 0 0 4px #151412,
     inset 0 0 0 5px #b19d702e;
   background:
-    linear-gradient(#0a1b20ab, #0b181bdb 60%, #0b1419f5),
+    linear-gradient(#1c1a18ab, #181715db 60%, #171614f5),
     url('/art/jade.webp') center/cover;
   animation: come 0.32s both;
 }
@@ -126,13 +126,13 @@
   animation-delay: 0.12s;
 }
 .cx-taotie {
-  --haze: #ba553f88;
+  --haze: #a9514688;
 }
 .cx-fuzhu {
-  --haze: #468aa888;
+  --haze: #67829288;
 }
 .cx-yinglong {
-  --haze: #2e987a99;
+  --haze: #5d847499;
 }
 .cx-fox {
   --haze: #c18c5388;
@@ -140,9 +140,9 @@
 .cx-recipe.awakened {
   border-color: var(--gold);
   box-shadow:
-    inset 0 0 0 4px #12191a,
-    inset 0 0 0 5px #d8b26c90,
-    0 0 29px #e7b4581c;
+    inset 0 0 0 4px #171614,
+    inset 0 0 0 5px #c2a27290,
+    0 0 29px #cfa6661c;
 }
 .cx-recipe .corner,
 .cx-talents .corner {
@@ -165,8 +165,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, #06181b, transparent 45%),
-    radial-gradient(ellipse, var(--haze, #29544599), #08121680),
+    linear-gradient(0deg, #181715, transparent 45%),
+    radial-gradient(ellipse, var(--haze, #33494099), #14141280),
     url('/art/land.webp') center 30% / cover;
   mask-image: linear-gradient(#000 68%, transparent);
 }
@@ -176,7 +176,7 @@
   top: auto;
   width: 212px;
   opacity: 0.54;
-  color: #f5d991;
+  color: #dcbf92;
   filter: none;
   z-index: -1;
 }
@@ -184,36 +184,36 @@
 .cx-portrait .creature {
   position: relative;
   width: 85%;
-  filter: drop-shadow(0 7px 5px #01070ada);
+  filter: drop-shadow(0 7px 5px #0c0b0bda);
   transition: transform 0.4s;
 }
 .cx-recipe:not(.awakened) .cx-plate .creature {
   filter: saturate(0.45) brightness(1.11) contrast(1.06) drop-shadow(0 0 2px #ffe6aa)
-    drop-shadow(0 5px 5px #030c10);
+    drop-shadow(0 5px 5px #100f0e);
 }
 .cx-recipe:not(.awakened) .cx-plate:hover .creature {
-  filter: saturate(0.84) brightness(1.17) drop-shadow(0 0 5px #ffdd82a1);
+  filter: saturate(0.84) brightness(1.17) drop-shadow(0 0 5px #e5c189a1);
 }
 .game .keepers button:disabled:has(.creature) {
   opacity: 0.82;
 }
 .game .register .sealed .creature,
 .game .keepers button:disabled .creature {
-  filter: saturate(0.45) brightness(1.1) drop-shadow(0 0 3px #ffe3a05c);
+  filter: saturate(0.45) brightness(1.1) drop-shadow(0 0 3px #e5c99f5c);
 }
 .cx-plate:hover .creature {
   transform: scale(1.05);
 }
-.cx-plate > .lucide {
+.cx-plate > .ink-icon {
   position: absolute;
   bottom: 4px;
   right: 10px;
-  color: #ebca96;
+  color: #d3ba94;
 }
 .cx-verse {
   position: absolute;
   inset: 0;
-  background: #091113d9;
+  background: #121210d9;
   display: grid;
   place-items: center;
   white-space: pre-line;
@@ -229,7 +229,7 @@
   letter-spacing: 2px;
 }
 .cx-heading b {
-  font: 25px Georgia;
+  font: 25px var(--serif);
   color: var(--gold);
   letter-spacing: 0;
 }
@@ -238,11 +238,11 @@
   top: 14px;
   right: 12px;
   font: 21px/1 var(--brush);
-  background: #ae291c;
+  background: #9e3629;
   color: #ffe7bb;
   padding: 7px 6px;
   writing-mode: vertical-rl;
-  outline: 1px solid #ffbf7c;
+  outline: 1px solid #e5bf84;
   outline-offset: -4px;
   transform: rotate(6deg);
   pointer-events: none;
@@ -277,7 +277,7 @@
   padding: 3px;
   border: 1px solid #907346;
   border-radius: 50%;
-  background: radial-gradient(ellipse, #66533855, #08100f);
+  background: radial-gradient(ellipse, #66533855, #100f0e);
 }
 .cx-icon img {
   display: block;
@@ -287,14 +287,14 @@
 }
 .fits .cx-icon {
   border-color: var(--jade);
-  background: #25634e63;
-  box-shadow: 0 0 12px #2bd39b52;
+  background: #3d564b63;
+  box-shadow: 0 0 12px #82b7a152;
 }
 .cx-icon svg {
   position: absolute;
   bottom: 0;
   right: -3px;
-  background: #074833;
+  background: #393630;
   border: 1px solid;
   border-radius: 50%;
 }
@@ -344,11 +344,11 @@
   height: 10px;
   transform: rotate(45deg);
   border: 1px solid var(--line);
-  background: #050c0d;
+  background: #0e0d0c;
 }
 .cx-status .filled {
   background: var(--gold);
-  box-shadow: 0 0 7px #ebb651a8;
+  box-shadow: 0 0 7px #d3a661a8;
 }
 .cx-legend {
   height: 58px;
@@ -417,7 +417,7 @@
 }
 .cx-index button[aria-pressed='true'] {
   background: linear-gradient(110deg, #66422280, #5c41141a);
-  color: #ffdb96;
+  color: #e5c698;
   border-color: #bfa06d;
 }
 .cx-index .creature {
@@ -434,7 +434,7 @@
 .cx-inscription {
   overflow-wrap: anywhere;
 }
-.cx-index .lucide {
+.cx-index .ink-icon {
   margin-left: auto;
   color: var(--gold);
 }
@@ -468,7 +468,7 @@
 .cx-inscription {
   gap: 13px;
   justify-content: start;
-  color: #ffdfa3;
+  color: #e5caa1;
   letter-spacing: 1px;
   font: 36px var(--brush);
 }
@@ -493,8 +493,8 @@
   color: #d9c9ae;
 }
 .cx-history b {
-  font: 25px Georgia;
-  color: #f4c776;
+  font: 25px var(--serif);
+  color: #dbb67e;
 }
 .cx-gift {
   border-top: 1px solid #b39c6a66;
@@ -524,7 +524,7 @@
 }
 .cx-witness {
   letter-spacing: 3px;
-  color: #ebc892;
+  color: #d3b991;
 }
 .cx-birth label {
   display: block;
@@ -550,7 +550,7 @@
   width: 100%;
 }
 .cx-birth input::placeholder {
-  color: #cbaa7daa;
+  color: #b6a07daa;
 }
 .cx-invite {
   margin: 10px auto 18px;
@@ -567,28 +567,28 @@
   --tint: var(--jade);
 }
 .cx-blood {
-  --tint: #ff9676;
+  --tint: #e5bd80;
 }
 .cx-armor {
-  --tint: #f8cc82;
+  --tint: #dfbc88;
 }
 .cx-tail {
-  --tint: #a2d7f2;
+  --tint: #a7c3d2;
 }
 .cx-pierce {
-  --tint: #f4b68b;
+  --tint: #dbbd8e;
 }
 .cx-spring {
   --tint: #bfeb96;
 }
 .cx-ash {
-  --tint: #ff9064;
+  --tint: #e5b873;
 }
 .cx-anchor {
-  --tint: #ffdc7f;
+  --tint: #e5c087;
 }
 .cx-gale {
-  --tint: #8de2db;
+  --tint: #96c4b1;
 }
 .cx-talents button {
   padding: 28px 25px;
@@ -608,7 +608,7 @@
   transform: translateY(-4px);
   border-color: var(--tint);
   box-shadow:
-    0 0 24px #f0cd7024,
+    0 0 24px #d8b27924,
     inset 0 0 28px #a77c3444;
 }
 .cx-book .cx-nav button:nth-child(n + 4) {
@@ -626,19 +626,19 @@
   align-items: center;
   gap: 22px;
   text-align: left;
-  background: linear-gradient(90deg, #bd974116, #22383344);
+  background: linear-gradient(90deg, #bd974116, #2d2b2744);
   border-block: 1px solid #b692533f;
   padding: 6px 24px;
   font-size: 19px;
   color: #dfd2bb;
 }
 .blood-scroll article.resonant {
-  border-color: #fbe2a2;
-  box-shadow: inset 0 0 32px #ffc57029;
+  border-color: #e1c8a0;
+  box-shadow: inset 0 0 32px #e5bb7b29;
 }
 .blood-scroll i {
   font: 36px var(--brush);
-  color: #ffe1a1;
+  color: #e5caa0;
   outline: 1px solid #c19b58;
   outline-offset: -4px;
   padding: 5px 10px;
@@ -649,4 +649,27 @@
   display: block;
   color: var(--jade);
   font-size: 20px;
+}
+.game .cx-book .cx-recipe {
+  background: linear-gradient(#e8dec6ed, #e8dec6f7), var(--fibres);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow:
+    inset 0 0 0 4px var(--paper),
+    inset 0 0 0 5px var(--ink);
+}
+.game .cx-recipe :is(.cx-heading, .cx-heading b, .cx-status strong) {
+  color: var(--seal);
+}
+.game .cx-recipe :is(.cx-status, .cx-parts small) {
+  color: #493c29;
+}
+.game .cx-recipe .fits {
+  color: var(--azurite);
+}
+.game .cx-recipe .cx-icon {
+  background: #aa946356;
+}
+.game .cx-recipe .fits .cx-icon {
+  background: #4e7a6b52;
 }

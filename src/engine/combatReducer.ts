@@ -197,8 +197,31 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
     delete s.pendingTalents
     return [s, [{ type: 'seal', text: record.name }]]
   }
-  if (action.type === 'promote' || (action.type !== 'spin' && state.phase !== 'modify')) return unchanged
-  const s = structuredClone(state)
+  if (action.type === 'undo') {
+    const prior = state.undo
+    if (
+      !prior ||
+      state.undoUsed ||
+      prior.turn !== state.turn ||
+      prior.seed !== state.seed ||
+      prior.drawsMade !== state.drawsMade ||
+      prior.phase !== state.phase ||
+      !['initial', 'modify'].includes(state.phase)
+    )
+      return unchanged
+    return [{ ...structuredClone(prior), undoUsed: true }, [{ type: 'undo' }]]
+  }
+  const stitching =
+    action.type === 'card' &&
+    state.phase === 'initial' &&
+    state.enemyId === 'xingtian' &&
+    state.hand[action.index] === 'repair' &&
+    state.reels[0].brokenTurns > 0
+  if (action.type === 'promote' || (!stitching && action.type !== 'spin' && state.phase !== 'modify'))
+    return unchanged
+  // Keep one independent checkpoint. A new valid action discards the previous one.
+  const { undo: _previous, ...before } = state
+  const s: BattleState = structuredClone(before)
   const events: VisualEvent[] = []
   switch (action.type) {
     case 'spin':
@@ -218,6 +241,15 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
       return unchanged
   }
   survive(s, events)
+  if (
+    action.type === 'card' &&
+    !s.undoUsed &&
+    s.seed === state.seed &&
+    s.phase === state.phase &&
+    s.drawsMade === state.drawsMade &&
+    !events.some((e) => e.type === 'spin' || e.type === 'revive' || e.type === 'evolve')
+  )
+    s.undo = structuredClone(before)
   const lands = events.flatMap((e) => (e.type === 'land' ? [e.reel] : []))
   if (
     s.phase === 'modify' &&
@@ -232,4 +264,25 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
     if (items.length) events.push({ type: 'highlight', items })
   }
   return [s, events]
+}
+
+// The number next to the swords is always the gross attack. hpDamage is
+// the separate loss after armor, wards and phase gates.
+export function projectCard(state: BattleState, action: Extract<BattleAction, { type: 'card' }>) {
+  const [after] = combatReducer(state, action)
+  return { after, result: preview(after) }
+}
+
+export interface AttackWarning {
+  state: BattleState
+  until: number
+}
+export function confirmAttack(
+  s: BattleState,
+  warning: AttackWarning | null,
+  now: number,
+): AttackWarning | null {
+  if (s.phase !== 'modify' || !preview(s).clash.lethal) return null
+  if (warning?.state === s && now < warning.until) return null
+  return { state: s, until: now + 1900 }
 }

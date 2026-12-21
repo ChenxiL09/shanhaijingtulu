@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { conditions, dailyFor, dayKey, recordDay, ruleText } from '../src/engine/daily'
+import { conditions, dailyFor, dailyStatus, dayKey, recordDay, ruleText } from '../src/engine/daily'
 import { createJourney, journeyReducer, restoreJourney, type JourneyState } from '../src/engine/journey'
 import { inviteVisitor, placeVisitor } from '../src/engine/reunion'
 import { nextBattle } from '../src/engine/setup'
@@ -56,6 +56,33 @@ test('残卷 · 本地日期、规则预告、重试和逐战继承一致，局�
     if (d.rule === 'scroll') assert.equal(s.deck.filter((id) => cards[id].upgraded).length, 5)
   }
   assert.equal(seen.size, Object.keys(conditions).length)
+})
+test('残卷面板给出盘内实时值，叠印、移除法宝和牌库改动立即更新', () => {
+  const seen = new Set()
+  for (let day = 20261201; day <= 20261231; day++) {
+    const d = dailyFor(day)
+    if (seen.has(d.rule)) continue
+    seen.add(d.rule)
+    const b = createJourney({ seed: day, daily: true }).battle
+    const status = () => dailyStatus(d, b)
+    if (d.rule === 'carve') assert.match(status(), /4 \/ 4 \/ 4/)
+    if (d.rule === 'cycle') assert.equal(status(), '生效 ×5')
+    if (d.rule === 'ink') {
+      const s = b.reels[0].slots[0]
+      s.extraEnchant = s.enchant === 'soul_jade' ? 'thunder_seal' : 'soul_jade'
+      assert.equal(status(), '全盘现有 ' + (b.reels.flatMap((r) => r.slots).length + 1) + ' 道附魔')
+    }
+    if (d.rule === 'scroll') {
+      b.deck.push('nudge+')
+      assert.match(status(), /6 张淬炼牌/)
+    }
+    if (d.rule === 'hoard') {
+      assert.equal(status(), '仍在身侧')
+      b.relics = []
+      assert.equal(status(), '已离身')
+    }
+  }
+  assert.equal(seen.size, 5)
 })
 test('每日最速仅收胜局，战败仍保留最高单击，跨日互不覆盖', () => {
   let a = recordDay({}, 20261221, 423)

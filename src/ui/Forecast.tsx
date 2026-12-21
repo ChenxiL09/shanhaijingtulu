@@ -28,14 +28,14 @@ export function forecast(s: BattleState, index: number) {
     if (after.hand.length > s.hand.length - 1) lines.push('入手 +' + (after.hand.length - s.hand.length + 1))
     if (after.energy > s.energy) diff('灵气', s.energy, after.energy)
     if (lawGuard(s)) lines.push('陆吾叠盾 +' + lawGuard(s))
-    diff('伤害', base.hpDamage, q.hpDamage)
+    diff('伤害', base.damage, q.damage)
     diff('盾', base.shield, q.shield)
     diff('气运', base.clash.hpAfter, q.clash.hpAfter)
     return lines.join(' · ')
   }
   if (cardCost(s, index) > s.energy)
     return { text: '灵气不足 · 还需 ' + (cardCost(s, index) - s.energy), denied: true }
-  const text = id === 'gather' ? '攻　' + delta('attack') + '\n盾　' + delta('shield') : delta()
+  const text = id === 'gather' ? '攻势　' + delta('attack') + '\n守势　' + delta('shield') : delta()
   return text
     ? { text: (hint ? hint.text + '\n' : '') + text, denied: false }
     : (hint ?? { text: card.description, denied: false })

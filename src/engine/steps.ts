@@ -1,3 +1,4 @@
+import { hasEnchant, activePair } from '../data/equipment'
 import type { BattleState, Preview } from './battleTypes'
 import { currentPart, valid } from './evaluator'
 import { relics } from '../data'
@@ -28,7 +29,7 @@ export function partBeat(
   const shield = after.baseShield - before.baseShield
   const mult = +(after.mult - before.mult).toFixed(4)
   const part = currentPart(reel)
-  const accent = pass === 1 && reel.slots[reel.currentIndex].enchant === 'crimson_gold' ? '赤金漆' : '重演'
+  const accent = pass === 1 && hasEnchant(reel.slots[reel.currentIndex], 'crimson_gold') ? '赤金漆' : '重演'
   steps.push({
     kind: pass ? 'repeat' : 'part',
     label: (pass ? accent + ' · ' : '') + part.name,
@@ -48,6 +49,15 @@ export function finishSteps(s: BattleState, p: Preview) {
   const pins = s.reels.filter((r) => r.locked && valid(r))
   const spirit = f.kind === 'spirit' || f.kind === 'custom'
   const lit = (id: string) => {
+    const pair = activePair(s.relics, id)
+    if (
+      pair &&
+      (pair.key === 'atlas' ||
+        (pair.key === 'bastion' && c.bodyGuard) ||
+        (pair.key === 'cinder' && m.discards) ||
+        (pair.key === 'fortune' && m.respins > 0 && s.fortuneUsed && m.fortune))
+    )
+      return true
     switch (id) {
       case 'xuanyuan':
         return spirit || f.kind === 'pure'

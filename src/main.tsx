@@ -1,16 +1,17 @@
+import { inscribeNew } from './engine/scroll'
 import { useEscape } from './ui/escape'
 import { inviteVisitor } from './engine/reunion'
-import { conditions, recordDay } from './engine/daily'
+import { conditions, recordDay, ruleText } from './engine/daily'
 import { memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
 import { Tutorial } from './ui/Tutorial'
-import { Orbit, ScanEye, Smartphone, X } from 'lucide-react'
+import { Orbit, ScanEye, Smartphone, X } from './ui/InkIcons'
 import { Home, emptyArchive, type Archive, type Path } from './ui/Home'
 import { challenges } from './data/challenges'
 import { markLine, challengeGoal, restoreJourney } from './engine/journey'
 import { art } from './ui/artSource'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, Map, Settings, ScrollText, Volume2, VolumeX } from 'lucide-react'
+import { BookOpen, Map, Settings, ScrollText, Volume2, VolumeX } from './ui/InkIcons'
 import {
   createJourney,
   journeyReducer,
@@ -18,21 +19,70 @@ import {
   type JourneyState,
   type JourneyConfig,
 } from './engine/journey'
-import { combatReducer, preview, type BattleAction, type BattleState } from './engine/combatReducer'
-import { enchants, parts, enemies, relics, trials, recipes } from './data'
+import {
+  combatReducer,
+  confirmAttack,
+  type AttackWarning,
+  preview,
+  type BattleAction,
+  type BattleState,
+} from './engine/combatReducer'
+import {
+  baseCardId,
+  slotEnchants,
+  activePair,
+  resonances,
+  relicText,
+  parts,
+  enemies,
+  relics,
+  trials,
+  recipes,
+} from './data'
 import { volumeNames } from './data/journey'
 import { Battle, type Panel } from './ui/Battle'
 import { Motes, Corners, SpriteFilter } from './ui/Art'
+import { musicFor } from './ui/audioScore'
 import { mix, sound, unlockAudio, setMusic } from './ui/audio'
 import { animate, quiet, type Motion } from './ui/motion'
 import { Panels, type Preferences } from './ui/Panels'
 import { Promote } from './ui/Codex'
+import { Opening } from './ui/Drama'
 import { Journey } from './ui/Journey'
 import './ui/base.css'
 import './ui/battle.css'
 import { Inspection, legacyKey } from './ui/Saves'
 import './ui/details.css'
 
+function RelicLinks({ ids }: { ids: string[] }) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [path, setPath] = useState('')
+  useLayoutEffect(() => {
+    const box = svg.current!.parentElement!
+    function align() {
+      const pairPaths = resonances.flatMap(({ pair }) => {
+        const [a, b] = pair.map((id) => box.querySelector<HTMLButtonElement>('[data-relic="' + id + '"]'))
+        if (!a || !b) return []
+        const x = a.offsetLeft + a.offsetWidth / 2,
+          y = a.offsetTop + a.offsetHeight / 2
+        const u = b.offsetLeft + b.offsetWidth / 2,
+          v = b.offsetTop + b.offsetHeight / 2
+        const top = Math.min(y, v) - a.offsetHeight / 2 - 4
+        return ['M' + x + ' ' + y + ' Q' + x + ' ' + top + ' ' + (x + u) / 2 + ' ' + top + ' T' + u + ' ' + v]
+      })
+      setPath(pairPaths.join(' '))
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [ids])
+  return (
+    <svg className="resonance" ref={svg} aria-hidden>
+      <path d={path} />
+    </svg>
+  )
+}
 function Header({
   j,
   open,
@@ -69,8 +119,13 @@ function Header({
       <button className="logo" onClick={home} aria-label="保存并回到标题">
         山海造化轮<i className="seal">山海</i>
       </button>
-      <button className="chapter" onClick={() => open('map')}>
+      <button
+        className="chapter"
+        onClick={() => open(j.daily ? 'laws' : 'map')}
+        data-inspect={j.daily && ruleText(j.daily)}
+      >
         <Map size={25} />
+        {j.daily && <span className="tip">{ruleText(j.daily)}</span>}
         {j.mode === 'challenge'
           ? '问道 · ' + challenges[j.level - 1].name
           : j.mode === 'tower'
@@ -106,21 +161,25 @@ function Header({
         {s.relics.map((id) => (
           <button
             key={id}
+            data-pair={activePair(s.relics, id)?.key}
+            data-relic={id}
+            aria-label={relics[id].name + ' · ' + relicText(s.relics, id)}
             className={
               (beats.some((step) => step.relic === id) ? 'relic-live' : '') +
               (motion?.beat?.relic === id ? ' relic-chime' : '')
             }
-            data-inspect={relics[id].name + '　' + relics[id].description}
+            data-inspect={relics[id].name + '　' + relicText(s.relics, id)}
             onClick={() => open('reels')}
           >
             <img width="34" height="34" src={art('items/' + id)} alt={relics[id].name} />
             <div className="tip">
               {relics[id].name}
               <br />
-              {relics[id].description}
+              {relicText(s.relics, id)}
             </div>
           </button>
         ))}
+        <RelicLinks ids={s.relics} />
       </div>
       <div className="turn">
         {j.scene === 'battle' ? (
@@ -198,7 +257,7 @@ function library() {
 }
 function zoom() {
   const { innerWidth: w, innerHeight: h } = window
-  const sideways = matchMedia('(orientation: portrait) and (pointer: coarse)').matches
+  const sideways = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)').matches
   document.documentElement.style.setProperty(
     '--scale',
     String(Math.min((sideways ? h : w) / 1600, (sideways ? w : h) / 900)),
@@ -322,7 +381,9 @@ function App() {
         : enemies[s.enemyId].rank === 'normal'
           ? 'battle'
           : 'boss'
-  useEffect(() => setMusic(theme), [theme])
+  const score =
+    theme === 'scroll' || lesson ? 'south' : musicFor(j.act, s.enemyId, action?.motion.stage ?? s.stage)
+  useEffect(() => setMusic(theme, score), [theme, score])
   function objectivePreview() {
     if (
       onTitle ||
@@ -376,7 +437,7 @@ function App() {
   }, [quick])
   useEscape(50, lesson, () => teach(false))
   useEscape(panel === 'settings' ? 10 : 40, !!panel, () => open(null))
-  useEscape(20, quick, () => inspectMode(false))
+  useEscape(20, quick && !panel, () => inspectMode(false))
   useEscape(0, !onTitle && !lesson && !s.pendingSpecies && !action, () => open('settings'))
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -390,8 +451,14 @@ function App() {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => toast(''), 1900)
   }
+  const warning = useRef<AttackWarning | null>(null)
+  useEffect(() => {
+    warning.current = null
+  }, [panel, onTitle])
   async function play(a: BattleAction) {
     if (running.current || panel) return
+    warning.current = a.type === 'attack' ? confirmAttack(s, warning.current, performance.now()) : null
+    if (warning.current) return notify('此击将耗尽气运，再按一次确认出击')
     const [after, events] = combatReducer(s, a)
     if (after === s) {
       notify(
@@ -408,13 +475,14 @@ function App() {
     try {
       await animate(s, after, events, (motion, state) => setAction({ motion, state }), sound, speed)
     } finally {
-      const next = afterBattle({ ...j, battle: after }, events)
+      const next = afterBattle({ ...j, battle: after }, events, stats.seals)
       const strike = events.find((e) => e.type === 'strike')
       const ended = next.scene === 'ending' && next.battle.phase === 'won'
       if (strike || ended || next.wins > j.wins || a.type === 'promote') {
         const appeared = strike?.result.formation.recipeId
-        if (appeared && !stats.seals.includes(appeared))
+        if (appeared && !stats.seals.includes(appeared)) {
           notify('守卷真灵「' + recipes[appeared].name + '」已解锁　·　标题战绩中可更换')
+        }
         record((old) => {
           const copy = {
             ...old,
@@ -444,7 +512,9 @@ function App() {
                       r.slots.map(
                         (t) =>
                           parts[t.partId].name +
-                          (t.enchant === 'none' ? '' : '·' + enchants[t.enchant].name) +
+                          slotEnchants(t)
+                            .map((e) => '·' + e.name)
+                            .join('') +
                           (t.permAttackBonus || t.permShieldBonus
                             ? '［' + t.permAttackBonus + '/' + t.permShieldBonus + '］'
                             : ''),
@@ -468,6 +538,11 @@ function App() {
           return copy
         })
       }
+      if (next.mode === 'sandbox' && next !== j)
+        inscribeNew(
+          next,
+          next.battle.relics.filter((id) => !legacy.treasures?.includes(id)).map((id) => 'relic:' + id),
+        )
       if (next.scene !== 'ending' && next.wins > j.wins && next.growth)
         notify(
           '悟点 +' +
@@ -509,6 +584,12 @@ function App() {
         <SpriteFilter />
         <Inspection />
         <div className="sky" />
+        {!onTitle &&
+          !lesson &&
+          j.mode === 'campaign' &&
+          (j.scene === 'blessing' || (j.act === 4 && j.scene === 'altar')) && (
+            <Opening act={j.act} key={j.act} speed={speed} />
+          )}
         {lesson ? (
           <Tutorial speed={speed} simple={!prefs.motion} exit={() => teach(false)} />
         ) : onTitle ? (
@@ -530,7 +611,7 @@ function App() {
           <>
             <Motes />
             <Header
-              j={j}
+              j={action ? { ...j, battle: action.state } : j}
               home={home}
               motion={action?.motion}
               inspect={quick}
@@ -601,7 +682,7 @@ function App() {
                         ? '重封混沌'
                         : j.seals >= 3
                           ? '三印已齐，降伏卷末神兽'
-                          : markLine(j, true)
+                          : undefined
                       : undefined)
                   }
                   simple={!prefs.motion}
@@ -609,10 +690,23 @@ function App() {
               ) : (
                 <Journey
                   journey={j}
+                  historicalBest={stats.best}
                   dispatch={(a) => {
                     const next = journeyReducer(j, a)
+                    if (next.mode === 'sandbox' && next !== j && a.type === 'reward') {
+                      const fresh = next.battle.deck
+                        .map(baseCardId)
+                        .filter((id) => !s.deck.map(baseCardId).includes(id) && !legacy.found.includes(id))
+                      inscribeNew(next, [
+                        ...fresh,
+                        ...next.battle.relics
+                          .filter((id) => !legacy.treasures?.includes(id))
+                          .map((id) => 'relic:' + id),
+                      ])
+                    }
                     if (next.scene === 'battle') sound('travel')
-                    else if (['enchant', 'evolve', 'buy', 'seal', 'melt'].includes(a.type)) sound('evolve')
+                    else if (['enchant', 'evolve', 'buy', 'seal', 'melt', 'imprint'].includes(a.type))
+                      sound('evolve')
                     set(next)
                   }}
                   onNewSeed={
@@ -663,6 +757,8 @@ function App() {
                 set(next)
               }
             }}
+            inspect={inspect}
+            toggleInspect={() => inspectMode(!inspect)}
             panel={panel}
             tutorial={tutorial}
             open={open}

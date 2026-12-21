@@ -28,17 +28,15 @@ const variantStyles = Object.entries(inlays)
       'deg) saturate(.82) drop-shadow(0 3px 5px #0007)}',
   )
   .join('\n')
-export const cardArt = (id: string) => arcanaArt(baseCardId(id)) ?? art('cards/' + baseCardId(id))
+export const cardArt = (id: string) => arcanaArt(baseCardId(id))!
 
 export function PartLore({ id }: { id: string }) {
   const p = parts[id]
   if (p.description !== '高额基础攻防，无额外词条。') return <>{p.description ?? p.loreFragment}</>
   return (
     <>
-      <i style={{ color: '#c7b799', fontStyle: 'italic', fontSize: '.92em', fontSynthesis: 'style' }}>
-        {p.loreFragment}
-      </i>
-      　{p.description}
+      <i className="part-lore">{p.loreFragment}</i>
+      <span className="part-rule">{p.description}</span>
     </>
   )
 }
@@ -351,11 +349,11 @@ export function SpriteFilter() {
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
       <style>{variantStyles}</style>
       <filter id="bronze-patina" colorInterpolationFilters="sRGB">
-        <feColorMatrix type="saturate" values=".54" />
+        <feColorMatrix type="saturate" values=".46" />
         <feComponentTransfer>
-          <feFuncR type="table" tableValues=".03 .06 .09 .13 .24 .45 .66 .88 .99" />
-          <feFuncG type="table" tableValues=".06 .16 .23 .31 .38 .48 .63 .75 .88" />
-          <feFuncB type="table" tableValues=".07 .18 .22 .26 .3 .34 .4 .54 .65" />
+          <feFuncR type="table" tableValues=".05 .08 .11 .16 .24 .37 .54 .69 .85" />
+          <feFuncG type="table" tableValues=".05 .12 .17 .21 .31 .42 .51 .63 .76" />
+          <feFuncB type="table" tableValues=".04 .08 .12 .16 .23 .28 .36 .45 .56" />
           <feFuncA type="table" tableValues="0 0 0 .12 .40 .62 .8 .94 1" />
         </feComponentTransfer>
       </filter>

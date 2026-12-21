@@ -87,7 +87,7 @@ export function FiveButton() {
       <div className="diagram">
         <Compass />
         <b>外圈顺生</b>　<i>内星相克</i>
-        <p>两处克敌，打断反击</p>
+        <p>首躯尾两处克敌，打断反击</p>
       </div>
     </button>
   )

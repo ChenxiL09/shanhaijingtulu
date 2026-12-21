@@ -1,3 +1,4 @@
+import { hasEnchant } from '../data/equipment'
 import { epithets, gazetteer, spiritGoal, talentBonus, talents, type TalentId } from '../data/naming'
 import { shuffle } from './rng'
 export { spiritGoal, talents, speciesNameLimit } from '../data/naming'
@@ -132,7 +133,7 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
     if (!valid(r)) return
     const part = currentPart(r)
     const slot = r.slots[r.currentIndex]
-    if (slot.enchant === 'taichu_ink') {
+    if (hasEnchant(slot, 'taichu_ink')) {
       slot.permAttackBonus += 2
       slot.permShieldBonus += 1
     }

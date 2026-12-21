@@ -19,7 +19,7 @@ import {
   Sparkles,
   ScrollText,
   X,
-} from 'lucide-react'
+} from './InkIcons'
 import { baseCardId, cards, elementNames, parts, machines } from '../data'
 import {
   axes,

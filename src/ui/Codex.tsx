@@ -14,7 +14,7 @@ import {
   ScrollText,
   Anchor,
   Wind,
-} from 'lucide-react'
+} from './InkIcons'
 import { machines, parts, recipes } from '../data'
 import { RecipeScan } from './Lineage'
 import { talentBonus } from '../data/naming'

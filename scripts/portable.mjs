@@ -9,7 +9,7 @@ const read = (path) => readFileSync(path, 'utf8')
 const data = (file, mime) => 'data:' + mime + ';base64,' + readFileSync(file).toString('base64')
 const assets = Object.fromEntries(
   readdirSync('dist/art', { recursive: true })
-    .filter((f) => f.endsWith('.webp'))
+    .filter((f) => f.endsWith('.webp') && !f.startsWith('cards/'))
     .map((f) => [f.replaceAll('\\', '/').slice(0, -5), data(join('dist/art', f), 'image/webp')]),
 )
 const entry = read('dist/index.html')
@@ -28,14 +28,7 @@ const styles = read(join('dist', cssPath)).replace(/url\(([^)]+)\)/g, (original,
   if (!assets[key]) throw Error('Unknown stylesheet dependency ' + path)
   return 'var(--image-' + key + ')'
 })
-const notices = [
-  'react',
-  'react-dom',
-  'scheduler',
-  'lucide-react',
-  '@fontsource/ma-shan-zheng',
-  '@fontsource/noto-serif-sc',
-]
+const notices = ['react', 'react-dom', 'scheduler', '@fontsource/noto-serif-sc']
   .map((id) => id + '\n' + read(join('node_modules', id, 'LICENSE')))
   .join('\n\n')
 writeFileSync('dist/LICENSES.txt', notices)

@@ -6,9 +6,9 @@
   padding: 18px 62px;
   text-align: center;
   background:
-    radial-gradient(ellipse at 26% 49%, #3c7e7359, transparent 50%),
-    linear-gradient(90deg, transparent, #061d1ddb 30%, #0c2625ee 80%, transparent);
-  border-block: 1px solid #d9b67850;
+    radial-gradient(ellipse at 26% 49%, #4d6d6059, transparent 50%),
+    linear-gradient(90deg, transparent, #1a1816db 30%, #201f1cee 80%, transparent);
+  border-block: 1px solid #c3a77b50;
 }
 .old-soul article {
   padding: 16px 0 16px 48px;
@@ -18,7 +18,7 @@
 }
 .old-soul article > span,
 .daily-edict {
-  color: #ecd09b;
+  color: #d4bc98;
 }
 .old-soul article > div {
   min-height: 106px;
@@ -54,7 +54,7 @@
     filter: brightness(2.1) saturate(0.2);
   }
   47% {
-    filter: brightness(1.48) drop-shadow(0 0 25px #32c8b690);
+    filter: brightness(1.48) drop-shadow(0 0 25px #7bae9890);
   }
   to {
     transform: none;
@@ -67,12 +67,12 @@
   margin: 12px auto;
   max-height: 169px;
   overflow: auto;
-  background: #092827ab;
+  background: #22201dab;
   border-block: 1px solid #a88f5e61;
 }
 .almanac summary {
   cursor: pointer;
-  color: #e8c78b;
+  color: #d0b58c;
   padding: 6px 18px;
 }
 .almanac summary:hover {
@@ -89,9 +89,13 @@
   padding-inline: 8px;
   margin: 0 auto;
   overflow: auto;
-  scrollbar-color: #a88450 #06191a;
+  scrollbar-color: #a88450 #171614;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-.game .panel-record .archive p { margin: 4px auto 8px }
-.game .archive .portraits { padding-bottom: 20px; }
+.game .panel-record .archive p {
+  margin: 4px auto 8px;
+}
+.game .archive .portraits {
+  padding-bottom: 20px;
+}

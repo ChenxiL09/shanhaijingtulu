@@ -80,9 +80,10 @@ test('纯水按总盾放大，只在实际全挡后回春，击破和漏伤都�
 })
 
 test('回合末的纯水不能预付反伤，补天石先复活再满防回血', () => {
-  const s = join(['deer', 'turtle', 'fish'], 'zheng', true)
+  const s = join(['deer', 'turtle', 'fish'], 'zhuyin', true)
   s.relics = ['stone']
   s.hp = 8
+  s.daylight = false
   s.energy = 0
   s.turn = 2
   s.intent.attack = 20

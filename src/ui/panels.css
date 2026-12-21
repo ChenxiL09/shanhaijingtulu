@@ -2,7 +2,7 @@
 .slot-list,
 .tools {
   overflow: auto;
-  scrollbar-color: #ab8753 #0c0f10;
+  scrollbar-color: #ab8753 #100f0e;
 }
 .history {
   max-height: 470px;
@@ -30,11 +30,11 @@
   padding: 12px 18px;
   line-height: 1.6;
   font-size: 18px;
-  background: #080f12a8;
+  background: #12110fa8;
 }
 .slot-list .current {
   border-color: var(--gold);
-  background: #27342e;
+  background: #2a2824;
 }
 .part-tile {
   width: 94px;
@@ -87,7 +87,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  background: #152e2d;
+  background: #262420;
   padding: 21px;
   text-align: left;
   border-block: 1px solid #907145;
@@ -109,13 +109,13 @@
   align-items: center;
   margin: 12px auto;
   max-width: 460px;
-  border-bottom: 1px solid #cda36555;
+  border-bottom: 1px solid #b89a6b55;
   gap: 18px;
   padding: 9px 0 14px;
 }
 .preferences > div:not(.tabs) button {
   margin-left: auto;
-  background: #112322;
+  background: #1e1d1a;
   color: var(--jade);
   padding: 8px 19px;
   min-width: 148px;
@@ -140,7 +140,7 @@
   padding: 21px 19px;
   width: 221px;
   min-height: 258px;
-  background: linear-gradient(#112126, #0a1214);
+  background: linear-gradient(#201f1c, #131211);
   border: 1px solid #806e49;
   display: flex;
   flex-direction: column;
@@ -149,8 +149,8 @@
 }
 .machines button.chosen {
   border-color: var(--gold);
-  background: linear-gradient(#354939, #101c1c);
-  box-shadow: inset 0 0 45px #d1a75019;
+  background: linear-gradient(#343f3a, #191816);
+  box-shadow: inset 0 0 45px #bc965c19;
 }
 .machines button:disabled {
   opacity: 0.45;
@@ -182,7 +182,7 @@
 }
 .inputs input,
 .inputs select {
-  background: #0a1215;
+  background: #141311;
   padding: 8px 13px;
   color: var(--gold);
   border: 1px solid #ab86598f;
@@ -214,4 +214,23 @@
 .fine {
   font-size: 15px;
   margin-top: 6px;
+}
+.game .panel-settings .preferences {
+  max-height: 610px;
+  overflow: auto;
+  padding: 0 10px;
+}
+.game .panel-settings .preferences > div {
+  padding-block: 4px;
+}
+.game .panel-start .machines button {
+  background-color: var(--ink);
+}
+.game .panel-start .machines .chosen {
+  border-color: var(--gold);
+}
+.game .modal .tabs .on {
+  background: var(--seal);
+  border-color: var(--gold);
+  color: var(--paper);
 }

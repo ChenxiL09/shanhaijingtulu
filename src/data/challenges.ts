@@ -813,3 +813,9 @@ export const feats: Record<string, { objective: Objective; target: number }> = {
   qitu: { objective: 'guard', target: 74 },
   xiangliu: { objective: 'damage', target: 1300 },
 }
+
+export function canEnterChallenge(stars: Record<number, number>, level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > challenges.length) return false
+  const required = level >= 31 ? 5 : level - 1
+  return challenges.slice(0, required).every((q) => stars[q.level] > 0)
+}

@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(#040b11a6, #071219dd),
+    linear-gradient(#11100fa6, #171614dd),
     var(--backdrop) center/cover;
   z-index: 60;
 }
@@ -15,7 +15,7 @@
 .lesson-mask {
   position: absolute;
   inset: 0;
-  background: #010708b8;
+  background: #0a0a09b8;
   z-index: 14;
   pointer-events: none;
 }
@@ -48,8 +48,8 @@
 .step-4 .combat .nudge-col:first-child button:first-of-type,
 .step-4 .target .close {
   pointer-events: auto !important;
-  filter: drop-shadow(0 0 11px #f7b648);
-  outline: 2px solid #ffdf93;
+  filter: drop-shadow(0 0 11px #deab5d);
+  outline: 2px solid #e5c695;
   outline-offset: 3px;
 }
 .step-4 .combat .veil {
@@ -72,7 +72,7 @@
   top: 112px;
   left: 545px;
   width: 510px;
-  background: #0d1616fa;
+  background: #141412fa;
   border: 1px solid #c19356;
   box-shadow: 0 14px 60px #000b;
   font-size: 21px;
@@ -82,19 +82,19 @@
 }
 .lesson-note small {
   float: right;
-  color: #ecc081;
+  color: #d4b585;
 }
 .lesson-note h2 {
   font: 36px var(--brush);
   margin: 0 0 12px;
-  color: #ffdc99;
+  color: #e5c79a;
 }
 .lesson-note button,
 .invite button:first-of-type {
   background: #902b19;
-  color: #ffe3a0;
+  color: #e5c99f;
   padding: 5px 18px;
-  border: 1px solid #d98e48;
+  border: 1px solid #c39958;
   margin: 12px 0 0;
   display: block;
 }
@@ -116,15 +116,15 @@
   bottom: 44px;
   right: 54px;
   z-index: 10;
-  border-left: 3px solid #db9f4d;
-  background: linear-gradient(100deg, #061013f2, #122221da);
+  border-left: 3px solid #c59b5c;
+  background: linear-gradient(100deg, #121210f2, #1d1c19da);
   padding: 15px 32px 18px;
   box-shadow: 0 4px 24px #0007;
 }
 .invite strong {
   display: block;
   font: 32px var(--brush);
-  color: #f9df9b;
+  color: #e0c49a;
 }
 .invite button:first-of-type {
   display: inline-block;
@@ -140,7 +140,7 @@
   background: #912413;
   color: #ffebbe;
   box-shadow:
-    0 0 0 1px #dda762,
+    0 0 0 1px #c6a36c,
     inset 0 0 0 2px #671408;
   white-space: nowrap;
   transform: rotate(-4deg);
@@ -158,8 +158,8 @@
   width: 66px;
   height: 66px;
   font: 23px var(--brush);
-  background: #111e1d;
-  color: #f8d999;
+  background: #1a1917;
+  color: #dfc399;
   clip-path: none;
   outline: 2px dashed #b28c53;
   outline-offset: -6px;
@@ -172,7 +172,7 @@
   width: 323px;
   top: 63px;
   left: 0;
-  background: #0b191bf7;
+  background: #181715f7;
   border: 1px solid #a78952;
   box-shadow: 0 5px 39px #0009;
   padding: 8px 14px;
@@ -185,7 +185,7 @@
   color: var(--jade);
 }
 .diagram i {
-  color: #ff9268;
+  color: #e5b976;
 }
 .diagram p {
   margin: 9px 0;
@@ -203,7 +203,7 @@
 }
 header .laws {
   font-size: 17px;
-  color: #deb876;
+  color: #c7a97b;
   border: 1px solid #926634;
   padding: 6px 10px;
   white-space: nowrap;
@@ -224,7 +224,7 @@ header .laws {
   margin: 6px 0;
   font-size: 16px;
   color: #ecd29f;
-  background: #0c1115cf;
+  background: #141311cf;
   border-block: 1px solid #b8884a59;
   padding: 4px 0;
 }
@@ -233,10 +233,10 @@ header .laws {
   font-size: 16px;
 }
 .combat .attack-btn:enabled {
-  box-shadow: 0 0 19px #f263263b;
+  box-shadow: 0 0 19px #d99e433b;
 }
 .game .spin-btn:enabled img {
-  filter: drop-shadow(0 0 12px #e79a43a1);
+  filter: drop-shadow(0 0 12px #cfa056a1);
 }
 .game .machines button {
   padding: 13px 11px;
@@ -249,14 +249,14 @@ header .laws {
 .machines small {
   font-size: 15px;
   line-height: 1.5;
-  color: #a9dcca;
+  color: #a3bfb3;
 }
 .begin details {
   margin: 13px auto;
   max-width: 865px;
 }
 .begin summary {
-  color: #e6bb79;
+  color: #cfaf7e;
   cursor: pointer;
 }
 .begin .inputs {
@@ -275,7 +275,7 @@ header .laws {
   flex: 1;
   padding: 18px 25px;
   border: 1px solid #a5804e;
-  background: #071211ba;
+  background: #12110fba;
   line-height: 1.7;
 }
 .guide-steps img {
@@ -300,5 +300,5 @@ header .laws {
   margin: 7px 0;
 }
 .advanced-rules b {
-  color: #f3cb88;
+  color: #dabb8b;
 }

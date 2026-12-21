@@ -13,7 +13,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse at 50% 30%, #03171952, #040d10ad 68%, #030b0fe3);
+  background: radial-gradient(ellipse at 50% 30%, #17161452, #100f0ead 68%, #0f0f0ee3);
   text-shadow: 0 2px 7px #000d;
   animation: j-ink 0.16s ease-out both;
 }
@@ -115,15 +115,15 @@
   justify-content: center;
   align-items: center;
   flex: none;
-  border: 1px solid #caae75a1;
+  border: 1px solid #b59d77a1;
   box-shadow:
     0 14px 25px #0006,
-    inset 0 0 24px #070e11,
-    inset 0 0 0 5px #182528,
+    inset 0 0 24px #11100f,
+    inset 0 0 0 5px #22201d,
     inset 0 0 0 6px #be926654;
   background:
-    radial-gradient(ellipse at 50% 26%, #83bfb245, transparent 57%),
-    linear-gradient(160deg, #16333640, #101f22a6 40%, #101819f2),
+    radial-gradient(ellipse at 50% 26%, #85a69845, transparent 57%),
+    linear-gradient(160deg, #2c2a2540, #1d1c19a6 40%, #171614f2),
     url(/art/jade.webp) center/auto 139%;
   animation: j-rise 0.18s cubic-bezier(0.18, 0.8, 0.3, 1) backwards;
 }
@@ -147,10 +147,10 @@
   color: #fff8df;
   border-color: var(--gold);
   box-shadow:
-    0 20px 35px #030808a6,
-    inset 0 0 0 5px #172729,
-    inset 0 0 0 6px #e7c57ea0,
-    0 0 33px #d6ad5433;
+    0 20px 35px #0a0a09a6,
+    inset 0 0 0 5px #22211d,
+    inset 0 0 0 6px #cfb182a0,
+    0 0 33px #c09a6033;
 }
 .j-scene .j-prize {
   justify-content: flex-start;
@@ -159,7 +159,7 @@
   padding: 21px 22px;
 }
 .j-scene .j-rare {
-  border-color: #f4cc82;
+  border-color: #dbba87;
   background:
     radial-gradient(ellipse at 50% 26%, #a984365c, transparent 60%),
     linear-gradient(160deg, #512d225e, #2e2019aa 44%, #191919ed),
@@ -170,7 +170,7 @@
   object-fit: contain;
   width: 100%;
   height: 178px;
-  filter: drop-shadow(1px 5px 5px #0205068c);
+  filter: drop-shadow(1px 5px 5px #0909088c);
 }
 .j-card-art {
   display: block;
@@ -187,7 +187,7 @@
   writing-mode: vertical-rl;
   padding: 12px 8px 20px;
   color: var(--ivory);
-  background: #266259;
+  background: #3c554a;
   font-size: 17px;
   letter-spacing: 3px;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%);
@@ -249,16 +249,16 @@
 }
 .j-scene .j-confirm {
   background:
-    linear-gradient(#b64931a1, #82241950),
+    linear-gradient(#a5473ba1, #82241950),
     url(/art/lacquer.webp) center/cover;
   color: var(--ivory);
-  border-color: #e9b974;
-  outline: 1px solid #d19658a8;
+  border-color: #d1af7b;
+  outline: 1px solid #bc9862a8;
   outline-offset: 3px;
 }
 .j-scene .j-text:enabled:hover,
 .j-scene .j-confirm:enabled:hover {
-  color: #ffe2a0;
+  color: #e5c99f;
   filter: brightness(1.2);
   transform: translateY(-2px);
 }
@@ -269,7 +269,7 @@
 .j-tabs button {
   padding: 9px 32px;
   border: 1px solid #9d8256;
-  background: #142225bf;
+  background: #1f1e1bbf;
 }
 .j-tabs button[aria-pressed='true'],
 .j-tabs button:enabled:hover {
@@ -289,7 +289,7 @@
 .j-slot .j-no {
   font-size: 17px;
   letter-spacing: 4px;
-  color: #d8b987;
+  color: #c2aa86;
 }
 .j-slot .j-beast {
   height: 124px;
@@ -325,7 +325,7 @@
 .j-seal {
   padding: 10px 24px;
   font: 96px/1.15 var(--brush);
-  color: #e35838;
+  color: #ce5545;
   outline: 5px double currentColor;
   outline-offset: 5px;
   background: #391a12aa;
@@ -368,7 +368,7 @@
   isolation: isolate;
   color: #472f1a;
   background: url(/art/paper.webp) center/100% 100% no-repeat;
-  filter: drop-shadow(0 16px 26px #041012a8);
+  filter: drop-shadow(0 16px 26px #12110fa8);
   text-shadow: 0 1px 0 #ffedcb73;
 }
 .j-route::before {
@@ -412,7 +412,7 @@
   opacity: 0.48;
 }
 .j-route .j-node:not(.next):is(:hover, :focus-visible, [aria-pressed='true']) .j-stone {
-  outline: 3px solid #eeb44d;
+  outline: 3px solid #d6a75f;
   outline-offset: 4px;
   box-shadow: 0 0 15px 5px #fff4bc;
 }
@@ -420,7 +420,7 @@
   --ink: #9b2f17;
 }
 .j-route .j-node.water {
-  --ink: #065863;
+  --ink: #3d564b;
 }
 .j-stone {
   display: grid;
@@ -431,7 +431,7 @@
   color: #f7dfaa;
   background: var(--ink);
   border-radius: 50%;
-  border: 3px double #efd399;
+  border: 3px double #d7be97;
   outline: 2px solid var(--ink);
   outline-offset: 1px;
   box-shadow:
@@ -482,7 +482,7 @@
 }
 .j-node.boss.next .j-stone {
   color: #ffe4bb;
-  border-color: #e6ba76;
+  border-color: #cfae7c;
   background: #982f19;
 }
 .j-legend {
@@ -537,7 +537,7 @@
 }
 .j-confirm.water {
   background:
-    linear-gradient(#256560aa, #0d373880),
+    linear-gradient(#3e574daa, #2d2b2780),
     url(/art/jade.webp) center/cover;
 }
 .j-confirm small {
@@ -545,12 +545,12 @@
 }
 @keyframes j-sun {
   from {
-    box-shadow: 0 0 14px 5px #fbae26cc;
+    box-shadow: 0 0 14px 5px #e1a344cc;
   }
   to {
     box-shadow:
       0 0 28px 12px #fff9c7,
-      inset 0 0 14px #db9d2e;
+      inset 0 0 14px #c59245;
   }
 }
 
@@ -571,7 +571,7 @@
   place-items: center;
   color: var(--gold);
   background: url(/art/wheel.webp) center/contain no-repeat;
-  filter: drop-shadow(0 4px 6px #080909b8);
+  filter: drop-shadow(0 4px 6px #0b0b0ab8);
 }
 .j-icon svg {
   width: 53px;
@@ -579,13 +579,13 @@
   stroke-width: 1.4;
 }
 .j-icon.crimson_gold {
-  color: #ff9966;
+  color: #e5b974;
 }
 .j-icon.soul_jade {
   color: var(--jade);
 }
 .j-icon.omni_pattern {
-  color: #f3db9f;
+  color: #dac29c;
 }
 .j-boon-art {
   width: 84px;
@@ -652,7 +652,7 @@
   margin: 0 auto 29px;
   gap: 16px;
   width: max-content;
-  border-bottom: 1px solid #ceb37680;
+  border-bottom: 1px solid #b99f7880;
 }
 .j-axes span {
   margin: 0 auto 18px;
@@ -681,7 +681,7 @@
 }
 @keyframes j-reveal {
   50% {
-    filter: drop-shadow(0 0 32px #ffe276) brightness(2);
+    filter: drop-shadow(0 0 32px #e5bd80) brightness(2);
     transform: scale(1.2);
   }
 }
@@ -698,12 +698,12 @@
   margin: auto;
   border: 1px solid #c6a56e90;
   box-shadow:
-    0 13px 36px #03090ac9,
-    inset 0 0 0 5px #141c1f,
+    0 13px 36px #0c0b0bc9,
+    inset 0 0 0 5px #1b1a17,
     inset 0 0 0 6px #b590605e;
   background:
     radial-gradient(ellipse at 20% 25%, #8e483769, transparent 45%),
-    linear-gradient(110deg, #2a1c1ec9, #102327ea 44%, #051214d1),
+    linear-gradient(110deg, #2a1c1ec9, #211f1cea 44%, #131211d1),
     url(/art/iron.webp) center/cover;
   text-align: left;
   text-shadow: 0 1px 4px #000d;
@@ -721,7 +721,7 @@
   width: 355px;
   height: 278px;
   object-fit: contain;
-  filter: drop-shadow(3px 8px 12px #080b0fb0);
+  filter: drop-shadow(3px 8px 12px #0f0f0eb0);
 }
 .j-portrait strong {
   font: 38px/1.4 var(--brush);
@@ -771,7 +771,7 @@
 }
 .j-grade.lit svg {
   color: var(--gold);
-  filter: drop-shadow(0 0 9px #f6c4667a);
+  filter: drop-shadow(0 0 9px #ddb3737a);
   animation: j-starlight 0.21s cubic-bezier(0.23, 0.8, 0.3, 1) both;
 }
 .j-grade.lit:nth-child(3) svg {
@@ -823,7 +823,7 @@
   place-items: center;
   width: 50px;
   height: 50px;
-  background: #0e1d1e;
+  background: #1a1917;
   border: 1px solid #a78958;
   border-radius: 50%;
   color: var(--gold);
@@ -835,7 +835,7 @@
   color: #ffebbf;
 }
 .j-ascent b.done {
-  background: #195044;
+  background: #3f3b35;
   color: var(--jade);
 }
 .j-scene .j-gate {
@@ -891,7 +891,7 @@
   background: linear-gradient(to right, transparent, #c6a56e99, transparent) center top/100% 1px no-repeat;
 }
 .j-gate-cost {
-  color: #ff9978;
+  color: #e5be81;
   font-size: 19px;
 }
 .j-details {
@@ -921,7 +921,7 @@
   height: 200px;
   width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 14px #010607ad);
+  filter: drop-shadow(0 8px 14px #0a0909ad);
 }
 .j-procession figure:last-child img,
 .j-procession.fallen figure:first-child img,
@@ -956,7 +956,7 @@
   font-size: 16px;
   letter-spacing: 0;
   white-space: nowrap;
-  background: radial-gradient(ellipse, #f2d49b 58%, transparent 78%);
+  background: radial-gradient(ellipse, #d9c099 58%, transparent 78%);
   text-shadow:
     0 0 3px #ffe4b5,
     0 1px #fff4c3;
@@ -999,13 +999,13 @@
   margin-bottom: 14px;
 }
 .j-icon.taichu_ink {
-  color: #c5b9ff;
+  color: #b8d0dd;
 }
 .j-icon.azure_plume {
-  color: #7ae8ff;
+  color: #9dddc2;
 }
 .j-icon.thunder_seal {
-  color: #ffd353;
+  color: #e5b366;
 }
 .j-scene .j-temper {
   display: flex;
@@ -1021,7 +1021,7 @@
   gap: 12px;
   overflow-y: auto;
   padding: 10px;
-  scrollbar-color: var(--brass) #152320;
+  scrollbar-color: var(--brass) #1e1d1a;
 }
 .j-deck .j-temper-card {
   display: flex;
@@ -1029,7 +1029,7 @@
   padding: 6px 16px 6px 8px;
   gap: 14px;
   background:
-    linear-gradient(105deg, #193936, #111c1cea),
+    linear-gradient(105deg, #2e2c27, #191816ea),
     url(/art/jade.webp) center/cover;
   color: var(--ivory);
   border: 1px solid #967857;
@@ -1041,7 +1041,7 @@
     url(/art/lacquer.webp) center/cover;
   box-shadow:
     inset 0 0 0 3px #190c0780,
-    inset 0 0 0 4px #dcb6669e;
+    inset 0 0 0 4px #c6a36e9e;
 }
 .j-temper-card img {
   width: 64px;
@@ -1079,4 +1079,30 @@
 }
 .j-anvil .j-kicker {
   margin: 12px auto 18px;
+}
+.game .j-scene {
+  background: linear-gradient(#161412eb, #161412a1 50%, #161412ed);
+}
+.game .j-scene h1 {
+  font-size: 64px;
+}
+.game .j-scene .j-tile {
+  background-color: var(--ink);
+}
+.game .j-route {
+  color: var(--ink);
+  background-color: var(--paper);
+  border: 3px double var(--line);
+  outline: 1px solid var(--ochre);
+  outline-offset: -9px;
+}
+.game .j-route:before {
+  background-image: var(--backdrop);
+  opacity: 0.19;
+}
+.game .j-route .j-node.fire {
+  color: var(--seal);
+}
+.game .j-route .j-node.water {
+  color: var(--azurite);
 }

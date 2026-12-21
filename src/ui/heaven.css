@@ -15,12 +15,12 @@
 .element-sever {
   position: absolute;
   color: #fffde6;
-  background: linear-gradient(90deg, transparent, #061213e8 19% 81%, transparent);
+  background: linear-gradient(90deg, transparent, #121210e8 19% 81%, transparent);
   pointer-events: none;
   padding: 4px 42px;
   text-shadow:
-    0 0 7px #ffba32,
-    0 0 21px #ff7800;
+    0 0 7px #e5a94e,
+    0 0 21px #e59b29;
   font: 33px/1.16 var(--brush);
   text-align: center;
   left: 50%;
@@ -34,13 +34,13 @@
   top: 254px;
   color: #fffde6;
   text-shadow:
-    0 0 7px #26edff,
-    0 0 21px #068cf9;
+    0 0 7px #9dddc2,
+    0 0 21px #99c2d8;
 }
 .element-sever.interrupt {
   text-shadow:
-    0 0 7px #ff8132,
-    0 0 21px #ff3a00;
+    0 0 7px #e5a94e,
+    0 0 21px #e59b29;
 }
 @keyframes element-seal {
   0% {

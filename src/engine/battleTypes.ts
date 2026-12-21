@@ -38,6 +38,10 @@ export interface BattleConfig {
 }
 
 export interface BattleState extends Required<BattleConfig> {
+  undo?: Omit<BattleState, 'undo'>
+  undoUsed?: boolean
+  drawsMade?: number
+  fortuneUsed?: boolean
   sigil?: boolean
   campaign?: boolean
   tower?: boolean
@@ -85,6 +89,7 @@ export interface BattleState extends Required<BattleConfig> {
     crownSpin?: boolean
   }
   spell: {
+    fortune?: boolean
     giftedPin?: boolean
     bellAxis?: ReelState['axis']
     etchedUid?: string
@@ -113,6 +118,7 @@ export interface BattleState extends Required<BattleConfig> {
 }
 
 export type BattleAction =
+  | { type: 'undo' }
   | { type: 'spin' }
   | { type: 'lock'; reel: number }
   | {
@@ -161,6 +167,7 @@ export interface Preview {
 }
 
 export type VisualEvent =
+  | { type: 'undo' }
   | { type: 'highlight'; items: import('./highlights').SpinHighlightEvent[] }
   | { type: 'spin'; reels: number[]; suspense: number | null }
   | { type: 'land'; reel: number; partId: string }

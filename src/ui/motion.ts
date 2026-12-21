@@ -1,3 +1,5 @@
+import { bossVerses } from '../data/bossRules'
+import { reelPan } from './audioScore'
 import type { BattleState, VisualEvent, Preview } from '../engine/battleTypes'
 import type { ResolutionStep } from '../engine/steps'
 import { cards, parts } from '../data'
@@ -11,6 +13,9 @@ export interface DrumRun {
   suspense?: boolean
 }
 export interface Motion {
+  stage?: number
+  drama?: { beat: 'enter' | 'shift' | 'fall'; index: number }
+  mirror?: { ids: string[]; broken: boolean; spirit?: string }
   evolution?: string[]
   beat?: ResolutionStep
   sun?: boolean
@@ -29,7 +34,12 @@ export interface Motion {
   skill?: string
 }
 export const quiet: Motion = { rolling: [], suspense: null }
-export type Sound = (name: string, part?: string, power?: number) => void
+export type Sound = (
+  name: string,
+  part?: string,
+  power?: number,
+  position?: { from: number; to?: number; seconds?: number },
+) => void
 
 const rites: Record<string, string> = {
   fenghuang: '丹穴重生',
@@ -140,7 +150,10 @@ export async function animate(
   speed: number,
 ) {
   const events = presentationOrder(sequence)
-  const visible = structuredClone(before)
+  // A deterministic card is committed on click, including its energy cost,
+  // cast count and reactions. Keep the old faces only while a reel spins.
+  const immediate = events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
+  const visible = structuredClone(immediate ? after : before)
   let motion: Motion = { ...quiet }
   const show = (patch: Partial<Motion>) => {
     motion = { ...motion, ...patch }
@@ -157,9 +170,18 @@ export async function animate(
       case 'spin': {
         const drums = drumRuns(events, index, speed)
         visible.spinsLeft = after.spinsLeft
-        visible.daylight = after.daylight
+        if (before.enemyId === 'zhuyin') {
+          visible.daylight = !visible.daylight
+          sound('dusk', undefined, 1, { from: -0.5, to: 0.6, seconds: 0.46 })
+        }
         motion = { ...quiet }
-        show({ drums, rolling: e.reels, suspense: e.suspense, cue: 'spinning' })
+        show({
+          drama: before.enemyId === 'zhuyin' ? { beat: 'shift', index } : undefined,
+          drums,
+          rolling: e.reels,
+          suspense: e.suspense,
+          cue: 'spinning',
+        })
         sound('spin', undefined, e.reels.length)
         if (e.suspense !== null && drums[e.suspense]) {
           const run = drums[e.suspense]
@@ -188,8 +210,14 @@ export async function animate(
         visible.reels[i] = r
         const rolling = motion.rolling.filter((x) => x !== i)
         const final = !rolling.length
-        if (final) visible.phase = 'modify'
-        sound('land', e.partId, drum ? (final ? 1.24 : 0.84) : 0.57)
+        if (final) {
+          if (!strike && !events.slice(index + 1).some((item) => item.type === 'spin'))
+            Object.assign(visible, structuredClone(after))
+          else visible.phase = 'modify'
+        }
+        sound('land', e.partId, drum ? (final ? 1.24 : 0.84) : 0.57, {
+          from: reelPan(i, visible.reels.length),
+        })
         show({ rolling, contact: i, caption: '', cue: 'seating' })
         if (final) await wait(events[index + 1]?.type === 'highlight' ? 28 : drum ? 130 : 102)
         break
@@ -206,7 +234,7 @@ export async function animate(
         break
       }
       case 'lock':
-        sound(e.locked ? 'lock' : 'unlock')
+        sound(e.locked ? 'lock' : 'unlock', undefined, 1, { from: reelPan(e.reel, visible.reels.length) })
         visible.reels[e.reel] = { ...visible.reels[e.reel], locked: e.locked }
         show({})
         break
@@ -250,9 +278,10 @@ export async function animate(
             : (rites[e.result.formation.recipeId ?? ''] ?? techniques[kind])
         let at = performance.now()
         const { steps } = e.result
+        let relicBeat = 0
         for (const [i, beat] of steps.entries()) {
           const { kind } = beat
-          sound('beat', kind, i)
+          sound('beat', kind, i, beat.relic ? { from: relicBeat++ % 2 ? 0.35 : -0.35 } : undefined)
           if (kind === 'strike') break
           const delay = beatDuration(kind, i, steps.length)
           const seal = kind === 'seal'
@@ -274,7 +303,8 @@ export async function animate(
           await until(at)
         }
         const { hit, total } = impactTiming('striking', e.result, visible)
-        sound('cast', kind)
+        const voice = e.result.formation.recipeId ?? kind
+        sound('cast', voice, 1, { from: -0.5, to: 0.6, seconds: hit / 1000 })
         show({
           cue: 'striking',
           beat: steps.at(-1),
@@ -285,7 +315,7 @@ export async function animate(
           caption: '',
         })
         await wait(hit)
-        sound('impact', kind, e.result.hpDamage >= before.enemyHp ? 1.25 : 1)
+        sound('impact', voice, e.result.hpDamage >= before.enemyHp ? 1.25 : 1, { from: 0.6 })
         visible.enemyShield = e.result.enemyShieldAfter
         visible.hp = Math.min(before.maxHp, Math.max(0, visible.hp + e.result.healing - e.result.selfDamage))
         const amount = e.result.hpDamage
@@ -309,6 +339,17 @@ export async function animate(
         }
         await until(started + (total - hit) / speed)
         show({ cue: '', caption: '', skill: '' })
+        if (
+          bossVerses[before.enemyId] &&
+          !['xingtian', 'zhuyin', 'chaos'].includes(before.enemyId) &&
+          before.enemyHp > before.enemyMaxHp / 2 &&
+          after.enemyHp <= before.enemyMaxHp / 2 &&
+          after.enemyHp > 0
+        ) {
+          show({ drama: { beat: 'shift', index } })
+          await wait(780)
+          show({ drama: undefined })
+        }
         break
       }
       case 'evolve':
@@ -328,10 +369,10 @@ export async function animate(
         const kind = attackKind(visible, true, strike?.result)
         const cue = e.name === '追击' ? 'pursuit' : 'retaliation'
         const { hit, total } = impactTiming(cue)
-        sound('cast', kind, 0.78)
+        sound('cast', kind, 0.78, { from: 0.6, to: -0.5, seconds: hit / 1000 })
         show({ cue, caption: '', incoming: e, skill: e.name })
         await wait(hit)
-        sound(e.damage ? 'impact' : 'repel', kind, 0.85)
+        sound(e.damage ? 'impact' : 'repel', kind, 0.85, { from: -0.5 })
         visible.hp = Math.max(0, visible.hp - e.damage)
         show({ caption: e.damage ? '−' + e.damage : '格挡 ' + e.blocked })
         await wait(total - hit)
@@ -345,16 +386,26 @@ export async function animate(
       case 'won':
       case 'lost':
         sound(e.type)
+        const drama = !!bossVerses[before.enemyId] && (e.type === 'stage' || e.type === 'won')
+        if (e.type === 'stage' && before.enemyId === 'xingtian') sound('chain')
+        const mirror =
+          e.type === 'stage' && before.enemyId === 'chaos' && after.stage === 2 && strike?.lineup
+            ? { ...strike.lineup, spirit: strike.result.formation.recipeId }
+            : undefined
         show({
+          stage: after.stage,
+          drama: drama ? { beat: e.type === 'stage' ? 'shift' : 'fall', index } : undefined,
+          mirror,
           cue: e.type,
           caption: {
-            stage: '异变 · 第' + after.stage + '阶段',
+            stage: drama ? '' : '异变 · 第' + after.stage + '阶段',
             revive: '补天续命',
             won: '降 伏',
             lost: '气 运 已 尽',
           }[e.type],
         })
-        await wait(e.type === 'won' ? 485 : 595)
+        await wait(drama ? 810 : e.type === 'won' ? 485 : 595)
+        if (drama) show({ drama: undefined, mirror: undefined })
     }
   }
 }

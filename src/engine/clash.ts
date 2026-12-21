@@ -150,14 +150,14 @@ function piercing(s: BattleState, m: Matchup) {
 function hintFor(m: Matchup, pierce: number) {
   const weakness = elementNames[m.weakTo]
   const relation = weakness + '克' + elementNames[m.element]
-  if (m.guarded) return '护体 ×' + m.factor + ' · 用' + weakness + '破'
+  if (m.guarded) return '护体 ×' + m.factor + ' · 首躯尾用' + weakness + '破'
   if (m.masked && !m.interrupted) return '百搭合计一克 · 再配' + weakness + '破招'
   if (m.interrupted) return '双克 · 打断反击'
   if (m.advantage.length) return relation + ' · 伤害 ×' + m.factor
-  if (!pierce) return '用' + relation + ' · 双克打断'
+  if (!pierce) return '首躯尾用' + relation + ' · 双克打断'
   if (m.disadvantage.length)
     return elementNames[m.element] + '克' + elementNames[m.strongAgainst] + ' · 穿盾 ' + pierce
-  return '重击穿盾 ' + pierce + ' · 用' + weakness + '破'
+  return '重击穿盾 ' + pierce + ' · 首躯尾用' + weakness + '破'
 }
 
 export function project(
@@ -166,7 +166,7 @@ export function project(
   p: Omit<Preview, 'clash'>,
   weak: boolean,
   floor: number,
-  terrain: { recoil: number; volleys: number },
+  terrain: { recoil: number; volleys: number; volleyDamage?: number },
 ): Clash {
   const enemyDead = p.hpDamage >= s.enemyHp
   const hp = Math.min(s.maxHp, s.hp + p.healing - p.selfDamage)
@@ -184,7 +184,7 @@ export function project(
   // Divide a single rounded piercing budget over the combo. A shield used
   // on the opener cannot block later hits again.
   for (let i = 0; i <= volleys; i++) {
-    const power = i ? campaignRules.followUp : skip ? 0 : s.intent.attack
+    const power = i ? (terrain.volleyDamage ?? campaignRules.followUp) : skip ? 0 : s.intent.attack
     incoming += power
     const through = Math.ceil(incoming * rate) - pierce
     const absorbed = Math.min(p.shield - blocked, power - through)

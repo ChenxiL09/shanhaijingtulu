@@ -1,28 +1,36 @@
 @font-face {
-  font-family: Shan;
-  src: url('@fontsource/ma-shan-zheng/files/ma-shan-zheng-chinese-simplified-400-normal.woff2')
-    format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: Hai;
+  font-family: 'Noto Serif SC';
   src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-chinese-simplified-600-normal.woff2')
     format('woff2');
-  font-weight: 400 900;
   font-display: swap;
+  font-weight: 400 900;
+}
+@font-face {
+  font-family: 'Noto Serif SC';
+  src: url('@fontsource/noto-serif-sc/files/noto-serif-sc-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF;
+  font-display: swap;
+  font-weight: 400 900;
 }
 :root {
+  --char: #161412;
+  --paper: #e8dec6;
+  --ink: #1a1714;
+  --seal: #b83423;
+  --azurite: #2e5955;
+  --malachite: #4e7a6b;
+  --ochre: #9e6338;
+  --gold: #c99e52;
+  --ivory: var(--paper);
+  --jade: color-mix(in srgb, var(--malachite) 46%, var(--paper));
+  --red: color-mix(in srgb, var(--seal), var(--paper) 49%);
+  --line: color-mix(in srgb, var(--gold) 65%, var(--ink));
   --backdrop: url('/art/land.webp');
-  --gold: #e6bc77;
-  --ivory: #f3e6ce;
-  --jade: #7bdfc7;
-  --red: #f17b57;
-  --line: #a88756;
-  --brush: Shan, 'STKaiti', serif;
-  --serif: Georgia, Hai, 'Songti SC', serif;
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--ivory);
+  --fibres: url('/art/fibres.webp');
+  --serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+  --brush: 'STKaiti', 'Kaiti SC', 'KaiTi', 'FangSong', var(--serif);
+  font: 20px var(--serif);
+  color: var(--paper);
   font-synthesis: none;
 }
 * {
@@ -82,7 +90,7 @@ body {
   display: grid;
   place-items: center;
   background:
-    linear-gradient(#021016bb, #070e11f5),
+    linear-gradient(#141412bb, #11100ff5),
     var(--backdrop) center/cover;
 }
 .game {
@@ -92,11 +100,11 @@ body {
   height: 900px;
   isolation: isolate;
   transform: scale(var(--scale));
-  background: #0b1418;
+  background: #161513;
   box-shadow: 0 0 120px #000;
   text-shadow: 0 2px 4px #000c;
 }
-@media (orientation: portrait) and (pointer: coarse) {
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
   .game {
     transform: rotate(90deg) scale(var(--scale));
   }
@@ -114,13 +122,13 @@ main {
 }
 .sky {
   background:
-    linear-gradient(90deg, #060d0fe6, transparent 27% 76%, #050a0cd9),
+    linear-gradient(90deg, #0f0f0ee6, transparent 27% 76%, #0d0d0cd9),
     var(--backdrop) center/cover;
 }
 .game:has(.combat) .sky {
   background:
-    linear-gradient(90deg, #050c0ed6 4%, transparent 31% 68%, #090709c4 97%),
-    linear-gradient(0deg, #081012 39%, transparent 54%),
+    linear-gradient(90deg, #0f0e0dd6 4%, transparent 31% 68%, #090709c4 97%),
+    linear-gradient(0deg, #12110f 39%, transparent 54%),
     var(--backdrop) center -24px / 100% 605px no-repeat;
 }
 .motes {
@@ -131,8 +139,8 @@ main {
   position: absolute;
   width: 3px;
   height: 3px;
-  box-shadow: 0 0 9px 1px #ffad29;
-  background: #ffe188;
+  box-shadow: 0 0 9px 1px #e5a747;
+  background: #e5c28d;
   border-radius: 50%;
   animation: float 12s infinite ease-in-out;
 }
@@ -140,7 +148,7 @@ main {
   width: 10px;
   height: 5px;
   border-radius: 2px 8px;
-  background: #e54d25;
+  background: #d04836;
   box-shadow: 0 0 8px #aa431baa;
 }
 @keyframes float {
@@ -171,7 +179,7 @@ header button,
 header {
   position: relative;
   height: 84px;
-  background: linear-gradient(#050a0af7, #091012d4 65%, transparent);
+  background: linear-gradient(#0c0b0bf7, #12110fd4 65%, transparent);
   padding: 0 40px 10px;
   gap: 32px;
   z-index: 15;
@@ -203,7 +211,7 @@ header button:hover {
 .logo {
   font: 45px/1 var(--brush);
   letter-spacing: 2px;
-  background: linear-gradient(#fff2c5 24%, #dbaf69 75%);
+  background: linear-gradient(#fff2c5 24%, #c5a370 75%);
   background-clip: text;
   color: transparent;
   text-shadow: none;
@@ -217,8 +225,8 @@ header button:hover {
   letter-spacing: 0;
   display: inline-grid;
   color: #ffdbc0;
-  background: #aa2516;
-  outline: 1px solid #f59161;
+  background: #9a3124;
+  outline: 1px solid #dcb16f;
   outline-offset: -3px;
   border-radius: 3px;
   writing-mode: vertical-rl;
@@ -231,7 +239,7 @@ header button:hover {
   letter-spacing: 2px;
 }
 .chapter small {
-  font: 19px Georgia;
+  font: 19px var(--serif);
   color: #c3b597;
   letter-spacing: 0;
 }
@@ -256,14 +264,14 @@ header svg,
 .turn:before {
   content: '◆';
   font-size: 14px;
-  color: #d0a666;
+  color: #bb9c6c;
   position: relative;
   top: 1px;
   margin: 0 13px;
 }
 .turn b {
-  font: 36px Georgia;
-  color: #ffe1a0;
+  font: 36px var(--serif);
+  color: #e5c99f;
 }
 .topbar {
   gap: 31px;
@@ -274,9 +282,9 @@ header svg,
 }
 .cash {
   position: relative;
-  font: bold 25px Georgia;
+  font: bold 25px var(--serif);
   gap: 10px;
-  border-right: 1px solid #c8a66e63;
+  border-right: 1px solid #b4997163;
   padding-right: 28px;
 }
 .relics {
@@ -298,7 +306,7 @@ header svg,
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  background: #091619f7;
+  background: #171614f7;
   border: 1px solid #b08d58;
   padding: 17px 20px;
   box-shadow: 0 12px 26px #0009;
@@ -324,7 +332,7 @@ header .tip {
 }
 .corner {
   position: absolute;
-  color: #cfa666;
+  color: #ba9b6c;
   pointer-events: none;
 }
 .cr0 {
@@ -352,7 +360,7 @@ header .tip {
   inset: 0;
   display: grid;
   place-items: center;
-  background: #04090bbb;
+  background: #0c0c0bbb;
   backdrop-filter: blur(7px);
   animation: ink 0.2s both;
 }
@@ -363,7 +371,7 @@ header .tip {
   min-width: 640px;
   max-height: 780px;
   padding: 35px 49px 48px;
-  background: radial-gradient(ellipse at 50% -25%, #334b44, #0c191c 66%, #090e11);
+  background: radial-gradient(ellipse at 50% -25%, #3b3832, #191816 66%, #11100f);
   box-shadow:
     0 0 0 2px #100f0b,
     0 0 0 4px #6f522e,
@@ -373,7 +381,7 @@ header .tip {
 }
 .modal h2 {
   margin: 0 0 18px;
-  color: #ffe1a0;
+  color: #e5c99f;
   letter-spacing: 5px;
   font: 53px/1.25 var(--brush);
 }
@@ -409,13 +417,13 @@ header .tip {
 }
 .tabs button {
   min-width: 118px;
-  background: #080e10c9;
+  background: #100f0ec9;
   border: 1px solid #766243;
   padding: 10px 19px;
 }
 .tabs button.on,
 .tabs button:enabled:hover {
-  background: #1b3733;
+  background: #2c2a26;
   border-color: var(--gold);
   color: var(--gold);
 }
@@ -429,14 +437,14 @@ header .tip {
   transform: translateX(-50%);
   bottom: 155px;
   border-radius: 32px;
-  border: 1px solid #cca363bb;
+  border: 1px solid #b7996abb;
   box-shadow: 0 6px 24px #0008;
   white-space: nowrap;
   padding: 14px 54px;
   font-size: 21px;
   letter-spacing: 1px;
   color: #ffe4b0;
-  background: linear-gradient(#1e302f, #0b1518);
+  background: linear-gradient(#272522, #161513);
   pointer-events: none;
   animation: ink 0.2s;
 }
@@ -482,8 +490,8 @@ header .tip {
 .illuminated .panel-book {
   box-shadow:
     0 0 0 2px #100f0b,
-    0 0 0 4px #ffd474,
-    inset 0 0 32px #f3c46242,
+    0 0 0 4px #e5bd7e,
+    inset 0 0 32px #dab06f42,
     0 0 44px #b68835a6;
 }
 .slice,
@@ -494,4 +502,116 @@ header .tip {
 .foe img,
 .example img {
   filter: url(#ink-cut);
+}
+
+/* The paper sits over the whole stage, including overlays and scrolls. */
+.game,
+.game * {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.screen {
+  background: var(--char);
+}
+.game {
+  background: var(--char);
+  --mountain: var(--malachite);
+  --mist: #d8d9c4;
+}
+.game.act2 {
+  --mountain: var(--ochre);
+  --mist: #dcc297;
+}
+.game.act3 {
+  --mountain: #35485b;
+  --mist: #ccd0ce;
+}
+.game.act4 {
+  --mountain: var(--seal);
+  --mist: #6e5443;
+}
+.game:after,
+.game:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 180;
+  pointer-events: none;
+}
+.game:after {
+  background: var(--fibres);
+  opacity: 0.075;
+  mix-blend-mode: overlay;
+}
+.game:before {
+  box-shadow: inset 0 0 95px #16141266;
+}
+.game:not(.act1) .sky {
+  filter: none;
+}
+.game .sky {
+  background:
+    linear-gradient(0deg, #161412ed, #16141236),
+    var(--backdrop) center/cover;
+}
+.game:has(.combat) .sky {
+  background:
+    linear-gradient(to bottom, var(--char), transparent 19%, transparent 34%, var(--char) 59%),
+    linear-gradient(90deg, var(--char), #161412ed 15%, transparent 34% 68%, #161412ed 85%, var(--char)),
+    radial-gradient(
+      ellipse 41% 15% at 52% 34%,
+      color-mix(in srgb, var(--mist) 47%, transparent),
+      transparent
+    ),
+    var(--backdrop) center top/100% 645px no-repeat;
+}
+.game .sky:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, transparent 53%, var(--mountain));
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
+.game header {
+  background: linear-gradient(180deg, var(--ink) 48%, #161412e8 87%, transparent);
+}
+.game header .logo {
+  color: var(--paper);
+  background: none;
+  font-size: 40px;
+  letter-spacing: 1px;
+}
+.game .seal,
+.game .inscription i {
+  background: var(--seal);
+  color: var(--paper);
+  outline-color: var(--paper);
+}
+.game .tip,
+.game .ledger {
+  background: var(--char);
+  border: 1px solid var(--gold);
+  outline: 1px solid var(--line);
+  outline-offset: -5px;
+}
+.game .veil {
+  background: #161412bc;
+}
+.game .veil .modal,
+.game .workshop.modal,
+.game .invite {
+  background-color: var(--char);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, #43382a66, transparent 63%), linear-gradient(#1a1714f5, #161412fc),
+    var(--fibres);
+  border: 2px solid var(--gold);
+  outline: 1px solid var(--line);
+  outline-offset: -8px;
+  color: var(--paper);
+  box-shadow:
+    0 0 0 4px var(--char),
+    0 18px 82px #100e0ce0;
+}
+.game button:focus-visible {
+  outline: 2px solid var(--gold);
 }

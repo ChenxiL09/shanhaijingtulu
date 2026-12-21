@@ -333,9 +333,6 @@ export const challengePaths: BattleAction[][] = [
     { type: 'spin' },
     { type: 'spin' },
     { type: 'attack' },
-    { type: 'spin' },
-    { type: 'spin' },
-    { type: 'attack' },
   ],
   // 29
   [

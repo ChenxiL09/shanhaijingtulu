@@ -20,6 +20,7 @@ type BestStrike = {
 
 export type RunScroll = {
   turns: number
+  last?: BestStrike
   best?: BestStrike
   volumes: Volume[]
   unlocks: string[]
@@ -48,21 +49,25 @@ export function inscribeStrike(j: JourneyState, hit: Extract<VisualEvent, { type
   const { hpDamage, formation } = hit.result
   // Capture the physical lineup *before* evolution, resurrection and cleanup.
   // An old event without the snapshot can still render the active equipment.
-  const best =
-    record.best && record.best.damage >= hpDamage
-      ? record.best
-      : {
-          ids: hit.lineup?.ids ?? b.reels.map((r) => r.slots[r.currentIndex].partId),
-          broken: hit.lineup?.broken ?? b.reels[0].brokenTurns > 0,
-          name: formation.name,
-          damage: hpDamage,
-          enemyId: b.enemyId,
-          spirit: formation.recipeId,
-          act: j.act,
-          step: j.step,
-          relics: hit.lineup?.relics ?? b.relics.slice(),
-        }
-  j.scroll = { ...record, turns: record.turns + 1, best }
+  const last = {
+    ids: hit.lineup?.ids ?? b.reels.map((r) => r.slots[r.currentIndex].partId),
+    broken: hit.lineup?.broken ?? b.reels[0].brokenTurns > 0,
+    name: formation.name,
+    damage: hpDamage,
+    enemyId: b.enemyId,
+    spirit: formation.recipeId,
+    act: j.act,
+    step: j.step,
+    relics: hit.lineup?.relics ?? b.relics.slice(),
+  }
+  const best = record.best && record.best.damage >= hpDamage ? record.best : last
+  j.scroll = { ...record, turns: record.turns + 1, best, last }
+}
+
+export function inscribeNew(j: JourneyState, ids: string[]) {
+  if (!ids.length || !['campaign', 'sandbox'].includes(j.mode)) return
+  const record = scroll(j)
+  j.scroll = { ...record, unlocks: Array.from(new Set([...record.unlocks, ...ids])) }
 }
 
 // Growth banners expire on travel. Copy each actual unlock to the run before
@@ -74,7 +79,5 @@ export function inscribeFinds(j: JourneyState) {
   const treasures = j.battle.relics.filter((id) => !held.includes(id))
   if (!fresh.length && !treasures.length) return
   if (treasures.length) j.legacy = { ...j.legacy, treasures: [...held, ...treasures] }
-  const record = scroll(j)
-  const unlocks = Array.from(new Set([...record.unlocks, ...fresh, ...treasures.map((id) => 'relic:' + id)]))
-  j.scroll = { ...record, unlocks }
+  inscribeNew(j, [...fresh, ...treasures.map((id) => 'relic:' + id)])
 }

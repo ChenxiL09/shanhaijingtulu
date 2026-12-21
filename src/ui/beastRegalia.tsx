@@ -4,12 +4,12 @@ import { art } from './artSource'
 import './beast.css'
 
 export const jewel = {
-  fire: '#E0532C',
-  earth: '#C5934B',
-  water: '#488DB8',
-  metal: '#EFE3C2',
-  wood: '#4EA87E',
-  wild: '#e396ff',
+  fire: '#C94932',
+  earth: '#A87B4F',
+  water: '#497696',
+  metal: '#CFA558',
+  wood: '#5B8767',
+  wild: '#9E6338',
 }
 export const series = (n: number) => Array.from({ length: n }, (_, i) => i)
 export function Metalwork({ id, color }: { id: string; color: string }) {

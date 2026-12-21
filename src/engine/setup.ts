@@ -186,6 +186,7 @@ export function draw(state: BattleState, count: number, discount = state.spell.d
     }
     const id = state.drawPile.pop()
     if (!id) break
+    state.drawsMade = (state.drawsMade ?? 0) + 1
     state.hand.push(id)
     state.costs.push(Math.max(0, cards[id].cost - discount))
   }

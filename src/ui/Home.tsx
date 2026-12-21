@@ -1,18 +1,10 @@
 import { conditions, dailyFor, dayKey, resultLine, type Almanac } from '../engine/daily'
 import { EnemyPortrait } from './beastRegalia'
 import { memo, useEffect, useRef, useState } from 'react'
-import {
-  BookOpen,
-  ChevronRight,
-  LockKeyhole,
-  Settings,
-  Star,
-  Volume2,
-  VolumeX,
-  ScrollText,
-} from 'lucide-react'
+import { BookOpen, ChevronRight, LockKeyhole, Settings, Star, Volume2, VolumeX, ScrollText } from './InkIcons'
 import type { JourneyState } from '../engine/journey'
 import {
+  canEnterChallenge,
   challengeChapter,
   challengeChapters,
   challenges,
@@ -271,7 +263,7 @@ export function Home({
         <button onClick={tutorial}>新手引导</button>
         <button onClick={() => open('help')}>
           <BookOpen size={22} />
-          玩法
+          玩法指引
         </button>
         <button onClick={() => open('record')}>
           <ScrollText size={22} />
@@ -303,6 +295,7 @@ export function SelectTrial({
   level?: number
 }) {
   const unlocked = levelOf(stats)
+  const accessible = (level: number) => canEnterChallenge(stats.stars, level)
   const [selected, choose] = useState(level || unlocked)
   const c = challenges[selected - 1]
   const chapter = challengeChapter(selected)
@@ -327,7 +320,7 @@ export function SelectTrial({
             }}
           >
             <b>{'壹贰叁肆伍陆柒'[i]}</b>
-            {x}
+            {i === 6 && accessible(31) ? <span className="training-open">十灵特训·已开放</span> : x}
           </button>
         ))}
       </div>
@@ -336,12 +329,12 @@ export function SelectTrial({
           {slate.map((q) => (
             <button
               key={q.level}
-              aria-label={'第' + q.level + '关 ' + q.name + (q.level > unlocked ? ' 未解锁' : '')}
+              aria-label={'第' + q.level + '关 ' + q.name + (!accessible(q.level) ? ' 未解锁' : '')}
               aria-pressed={selected === q.level}
               onClick={() => choose(q.level)}
               className={selected === q.level ? 'here' : ''}
             >
-              <i>{q.level > unlocked ? <LockKeyhole size={23} /> : String(q.level).padStart(2, '0')}</i>
+              <i>{!accessible(q.level) ? <LockKeyhole size={23} /> : String(q.level).padStart(2, '0')}</i>
               {q.name}
               {q.level === 1 && <em className="recommend">新手推荐</em>}
               <span>
@@ -385,8 +378,9 @@ export function SelectTrial({
             {outer && <small className="trial-rule">{outerRules}</small>}
           </div>
         </div>
-        <button className="confirm" disabled={selected > unlocked} onClick={() => start(c.level)}>
-          {selected > unlocked ? '先过第 ' + (selected - 1) + ' 关' : '入境'} <ChevronRight size={21} />
+        <button className="confirm" disabled={!accessible(selected)} onClick={() => start(c.level)}>
+          {!accessible(selected) ? (outer ? '先通关初识造化' : '先过第 ' + (selected - 1) + ' 关') : '入境'}{' '}
+          <ChevronRight size={21} />
         </button>
       </div>
     </div>

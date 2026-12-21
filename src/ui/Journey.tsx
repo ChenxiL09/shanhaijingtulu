@@ -1,3 +1,4 @@
+import { slotEnchants, hasEnchant } from '../data/equipment'
 import { Creature, Zodiac } from './Art'
 import { meeting, type Visitor } from '../engine/reunion'
 import './reunion.css'
@@ -36,7 +37,7 @@ import {
   Stamp,
   Sun,
   Sword,
-} from 'lucide-react'
+} from './InkIcons'
 import {
   axisNames,
   isUpgradeable,
@@ -85,6 +86,7 @@ import {
   canChoose,
   priceOf,
   restAmount,
+  rareGift,
   type JourneyAction,
   type JourneyState,
   type Purchase,
@@ -96,6 +98,7 @@ import { cardArt, partArt, Corners, PartLore } from './Art'
 import './journey.css'
 
 interface Props {
+  historicalBest?: number
   onNewSeed?: () => void
   journey: JourneyState
   dispatch: (action: JourneyAction) => void
@@ -258,7 +261,11 @@ function SlotPicker({
                 {elementNames[p.element]} · {genusNames[p.genus]}
               </span>
               <PartData id={p.id} slot={s} />
-              <span className="j-info">{s.enchant === 'none' ? '' : enchants[s.enchant].name}</span>
+              <span className="j-info">
+                {slotEnchants(s)
+                  .map((e) => e.name)
+                  .join(' ＋ ')}
+              </span>
               <span className="j-call">
                 {allowed(s) ? label(s) : p.tier === 'junk' ? '不可改造' : '不可选择'}
               </span>
@@ -576,24 +583,18 @@ function Stairway({ journey: j, dispatch }: Props) {
         {gateList.map(({ key, enemyId, detail, partId, cost, enchant, card }, index) => {
           const foe = enemies[enemyId]
           const oath = stairways[key]
+          const imprint = enchant && enchant !== 'none' ? enchants[enchant] : null
+          const explanation = imprint
+            ? imprint.name + ' · ' + imprint.description
+            : card
+              ? cards[card].description
+              : foe.description
           return (
             <button
               className={'j-tile j-gate ' + (guardian(n) ? 'j-rare' : '')}
               key={key}
-              data-inspect={
-                card
-                  ? cards[card].description
-                  : enchant && enchant !== 'none'
-                    ? enchants[enchant].description
-                    : foe.description
-              }
-              title={
-                card
-                  ? cards[card].description
-                  : enchant && enchant !== 'none'
-                    ? enchants[enchant].description
-                    : foe.description
-              }
+              data-inspect={explanation}
+              title={explanation}
               onClick={() => dispatch({ type: 'choose', index })}
             >
               <Corners />
@@ -601,7 +602,8 @@ function Stairway({ journey: j, dispatch }: Props) {
               <EnemyPortrait className="j-gate-beast" id={foe.id} />
               <strong>{foe.name}</strong>
               <span className="j-gate-foe">
-                气血 {towerHP(n, enemyId)}　·　
+                气血 {towerHP(n, enemyId)}
+                {' · '}
                 <EnemyNote id={enemyId} />
               </span>
               <span className="j-gate-gift">
@@ -612,6 +614,7 @@ function Stairway({ journey: j, dispatch }: Props) {
               <span className="j-details" title={partId ? parts[partId].description : undefined}>
                 {detail || foe.title}
               </span>
+              {imprint && <span className="gate-imprint">{imprint.description}</span>}
               <span className="j-gate-cost">{stairways[cost].cost}</span>
               <span className="j-call">
                 入{oath.name}道 <ArrowRight size={20} />
@@ -624,9 +627,10 @@ function Stairway({ journey: j, dispatch }: Props) {
   )
 }
 
-function Ending({ journey, onRestart, dispatch, onNewSeed }: Props) {
+function Ending({ journey, onRestart, dispatch, onNewSeed, historicalBest }: Props) {
   return (
     <JourneyScroll
+      historicalBest={historicalBest}
       journey={journey}
       retry={() => dispatch({ type: 'retry' })}
       onNewSeed={onNewSeed}
@@ -676,7 +680,14 @@ export function RouteMap({
   const describe = (n: RouteNode) => {
     if (n.reunion && j.visitor)
       return j.visitor.memory.name + ' 携「' + parts[j.visitor.gift].name + '」在此等候。'
-    if (!n.enemyId) return n.story != null ? stories[n.story].text : trailNames[n.kind]
+    if (!n.enemyId)
+      return n.story != null
+        ? stories[n.story].text
+        : n.kind === 'forge'
+          ? '购置法宝、淬炼手牌或铸工印。'
+          : n.kind === 'altar'
+            ? '造物养成或铭刻坛印。'
+            : '选择一项赐福。'
     const feat = feats[n.enemyId]
     return (
       (n.sigil
@@ -1169,19 +1180,26 @@ function Mutations({ journey: j, dispatch }: Props) {
 
 type Service = Pick<Props, 'journey' | 'dispatch'> & { close: () => void }
 
-function Temper({ journey: j, dispatch, close }: Service) {
+function Temper({ journey: j, dispatch, close, imprint }: Service & { imprint?: boolean }) {
+  const valid = imprint ? (id: string) => !!cards[id].upgraded : isUpgradeable
   const { deck } = j.battle
-  const [index, select] = useState(() => deck.findIndex(isUpgradeable))
+  const [index, select] = useState(() => deck.findIndex(valid))
   const id = deck[index]
   const before = cards[id]
-  const after = id ? cards[upgradeId(id)] : undefined
+  const after = imprint ? before : id ? cards[upgradeId(id)] : undefined
   const cost = j.scene === 'forge' ? prices.temper : 0
   useEscape(5, true, close)
   return (
     <Stage
       overline={cost ? '天工铸炉' : '女娲造物坛'}
-      title="淬炼天命"
-      subtitle={before ? '择一张手牌淬炼至 + 级。同名牌分别淬炼，本局永久生效。' : '牌库中已无可淬炼的天命。'}
+      title={imprint ? '拓印秘牌' : '淬炼天命'}
+      subtitle={
+        imprint
+          ? '选择一张已淬炼天命，拓一张同级副本入匣。每局一次。'
+          : before
+            ? '择一张手牌淬炼至 + 级。同名牌分别淬炼，本局永久生效。'
+            : '牌库中已无可淬炼的天命。'
+      }
       footer={
         <>
           <Back onClick={close} />
@@ -1189,12 +1207,16 @@ function Temper({ journey: j, dispatch, close }: Service) {
             className="j-confirm j-temper-confirm"
             disabled={!before || j.gold < cost}
             onClick={() => {
-              dispatch({ type: 'temper', index })
+              dispatch({ type: imprint ? 'imprint' : 'temper', index })
               close()
             }}
           >
             <Hammer size={21} />{' '}
-            {cost ? '淬炼 · ' + cost + ' 妖丹' + (j.gold < cost ? ' · 不足' : '') : '淬炼 · 使用本次祭祀'}
+            {imprint
+              ? '拓印 · 使用本次祭祀'
+              : cost
+                ? '淬炼 · ' + cost + ' 妖丹' + (j.gold < cost ? ' · 不足' : '')
+                : '淬炼 · 使用本次祭祀'}
           </button>
         </>
       }
@@ -1205,7 +1227,7 @@ function Temper({ journey: j, dispatch, close }: Service) {
             <button
               key={i}
               className={'j-temper-card' + (cards[id].upgraded ? ' gilded' : '')}
-              disabled={!isUpgradeable(id)}
+              disabled={!valid(id)}
               title={cards[id].description}
               onClick={() => select(i)}
               aria-pressed={i === index}
@@ -1229,6 +1251,7 @@ function Temper({ journey: j, dispatch, close }: Service) {
               <i />
             </div>
             <strong>
+              {imprint ? '新拓 · ' : ''}
               {after.name} · {after.cost} 气
             </strong>
             <p>{after.description}</p>
@@ -1285,14 +1308,17 @@ function Sale({ journey: j, dispatch, close }: Service) {
 }
 
 function Altar({ journey: j, dispatch }: Props) {
-  const [mode, setMode] = useState<'remove' | 'evolve' | 'menu' | 'temper'>('menu')
+  const [mode, setMode] = useState<'remove' | 'evolve' | 'menu' | 'temper' | 'imprint'>('menu')
   const [uid, setUid] = useState('')
   const b = j.battle
   const slots = b.reels.flatMap((r) => r.slots)
   const slot = slots.find((s) => s.uid === uid)
   const heal = restAmount(b, j.rested)
   const potential = (s: ReelSlotInstance) => !!parts[s.partId].evolutions
-  if (mode === 'temper') return <Temper journey={j} dispatch={dispatch} close={() => setMode('menu')} />
+  if (mode === 'temper' || mode === 'imprint')
+    return (
+      <Temper imprint={mode === 'imprint'} journey={j} dispatch={dispatch} close={() => setMode('menu')} />
+    )
   if (slot && mode === 'evolve') {
     const p = parts[slot.partId]
     return (
@@ -1363,9 +1389,20 @@ function Altar({ journey: j, dispatch }: Props) {
       title="女娲造物坛"
       subtitle="取泥、补天、造物。一坛仅可祭祀一次。"
       footer={
-        <button className="j-text" onClick={() => dispatch({ type: 'continue' })}>
-          离开祭坛 <ArrowRight size={18} />
-        </button>
+        <>
+          {rareGift(j) === 'imprint' && (
+            <button
+              className="j-confirm"
+              disabled={!b.deck.some((id) => cards[id].upgraded)}
+              onClick={() => setMode('imprint')}
+            >
+              拓印秘牌 · 复制一张淬炼牌
+            </button>
+          )}
+          <button className="j-text" onClick={() => dispatch({ type: 'continue' })}>
+            离开祭坛 <ArrowRight size={18} />
+          </button>
+        </>
       }
     >
       <div className="j-row j-altar">
@@ -1512,8 +1549,10 @@ function Forge({ journey: j, dispatch }: Props) {
               <PartText id={part.id} />
               <PartData id={part.id} /> 保留槽位附魔与永久加成，重置进化进度
             </>
+          ) : rareGift(j) === 'double' ? (
+            '双附魔神槽 · 选择已有异种附魔的一槽，保留旧印并叠加新印。限一次。'
           ) : (
-            '选择附魔槽位，将覆盖原有附魔。'
+            '选择附魔槽位，将覆盖原有单印。双印已满。'
           )
         }
         footer={<Back onClick={() => setOffer(undefined)} />}
@@ -1521,9 +1560,12 @@ function Forge({ journey: j, dispatch }: Props) {
         <SlotPicker
           journey={j}
           axis={part?.axis}
-          allowed={(s) => mutable(s) && (part ? s.partId !== id : s.enchant !== id)}
-          label={() =>
-            (part ? '替换 · ' + priceOf('part', id) : '附魔 · ' + enchants[id as EnchantId].price) + ' 妖丹'
+          allowed={(s) => mutable(s) && (part ? s.partId !== id : !s.extraEnchant && !hasEnchant(s, id))}
+          label={(s) =>
+            (part
+              ? '替换 · ' + priceOf('part', id)
+              : (rareGift(j) === 'double' && s.enchant !== 'none' ? '叠印 · ' : '附魔 · ') +
+                enchants[id as EnchantId].price) + ' 妖丹'
           }
           select={(s) => {
             if (offer.item === 'enchant') dispatch({ type: 'enchant', id: offer.id, uid: s.uid })
@@ -1550,9 +1592,11 @@ function Forge({ journey: j, dispatch }: Props) {
       overline={chapterLabel(j)}
       subtitle={
         j.notice ||
-        (tab === 3
-          ? '购入即补货。持有 3 件法宝加收 15 妖丹，之后每多一件再加收 35 妖丹。'
-          : '附魔永久随槽。更换部位时，原有附魔与成长依然保留。')
+        (tab === 0 && rareGift(j) === 'double'
+          ? '双附魔神槽 · 本局可在已附魔的槽位加刻一道不同的印。'
+          : tab === 3
+            ? '购入即补货。持有 3 件法宝加收 15 妖丹，之后每多一件再加收 35 妖丹。'
+            : '附魔永久随槽。更换部位时，原有附魔与成长依然保留。')
       }
       footer={
         <>

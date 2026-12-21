@@ -1,3 +1,4 @@
+import { hasEnchant, resonates } from '../data/equipment'
 import { cardSurcharge, lawGuard, taxed } from './pressure'
 import { foxMove } from './clash'
 import { cards, parts } from '../data'
@@ -33,7 +34,7 @@ function land(s: BattleState, reel: number, slot: number, events: VisualEvent[])
   r.currentIndex = slot
   const part = currentPart(r)
   events.push({ type: 'land', reel, partId: part.id })
-  if (r.slots[slot].enchant === 'soul_jade' && !r.locked) {
+  if (hasEnchant(r.slots[slot], 'soul_jade') && !r.locked) {
     r.locked = true
     events.push({ type: 'lock', reel, locked: true })
   }
@@ -51,8 +52,15 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
   const firstRoll = s.phase === 'initial'
   if (s.enemyId === 'zhuyin') s.daylight = !s.daylight
   if (!free && !s.spell.freeSpin) s.spinsLeft--
+  const fortune = s.phase === 'modify' && !s.fortuneUsed && resonates(s.relics, 'fortune')
   if (s.phase === 'modify') {
     s.spell.respins++
+    if (fortune) {
+      s.fortuneUsed = true
+      s.spell.fortune = true
+      s.energy++
+      s.log.unshift('阴阳转运 · 灵气 +1')
+    }
     if (s.spell.respins === 2 && s.relics.includes('sundial')) {
       s.energy++
       if (!s.reels.some((r) => r.locked)) s.freeLocks++
@@ -67,6 +75,8 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
     const options = s.reels[reel].slots.flatMap((slot, i) => (slot.tempDisabledTurns ? [] : [i]))
     land(s, reel, pick(s, options), events)
   }
+  // Keep spin and land/lock events contiguous for the suspense reel.
+  if (fortune) events.push({ type: 'seal', text: '阴阳转运 +1 气' })
   // 御风再起 is an extra pull. Let landing rewards and 星移斗转 fill
   // the ordinary free-pull slot first, then spend the reserve independently.
   if (s.spell.crownSpin && !s.spell.freeSpin) {
@@ -78,7 +88,7 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
     !s.spell.plumeDrawn &&
     reels.some((i) => {
       const r = s.reels[i]
-      return valid(r) && r.slots[r.currentIndex].enchant === 'azure_plume'
+      return valid(r) && hasEnchant(r.slots[r.currentIndex], 'azure_plume')
     })
   ) {
     s.spell.plumeDrawn = true

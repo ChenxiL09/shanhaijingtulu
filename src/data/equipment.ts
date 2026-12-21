@@ -1,4 +1,10 @@
-import type { EnchantDefinition, MachineDefinition, RelicDefinition, TrialDefinition } from '../types/game'
+import type {
+  ReelSlotInstance,
+  EnchantDefinition,
+  MachineDefinition,
+  RelicDefinition,
+  TrialDefinition,
+} from '../types/game'
 import { byId } from './registry'
 import { rules } from './rules'
 
@@ -218,3 +224,39 @@ export const trials: TrialDefinition[] = [
   { level: 11, name: '寸晷', description: '每回合转动次数减一，至少保留一次。' },
   { level: 12, name: '终劫', description: '混沌开启第三阶段。' },
 ]
+
+export function slotEnchants(slot: ReelSlotInstance) {
+  if (slot.enchant === 'none') return []
+  return slot.extraEnchant ? [enchants[slot.enchant], enchants[slot.extraEnchant]] : [enchants[slot.enchant]]
+}
+export function hasEnchant(slot: ReelSlotInstance, id: string) {
+  return slot.enchant === id || slot.extraEnchant === id
+}
+export function setPrimary(slot: ReelSlotInstance, id: EnchantDefinition['id']) {
+  if (!hasEnchant(slot, id)) slot.enchant = id
+}
+
+export const resonances = [
+  { key: 'atlas', pair: ['xuanyuan', 'scroll'], name: '轩辕定图', detail: '出击独立增幅 ×1.25。' },
+  { key: 'fortune', pair: ['taiji', 'die'], name: '阴阳转运', detail: '每战首次重转，灵气 +1。' },
+  { key: 'bastion', pair: ['shackle', 'shellDrum'], name: '昆仑镇海', detail: '锁躯出击，基础盾 +18。' },
+  {
+    key: 'cinder',
+    pair: ['ash', 'featherKnife'],
+    name: '焚羽分江',
+    detail: '本回合曾弃置或耗尽，额外穿盾 30。',
+  },
+] as const
+export function resonates(owned: readonly string[], key: (typeof resonances)[number]['key']) {
+  return resonances.some((r) => r.key === key && r.pair.every((id) => owned.includes(id)))
+}
+export function activePair(owned: readonly string[], id: string) {
+  return resonances.find((r) => r.pair.some((x) => x === id) && r.pair.every((x) => owned.includes(x)))
+}
+export function relicText(owned: string[], id: string) {
+  const r = activePair(owned, id)
+  return (
+    relics[id].description +
+    (r ? '　与' + relics[r.pair.find((x) => x !== id)!].name + '共鸣「' + r.name + '」' + r.detail : '')
+  )
+}

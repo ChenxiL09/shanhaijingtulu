@@ -56,14 +56,15 @@ export const lawGuard = (s: BattleState) =>
 export const sealCost = (s: BattleState, counters: number) =>
   s.sigil && s.turn === 1 && !s.spinsLeft && !s.spell.freeSpin && counters < 2 ? 8 : 0
 export function pressure(s: BattleState, strike?: Strike) {
-  const field = (hint: string, recoil = 0, volleys = 0) => ({
+  const field = (hint: string, recoil = 0, volleys = 0, volleyDamage: number = rules.followUp) => ({
     hint,
     recoil: recoil + sealCost(s, strike?.counters ?? 0),
     volleys,
+    volleyDamage,
   })
   if (s.enemyId === 'qitu') {
     const volleys = s.turn % 3 === 0 ? 3 : 2
-    return field(`三鸣 · 追${volleys}次各${rules.followUp}，锁翼少一击，双克全断`, 0, volleys)
+    return field(`三鸣 · 追击${volleys}次各${rules.followUp}，锁翼少一击，双克全断`, 0, volleys)
   }
   if (s.enemyId === 'zhujian')
     return field(s.turn % 2 ? '震钉 · 锁两轴及以上，下回少一钉，双克可阻' : '衔尾 · 本回可以多锁')
@@ -108,12 +109,12 @@ export function pressure(s: BattleState, strike?: Strike) {
     }
     case 'baihu':
       return field(
-        `伏击 · 追${rules.followUp}，每重转多一击至多${rules.maxFollowUps}击，锁首免`,
+        `伏击 · 追击${rules.followUp}，每重转多一击至多${rules.maxFollowUps}击，锁首免`,
         0,
         pin(0) ? 0 : Math.min(rolls + 1, rules.maxFollowUps),
       )
     case 'zheng':
-      return field('五尾 · 用尽灵气会被追击，失9气运', energy ? 0 : 9)
+      return field('五尾 · 用尽灵气追击一次，伤害9，锁翼可截', 0, energy ? 0 : 1, 9)
     case 'dijiang':
       return field('迷舞 · 每锁一轴失7气运', locks * 7)
     case 'taotie':
@@ -127,7 +128,7 @@ export function pressure(s: BattleState, strike?: Strike) {
       return field('山火 · 每重转或耗尽灵气失6气运，锁尾可免', pin(2) ? 0 : (rolls + Number(!energy)) * 6)
     case 'xiangliu': {
       const waves = Math.max(0, rules.maxFollowUps - (strike?.counters ?? 0))
-      return field(`九首 · 附加${rules.maxFollowUps}击各${rules.followUp}，每有一克少一击`, 0, waves)
+      return field(`九首 · 追击${rules.maxFollowUps}次各${rules.followUp}，每有一克少一击`, 0, waves)
     }
     case 'gonggong': {
       const axis = axisNames[reels[tideIndex(turn)].axis]

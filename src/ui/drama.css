@@ -1,0 +1,271 @@
+.opening-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: 64;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 46px;
+  background: radial-gradient(ellipse at center, #161412 12%, #161412ee 53%, #161412ae);
+  color: #e8dec6;
+  animation: ink-arrive calc(2300ms / var(--pace)) ease both;
+}
+.opening-leaf b,
+.opening-leaf > span {
+  writing-mode: vertical-rl;
+  letter-spacing: 8px;
+}
+.opening-leaf b {
+  border: 5px double #c99e52;
+  font-size: 25px;
+  padding: 24px 8px;
+  background: #842b20;
+}
+.opening-leaf > span {
+  text-align: start;
+  font-size: 36px;
+  line-height: 2;
+}
+.opening-leaf > span span {
+  display: block;
+}
+.opening-leaf small {
+  position: absolute;
+  bottom: 58px;
+  letter-spacing: 6px;
+  color: #c99e52;
+}
+.drama {
+  --length: calc(800ms / var(--pace));
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  animation: ink-arrive var(--length) ease both;
+}
+@keyframes ink-arrive {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  11%,
+  82% {
+    opacity: 1;
+  }
+}
+.boss-line {
+  position: absolute;
+  left: 50%;
+  top: 327px;
+  transform: translateX(-50%) rotate(-1deg);
+  padding: 7px 50px;
+  background: linear-gradient(90deg, transparent, #161412f7 7% 93%, transparent);
+  font-size: 26px;
+  letter-spacing: 4px;
+  color: #e8dec6;
+  white-space: nowrap;
+}
+.boss-line b {
+  display: inline-block;
+  background: #b83423;
+  font-size: 20px;
+  padding: 6px 9px;
+  border: 3px double #e8dec6;
+  margin-right: 20px;
+}
+.drama:has(.copper-mirror) {
+  background: radial-gradient(ellipse 40% 34% at 50% 22%, #161412ed, #16141280 70%, transparent);
+}
+.combat:has(.drama) .decree {
+  visibility: hidden;
+}
+.drama:has(.copper-mirror) .boss-line {
+  top: 326px;
+}
+.sever,
+.eyes {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 33%, #16141288, transparent 80%);
+}
+.axe-edge {
+  animation: shear var(--length) cubic-bezier(0.11, 0.67, 0.05, 0.95) both;
+}
+@keyframes shear {
+  0% {
+    transform: translate(1000px, -230px);
+  }
+  28%,
+  42% {
+    transform: none;
+  }
+  73%,
+  100% {
+    transform: translate(-670px, 168px);
+    opacity: 0;
+  }
+}
+.axe-cracks {
+  transform-origin: 505px 301px;
+  animation: splatter var(--length) both;
+}
+@keyframes splatter {
+  0%,
+  14% {
+    transform: scale(0.04);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0.25;
+  }
+}
+.game:not(.simple) .combat:has(.axe-rite) .arena {
+  animation: axe-shake calc(800ms / var(--pace));
+}
+@keyframes axe-shake {
+  16%,
+  29% {
+    transform: translate(-10px, -7px);
+  }
+  21%,
+  34% {
+    transform: translate(8px, 6px);
+  }
+  41% {
+    transform: none;
+  }
+}
+.game:not(.simple) .combat:has(.axe-rite) .reels > .reel:first-child {
+  animation: blackout calc(800ms / var(--pace));
+}
+@keyframes blackout {
+  18% {
+    filter: brightness(2);
+  }
+  28%,
+  75% {
+    filter: brightness(0.25);
+    transform: translateY(9px) rotate(-2deg);
+    clip-path: polygon(
+      0 0,
+      64% 0,
+      35% 30%,
+      57% 64%,
+      26% 100%,
+      31% 100%,
+      61% 64%,
+      40% 30%,
+      69% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+.eyes .lid {
+  filter: drop-shadow(0 0 14px #c99e52);
+  animation: daybreak var(--length) both;
+}
+.eyes.dusk .lid {
+  animation-direction: reverse;
+}
+@keyframes daybreak {
+  0%,
+  8% {
+    transform: scaleY(0.02);
+  }
+  42% {
+    transform: scaleY(1.17);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+.day-blade {
+  animation: flashover var(--length) both;
+  filter: drop-shadow(0 0 15px #c99e52);
+}
+@keyframes flashover {
+  0%,
+  12% {
+    transform: translateX(605px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  80%,
+  100% {
+    transform: translateX(-430px);
+    opacity: 0;
+  }
+}
+.game:has(.foe-zhuyin.daylight) .sky {
+  filter: sepia(0.48) brightness(1.36);
+}
+.game:has(.foe-zhuyin:not(.daylight)) .sky {
+  filter: brightness(0.38) saturate(0.64);
+}
+.copper-mirror {
+  position: absolute;
+  left: 611px;
+  top: -16px;
+  width: 378px;
+  height: 378px;
+  overflow: visible;
+  filter: drop-shadow(0 0 24px #161412);
+}
+.copper-mirror .shard {
+  animation: fly-shard var(--length) cubic-bezier(0.76, 0, 0.78, 0.6) both;
+  animation-delay: calc(var(--delay) / var(--pace));
+}
+.mirror-crack {
+  animation: crack var(--length) both;
+  stroke-dasharray: 300;
+}
+@keyframes crack {
+  0%,
+  12% {
+    stroke-dashoffset: 300;
+  }
+  45% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fly-shard {
+  0%,
+  31% {
+    transform: none;
+  }
+  72%,
+  100% {
+    transform: translateY(-239px) rotate(43deg) scale(0.58);
+    opacity: 0;
+  }
+}
+.mirror-core {
+  animation: mirror-rise var(--length) both;
+}
+@keyframes mirror-rise {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scaleX(-0.01);
+  }
+  66% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    transform: translate(350px, -83px) scale(0.78);
+  }
+}

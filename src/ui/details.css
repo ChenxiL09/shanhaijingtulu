@@ -11,7 +11,7 @@
 .preferences input[type='range'] {
   margin-left: auto;
   width: 232px;
-  accent-color: #dca746;
+  accent-color: #c69a57;
 }
 .preferences output {
   width: 61px;
@@ -43,7 +43,7 @@
 }
 .game .tabs button.chosen {
   color: #ffeacf;
-  border-color: #dca746;
+  border-color: #c69a57;
   background: #672c1e;
 }
 .collection .register {
@@ -62,20 +62,20 @@
   border-block: 1px solid #b89a6047;
   padding: 14px;
   text-align: left;
-  background: #1e2421;
+  background: #1f1d1a;
   font: 17px/1.45 var(--serif);
   color: #e6d7bc;
 }
 .collection b {
   font: 25px var(--brush);
-  color: #f5d58a;
+  color: #dcbd8d;
 }
 .collection article small {
   color: var(--jade);
   font-size: 16px;
 }
 .collection article.sealed small {
-  color: #eab18f;
+  color: #d2b88f;
 }
 .collection article > :first-child {
   width: 83px;
@@ -97,7 +97,7 @@
 }
 .inspection button {
   background: #672c1e;
-  color: #ffdf9f;
+  color: #e5c99e;
   padding: 8px 32px;
 }
 [data-inspect] {
@@ -138,13 +138,13 @@
 }
 .game .harvest {
   background: #201811f7;
-  border: 1px solid #dca746;
-  color: #ffe09e;
+  border: 1px solid #c69a57;
+  color: #e5c99d;
   text-shadow: 0 1px #000;
 }
 .spin-btn .pull-arrow {
   position: absolute;
-  bottom: 37px;
+  bottom: 48px;
   font: 14px var(--serif);
   letter-spacing: 1px;
   color: #f6dec7;
@@ -174,7 +174,7 @@
 .game .hand .grip .spell-note {
   white-space: pre;
   line-height: 1.55;
-  background: linear-gradient(90deg, transparent, #101410fa 6% 94%, transparent);
+  background: linear-gradient(90deg, transparent, #0f1110fa 6% 94%, transparent);
   text-align: center;
 }
 .game .hand .grip .tax-tag {
@@ -185,15 +185,15 @@
   font: bold 14px/23px var(--serif);
   color: #fff4d7;
   background: #922416;
-  border: 1px solid #ffca88;
+  border: 1px solid #e5c28d;
   padding: 0 5px;
   font-style: normal;
   animation: tax-flare 1.25s ease-in-out infinite;
 }
 @keyframes tax-flare {
   50% {
-    box-shadow: 0 0 18px #ee4329;
-    background: #c83622;
+    box-shadow: 0 0 18px #d84c3a;
+    background: #b64031;
   }
 }
 .game .ledger {
@@ -204,8 +204,8 @@
   padding: 22px 29px;
   width: 477px;
   text-align: left;
-  border: 1px solid #dca74699;
-  background: linear-gradient(135deg, #26231dfc, #101413fc);
+  border: 1px solid #c69a5799;
+  background: linear-gradient(135deg, #26231dfc, #131211fc);
   box-shadow:
     inset 0 0 0 5px #16120e,
     0 14px 45px #000b;
@@ -242,8 +242,8 @@
   display: block;
   margin-top: 9px;
   padding-top: 9px;
-  border-top: 1px solid #dca74666;
-  color: #f2d290;
+  border-top: 1px solid #c69a5766;
+  color: #d9bd91;
 }
 
 .game header .laws {
@@ -289,14 +289,14 @@
 .game .craft-mark {
   height: 374px;
   background: #141514db;
-  border-block: 1px solid #daaf6d66;
+  border-block: 1px solid #c4a47366;
   width: 875px;
   padding: 39px;
 }
 .craft-mark h3,
 .heirlooms h3 {
   font: 42px var(--brush);
-  color: #eac383;
+  color: #d2b486;
   margin: 14px;
 }
 .craft-mark p {
@@ -305,8 +305,8 @@
 .craft-mark select {
   font: 22px var(--serif);
   padding: 9px;
-  color: #e8c288;
-  background: #171e1b;
+  color: #d0b489;
+  background: #1a1917;
   margin-inline: 34px 11px;
 }
 .game .archive .keepers {
@@ -362,7 +362,7 @@
   padding: 12px;
   width: 100%;
   font: 26px var(--brush);
-  border-bottom: 1px solid #e1b06366;
+  border-bottom: 1px solid #caa56d66;
 }
 .heirlooms aside [aria-pressed='true'] {
   background: linear-gradient(90deg, #863523, transparent);
@@ -389,7 +389,7 @@
 .ancestor strong {
   display: block;
   font: 39px var(--brush);
-  color: #e5b765;
+  color: #cea86f;
   letter-spacing: 6px;
 }
 .heirlooms article {
@@ -399,7 +399,7 @@
   overflow: auto;
 }
 .heirlooms article strong {
-  color: #eeaf52;
+  color: #d6a863;
 }
 
 .game header:has(.laws) {
@@ -440,7 +440,7 @@
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  color: #edce91;
+  color: #d5ba91;
   letter-spacing: 1px;
   font: 15px var(--serif);
   padding: 4px;
@@ -467,7 +467,7 @@
 .game .ledger.long .charges {
   column-count: 2;
   column-gap: 31px;
-  column-rule: 1px solid #dba95249;
+  column-rule: 1px solid #c59d5f49;
 }
 .charges > div {
   break-inside: avoid;
@@ -499,7 +499,7 @@
 .game .heirlooms .j-confirm {
   background: #662916;
   border: 1px solid #bd934e;
-  color: #ffdda4;
+  color: #e5cba2;
   padding: 10px 17px;
 }
 
@@ -509,7 +509,7 @@
 
 .game .tabs button.destructive {
   background: linear-gradient(#a03e28, #742014);
-  border: 1px solid #ef915f;
+  border: 1px solid #d7ad6c;
   color: #fff2d5;
 }
 .game .confirm-replace .modal {
@@ -519,7 +519,7 @@
 .rotate-tip {
   display: none;
 }
-@media (pointer: coarse) {
+@media (any-pointer: coarse), (max-width: 1024px) {
   .game .topbar .quick-look {
     display: flex;
     width: 54px;
@@ -529,10 +529,10 @@
     border: 1px solid #958267;
   }
   .game header .topbar .quick-look[aria-pressed='true'] {
-    color: #c8fff1;
-    background: #205659;
-    border-color: #9ff3d1;
-    box-shadow: 0 0 20px #69ffc966;
+    color: #c0ddd1;
+    background: #364d43;
+    border-color: #a6d3c0;
+    box-shadow: 0 0 20px #9dddc266;
   }
   .game header .topbar .quick-look[aria-pressed='true'] svg {
     color: inherit;
@@ -547,13 +547,138 @@
     gap: 10px;
     align-items: center;
     z-index: 15;
-    color: #f6da9d;
+    color: #ddc39b;
     border: 1px solid #b99b6099;
     font: 14px var(--serif);
-    background: #0b1819e8;
+    background: #171614e8;
     border-radius: 40px;
   }
   .rotate-tip svg:first-child {
     transform: rotate(65deg);
   }
+}
+
+.game .part-lore,
+.game .part-rule {
+  display: block;
+  line-height: 1.45;
+  white-space: normal;
+}
+.game .part-lore {
+  font:
+    italic 0.92em/1.5 'FangSong',
+    'STFangsong',
+    var(--serif);
+  opacity: 0.77;
+  font-synthesis: style;
+}
+.game .deck-summary {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.game:not(:has(.combat)) .toast {
+  top: 18px;
+  bottom: auto;
+  padding: 8px 27px;
+}
+.game .chapter {
+  position: relative;
+  white-space: nowrap;
+}
+.game .chapter .tip {
+  white-space: normal;
+  width: 380px;
+}
+.game .panel-laws .advanced-rules {
+  display: block;
+  max-height: 605px;
+  overflow: auto;
+  line-height: 1.6;
+}
+.game .panel-laws .advanced-rules h3 {
+  margin: 14px 0 5px;
+}
+.game .daily-rule {
+  border: 1px solid var(--gold);
+  background: #463523;
+  color: var(--ivory);
+  padding: 12px;
+}
+.game .j-gate:has(.gate-imprint) .j-gate-beast {
+  height: 145px;
+}
+.gate-imprint {
+  display: block;
+  width: 310px;
+  min-height: 42px;
+  font: 16px/1.35 var(--serif);
+  color: var(--jade);
+}
+.game .j-gate-foe {
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.game .schemes .written {
+  padding-inline: 8px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.game header:not(:has(.laws)) {
+  gap: 20px;
+  padding-inline: 26px;
+}
+.game header:not(:has(.laws)) .turn {
+  position: static;
+  transform: none;
+  width: auto;
+  order: 1;
+  white-space: nowrap;
+  letter-spacing: 1px;
+}
+.game header:not(:has(.laws)) .relics {
+  order: 2;
+  flex: 1;
+  max-width: none;
+}
+.game header:not(:has(.laws)) .topbar {
+  order: 3;
+  gap: 16px;
+}
+.game header .relics button {
+  z-index: 1;
+}
+.game header .relics button:is(:hover, :focus-visible) {
+  z-index: 5;
+}
+.game header .relics .tip {
+  top: 100%;
+  white-space: normal;
+}
+.game .daily-map {
+  margin-left: 16px;
+  text-decoration: underline;
+  color: var(--gold);
+}
+.game .panel-settings .preferences > div:not(.tabs) {
+  min-height: 45px;
+  padding-block: 3px;
+  margin: 2px auto;
+}
+.game .panel-settings .preferences > div:not(.tabs) button {
+  padding-block: 5px;
+}
+.game .panel-settings .preferences > .tabs {
+  margin: 7px auto;
+  padding-block: 1px;
+}
+.game .panel-settings .preferences p {
+  margin: 10px auto;
+}
+.game .combat:has(.battle-goal) .decree {
+  top: 19px;
+}
+.game .combat:has(.battle-goal) .shadow {
+  top: 18px;
 }

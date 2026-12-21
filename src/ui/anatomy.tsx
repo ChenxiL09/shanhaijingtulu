@@ -1,5 +1,5 @@
 // Sockets refer to the painted contour on a 600 × 360 board, not the image bounds.
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 const anchor = (x: number, y: number, scale: number, rotate: number) => ({ x, y, scale, rotate })
 type Anchor = ReturnType<typeof anchor>
 const rig = (headAnchor: Anchor, tailAnchor: Anchor, wingAnchor: Anchor, ink: string) => ({
@@ -69,20 +69,25 @@ export function Ruff({
   )
 }
 export function Ground({ size }: { size: number }) {
+  const mist = useId()
   return (
     <g transform={`translate(287 339) scale(${size})`}>
-      <path
-        fill="#0d0b0a"
-        opacity=".86"
-        d="M-244 5Q-126 -23 168 -12L146 -8 250 2 191 5 218 11 Q33 24 -148 13L-118 10Z"
-      />
-      {Array.from({ length: 16 }, (_, i) => (
+      <defs>
+        <radialGradient id={mist}>
+          <stop stopColor="#1a1714" stopOpacity=".52" />
+          <stop offset=".65" stopColor="#1a1714" stopOpacity=".23" />
+          <stop offset="1" stopColor="#2e5955" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cy="-4" rx="257" ry="23" fill={'url(#' + mist + ')'} />
+      {Array.from({ length: 13 }, (_, i) => (
         <path
           key={i}
-          transform={`translate(${-202 + i * 25} ${(i * 17) % 19})`}
-          fill={i % 4 ? '#0d0b0a' : '#dca746'}
-          opacity={i % 4 ? 0.65 : 0.43}
-          d="M-36 1l107 -4 -73 5Z"
+          transform={'translate(' + (-206 + i * 31) + ' ' + (((i * 17) % 21) - 10) + ')'}
+          stroke={i % 4 ? '#e8dec6' : '#c99e52'}
+          opacity=".33"
+          fill="none"
+          d="M-28 1 q20 -3 46 0 t24 0"
         />
       ))}
       <g className="ground-wisp" fill="#e6d7bc" opacity=".16">

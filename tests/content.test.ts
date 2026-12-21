@@ -219,11 +219,7 @@ for (const [folder, table] of Object.entries(artSheets)) {
     for (const entry of Object.values(table)) {
       if (folder === 'cards') assert.equal(entry.assetKey, entry.id.replace(/\+$/, ''))
       if (folder === 'spirits') assert.equal(entry.assetKey, entry.id)
-      if (
-        folder === 'cards' &&
-        (arcanaIds.includes(entry.assetKey) ||
-          (cards[entry.id].rarity === 'special' && entry.id !== 'repair'))
-      ) {
+      if (folder === 'cards') {
         const url = arcanaArt(entry.assetKey)
         assert.ok(url?.startsWith('data:image/svg+xml,'))
         const svg = decodeURIComponent(url!.slice(url!.indexOf(',') + 1))

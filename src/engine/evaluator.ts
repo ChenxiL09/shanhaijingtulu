@@ -1,3 +1,4 @@
+import { hasEnchant } from '../data/equipment'
 import { preview } from './resolution'
 import { tactics } from '../data/duels'
 import type { TrueSpiritRecipe } from '../types/game'
@@ -26,7 +27,7 @@ export function hasElement(reel: ReelState, element: ElementType) {
   const part = currentPart(reel)
   return (
     reel.tempWildThisTurn ||
-    reel.slots[reel.currentIndex].enchant === 'omni_pattern' ||
+    hasEnchant(reel.slots[reel.currentIndex], 'omni_pattern') ||
     part.element === 'wild' ||
     part.element === element
   )

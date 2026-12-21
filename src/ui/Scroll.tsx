@@ -1,4 +1,6 @@
-import { useId, useState, type CSSProperties } from 'react'
+import { reportModel } from '../engine/report'
+import { exportReport } from './exportReport'
+import { useRef, useId, useState, type CSSProperties } from 'react'
 import {
   ArrowRight,
   ChevronLeft,
@@ -13,13 +15,13 @@ import {
   Sparkles,
   Sun,
   X,
-} from 'lucide-react'
-import { cards, enemies, machines, parts, relics, trials } from '../data'
+} from './InkIcons'
+import { recipes, cards, enemies, machines, parts, relics, trials } from '../data'
 import { offerings, pathRules, stories, trailNames, volumeNames } from '../data/journey'
 import { getLabel } from '../engine/legacy'
 import { traversed, type StopRecord } from '../engine/scroll'
 import type { JourneyState } from '../engine/journey'
-import { Creature, cardArt, partArt, Corners } from './Art'
+import { Totem, Creature, cardArt, partArt, Corners } from './Art'
 import { art } from './artSource'
 import { sound } from './audio'
 import { useEscape } from './escape'
@@ -153,11 +155,20 @@ function Coffer() {
 }
 
 const category = (id: string) =>
-  id.startsWith('relic:') ? '法宝' : parts[id] ? '部位' : cards[id] ? '天命牌' : '信物'
+  id.startsWith('spirit:')
+    ? '真灵'
+    : id.startsWith('relic:')
+      ? '法宝'
+      : parts[id]
+        ? '部位'
+        : cards[id]
+          ? '天命牌'
+          : '信物'
 function Find({ id }: { id: string }) {
   const key = id.startsWith('relic:') ? id.slice(6) : null
   const item = key ? relics[key] : null
-  const name = item?.name ?? getLabel(id)
+  const spirit = id.startsWith('spirit:') ? id.slice(7) : undefined
+  const name = spirit ? recipes[spirit].name : (item?.name ?? getLabel(id))
   const image = key ? art('items/' + key) : parts[id] ? partArt(id) : cards[id] ? cardArt(id) : null
   const kind = category(id)
   return (
@@ -165,7 +176,7 @@ function Find({ id }: { id: string }) {
       className="chronicle-find"
       title={item?.description ?? parts[id]?.description ?? cards[id]?.description}
     >
-      {image ? <img alt="" src={image} /> : <Sparkles size={40} />}
+      {spirit ? <Totem id={spirit} /> : image ? <img alt="" src={image} /> : <Sparkles size={40} />}
       <span>
         <small>{kind}</small>
         {name}
@@ -177,10 +188,17 @@ function Finds({ ids, daily }: { ids: string[]; daily: boolean }) {
   const [page, setPage] = useState(0)
   const [filter, select] = useState<string>()
   useEscape(80, !!filter, () => select(undefined))
-  const size = 4,
+  const size = 3,
     count = Math.ceil(ids.length / size)
-  if (!ids.length) return null
-  const heading = daily ? '每日残卷 · 本局收获' : '青铜开匣 · 新物收录'
+  if (!ids.length)
+    return (
+      <div className="chronicle-finds empty-coffer">
+        <Coffer />
+        <span>本局新收录 · 青铜开匣</span>
+        <span>此行所见，皆已入册</span>
+      </div>
+    )
+  const heading = daily ? '每日残卷 · 本局收获' : '本局新收录 · 青铜开匣'
   return (
     <>
       <div className="chronicle-finds">
@@ -219,7 +237,7 @@ function Finds({ ids, daily }: { ids: string[]; daily: boolean }) {
             </button>
             <h2>{heading}</h2>
             <div className="j-tabs">
-              {['全部', '天命牌', '部位', '信物', '法宝'].map((group) => {
+              {['全部', '真灵', '天命牌', '部位', '信物', '法宝'].map((group) => {
                 const amount = ids.filter((id) => group === '全部' || category(id) === group).length
                 return (
                   amount > 0 && (
@@ -264,12 +282,14 @@ function lossHint(j: JourneyState) {
 
 export function JourneyScroll({
   journey: j,
+  historicalBest,
   retry,
   onNewSeed,
   chooseMachine,
   toCampaign,
 }: {
   journey: JourneyState
+  historicalBest?: number
   retry: () => void
   onNewSeed?: () => void
   chooseMachine: () => void
@@ -286,14 +306,30 @@ export function JourneyScroll({
   const story = failed
     ? '折戟于' + enemies[b.enemyId].name + '。' + lossHint(j)
     : gauntlet
-      ? '干戚落地，山门为你而开。集战、工、坛三印，可再访大荒。'
+      ? '干戚落地，山门为你而开。下一程可入「山海游历」，集战、工、坛三印，重封大荒。'
       : final
         ? '混沌既破，清浊始分。山海有了名字，而你写下了第一笔。'
         : '三卷已成，残印尚缺 ' +
           Math.max(0, offerings.sealsRequired - j.seals) +
           ' 枚。来日三印归一，可再访大荒。'
   const lineup = best?.ids ?? b.reels.map((r) => r.slots[r.currentIndex].partId)
-  const finds = j.scroll?.unlocks ?? j.growth?.unlocks ?? []
+  const bestCustom = best && !best.spirit && b.customSpecies[best.ids.slice(0, 3).join('|')]
+  const finds = (j.scroll?.unlocks ?? j.growth?.unlocks ?? []).slice().sort((a, b) => {
+    const rank = (id: string) => ['真灵', '天命牌', '法宝', '部位', '信物'].indexOf(category(id))
+    return rank(a) - rank(b)
+  })
+  const model = reportModel(j, historicalBest)
+  const figure = useRef<HTMLDivElement>(null)
+  const [exporting, status] = useState<'busy' | 'error'>()
+  async function download() {
+    status('busy')
+    try {
+      await exportReport(model, figure.current!.querySelector('svg')!)
+      status(undefined)
+    } catch {
+      status('error')
+    }
+  }
   const relicNames = (best?.relics ?? b.relics).map((id) => relics[id]?.name).filter(Boolean)
   return (
     <div className={'j-scene chronicle' + (failed ? ' faded' : final ? ' complete' : '')}>
@@ -315,7 +351,11 @@ export function JourneyScroll({
               broken={best?.broken}
               tier={best?.act === 4 ? 4 : 3}
             />
-            <h2>{best?.name ?? last?.formation ?? machines[b.machineId].name}</h2>
+            <h2>
+              {bestCustom && bestCustom.isPromoted
+                ? bestCustom.name
+                : (best?.name ?? last?.formation ?? machines[b.machineId].name)}
+            </h2>
             {best && (
               <div className="chronicle-hit">
                 伤害 <strong>{best.damage}</strong>
@@ -369,6 +409,17 @@ export function JourneyScroll({
           </section>
         </div>
         <Finds ids={finds} daily={daily} />
+        <div hidden aria-hidden ref={figure}>
+          <Creature ids={model.ids} broken={model.broken} tier={model.tier} spirit={model.spirit} />
+        </div>
+        <button className="report-png" onClick={download} disabled={exporting === 'busy'}>
+          <ScrollText size={25} />
+          {exporting === 'error'
+            ? '导出失败 · 重试'
+            : exporting === 'busy'
+              ? '正在钤印…'
+              : '导出战报图（PNG）'}
+        </button>
       </div>
       <div className="j-foot">
         <button className="j-confirm" onClick={daily ? retry : (onNewSeed ?? chooseMachine)}>

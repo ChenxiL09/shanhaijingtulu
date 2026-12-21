@@ -37,7 +37,11 @@ function value(b: BattleState, legacy: boolean) {
     if (p.hpDamage >= b.enemyHp) return 1e6 + p.clash.hpAfter
     const risk = b.hp - p.clash.hpAfter
     const disarm = p.clash.interrupted && b.intent.shield ? b.intent.shield : 0
-    return p.hpDamage + disarm - Math.max(5, b.reels.length * 2) * risk
+    // A mirror floor cannot be skipped by burst. Double the ordinary
+    // survival weight, and preserve the entire bar for the third phase.
+    const reserve =
+      b.enemyId === 'chaos' ? (b.trial >= 12 ? (3 * b.enemyMaxHp) / b.maxHp : 4 * b.reels.length) : 0
+    return p.hpDamage + disarm - Math.max(5, b.reels.length * 2, reserve) * risk
   }
   const netLoss = Math.max(0, (p.stunned ? 0 : b.intent.attack) - p.shield) + p.selfDamage - p.healing
   if (p.hpDamage >= b.enemyHp) return 1e6 + p.hpDamage
@@ -84,6 +88,13 @@ export function fight(b: BattleState, legacy = false, tempo = false): BattleActi
   }
   if (b.phase === 'initial') return { type: 'spin' }
   if (b.reels[0].blinded) return { type: 'attack' }
+  // Against the mirror, use the last reroll before paying for target
+  // changes if a missed beat would already cost half the life bar.
+  if (tempo && b.enemyId === 'chaos' && b.turn % 2 === 0 && canSpin(b)) {
+    const p = preview(b)
+    if (offBeat(b, p.formation.kind) && p.hpDamage < b.enemyHp && (b.hp - p.clash.hpAfter) * 2 >= b.maxHp)
+      return { type: 'spin' }
+  }
   let best: BattleAction = { type: 'attack' }
   let score = value(b, legacy)
   for (const a of targets(b, legacy)) {

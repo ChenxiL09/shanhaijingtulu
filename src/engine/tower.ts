@@ -166,7 +166,10 @@ export function fuseSlots(keep: ReelSlotInstance, feed: ReelSlotInstance) {
   keep.permAttackBonus += p.baseAttack + feed.permAttackBonus
   keep.permShieldBonus += p.baseShield + feed.permShieldBonus
   keep.permMultBonus = +(keep.permMultBonus + p.addMult + feed.permMultBonus).toFixed(3)
-  if (keep.enchant === 'none') keep.enchant = feed.enchant
+  if (keep.enchant === 'none') {
+    keep.enchant = feed.enchant
+    if (feed.extraEnchant) keep.extraEnchant = feed.extraEnchant
+  }
 }
 export function towerReward(j: JourneyState) {
   const b = j.battle

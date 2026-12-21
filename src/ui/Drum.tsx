@@ -248,6 +248,31 @@ export function Crank({
       {...pull}
     >
       <img className={motion.rolling.length ? 'whirl' : ''} src={art(wheelKey(s.machineId))} alt="" />
+      <svg className="bronze-hub" viewBox="0 0 200 200" aria-hidden>
+        <circle cx="100" cy="100" r="57" fill="#252a22" stroke="#C99E52" strokeWidth="3" />
+        <circle cx="100" cy="100" r="50" fill="#161412" stroke="#806540" strokeWidth="2" />
+        {Array.from({ length: 24 }, (_, i) => (
+          <path
+            key={i}
+            transform={'rotate(' + i * 15 + ' 100 100)'}
+            d="M94 49v-5h10v3h-6"
+            fill="none"
+            stroke="#C99E52"
+            strokeWidth="1.4"
+          />
+        ))}
+        <circle cx="100" cy="100" r="84" stroke="#53432c" strokeWidth="9" fill="none" />
+        {Array.from({ length: 36 }, (_, i) => (
+          <path
+            key={i}
+            transform={'rotate(' + i * 10 + ' 100 100)'}
+            d="M93 20v-8h10v5h-6v-2h3M105 12v8"
+            fill="none"
+            stroke="#C99E52"
+            strokeWidth="1.7"
+          />
+        ))}
+      </svg>
       <svg className="ratchet-meter" viewBox="0 0 160 160" aria-hidden>
         <circle
           cx="80"
@@ -287,5 +312,22 @@ export function Crank({
             : '剩 ' + s.spinsLeft + ' 次'}
       </small>
     </button>
+  )
+}
+
+export function SoulPin() {
+  return (
+    <svg className="soul-pin" viewBox="0 0 48 64" aria-hidden>
+      <path d="M17 20h14l-3 34-4 8-5-8Z" fill="#776345" stroke="#1a1714" strokeWidth="2" />
+      <path d="M21 31l3 27 2-27" fill="#C99E52" />
+      <path d="M4 13L14 3h20l10 10v21L34 44H14L4 34Z" stroke="#1a1714" strokeWidth="3" fill="#9E6338" />
+      <path d="M6 12L15 3h18l9 9v17l-9 9H15l-9-9Z" stroke="#C99E52" strokeWidth="2.5" fill="#B83423" />
+      <path
+        d="M12 16l7-5 6 5M14 21h9M13 26h11m-6-9v14l5-2M28 11v5m6-4-2 4m-5 13V19h8v10m-4-7v6l-5 5m6-5 4 4"
+        stroke="#E8DEC6"
+        strokeWidth="2.35"
+        fill="none"
+      />
+    </svg>
   )
 }

@@ -17,7 +17,7 @@
   color: #ffe8ac;
   text-shadow:
     1px 4px #401200,
-    0 0 16px #d78227;
+    0 0 16px #c18e3f;
   letter-spacing: 4px;
 }
 .proclamation {
@@ -45,9 +45,9 @@
 }
 .fracture {
   margin: -44px;
-  border: 5px double #ffd69c;
-  outline: 3px solid #b42b1b;
-  background: #ba2415;
+  border: 5px double #e5c89c;
+  outline: 3px solid #a33729;
+  background: #a93425;
   color: #ffecd1;
   font-size: 68px;
   width: 90px;
@@ -60,8 +60,8 @@
 }
 .reel.rolling.suspense {
   box-shadow:
-    0 0 28px #ff4807,
-    0 0 6px 4px #ffcf67;
+    0 0 28px #e59d2e,
+    0 0 6px 4px #e5b975;
   z-index: 1;
 }
 .reel.rolling.suspense:after {
@@ -71,17 +71,17 @@
   background: repeating-radial-gradient(
     ellipse 13px 40px at 50% 123%,
     #fff0b2 3%,
-    #ff8224 22%,
+    #e5a543 22%,
     transparent 67%
   );
-  filter: drop-shadow(0 -6px 7px #ff5300);
+  filter: drop-shadow(0 -6px 7px #e59b29);
   mask: linear-gradient(transparent, #000);
   animation: kindle calc(0.18s / var(--pace)) ease-out infinite alternate;
 }
 @keyframes kindle {
   to {
     transform: scaleY(1.6) skew(-12deg);
-    filter: brightness(1.3) drop-shadow(0 -6px 6px #ff4800);
+    filter: brightness(1.3) drop-shadow(0 -6px 6px #e59b29);
   }
 }
 .striking .callout {
@@ -113,7 +113,7 @@
 .combat .stamp {
   font-size: 106px;
   color: #ffe5b0;
-  background: #ae2618e6;
+  background: #9e3326e6;
 }
 .combat .stamp.long {
   font-size: 70px;

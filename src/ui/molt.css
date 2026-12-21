@@ -1,12 +1,12 @@
 .molt-badge {
   position: absolute;
-  top: -6px;
+  top: 5px;
   right: 10px;
   z-index: 5;
-  background: linear-gradient(#214c47, #0b2525);
+  background: linear-gradient(#3c3933, #1f1e1b);
   color: #fff1c6;
-  box-shadow: 0 1px 6px #020707;
-  border: 1px solid #d0b672;
+  box-shadow: 0 1px 6px #0a0909;
+  border: 1px solid #bb9f75;
   font: bold 15px/20px var(--serif);
   padding: 0 6px;
   border-radius: 1px 1px 7px 7px;
@@ -18,7 +18,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: radial-gradient(ellipse closest-side, #060709fa 10%, #171409c9 65%, transparent);
+  background: radial-gradient(ellipse closest-side, #0b0b0afa 10%, #171409c9 65%, transparent);
   z-index: 22;
   pointer-events: none;
   --molt-time: calc(0.88s / var(--pace));
@@ -37,7 +37,7 @@
   height: 232px;
   object-fit: contain;
   position: absolute;
-  filter: drop-shadow(0 0 11px #f9b95999) drop-shadow(0 12px 4px #090200);
+  filter: drop-shadow(0 0 11px #e0b16a99) drop-shadow(0 12px 4px #090200);
   animation: molt-reveal var(--molt-time) var(--molt-curve) both;
 }
 .molt-shell {
@@ -45,7 +45,7 @@
   width: 148px;
   height: 184px;
   overflow: visible;
-  filter: drop-shadow(0 0 9px #f99c43);
+  filter: drop-shadow(0 0 9px #e0ab59);
 }
 .molt-shell g {
   transform-origin: 50% 75%;
@@ -61,7 +61,7 @@
 .molt-fleck {
   position: absolute;
   mix-blend-mode: plus-lighter;
-  background: radial-gradient(#fff 0 10%, #fffbc6 15%, #fec15899 31%, #ed613225 50%, transparent 72%);
+  background: radial-gradient(#fff 0 10%, #fffbc6 15%, #e4b46a99 31%, #d59e4b25 50%, transparent 72%);
   width: 411px;
   height: 411px;
   animation: molt-flash var(--molt-time) var(--molt-curve) both;
@@ -72,9 +72,9 @@
   background: white;
   border-radius: 95% 14%;
   box-shadow:
-    0 0 3px #fce595,
-    0 0 8px #fd9327,
-    0 0 12px #ff7a24;
+    0 0 3px #e2c496,
+    0 0 8px #e3a545,
+    0 0 12px #e5a543;
   animation-name: molt-fleck;
 }
 .molt-name {
@@ -93,7 +93,7 @@
   margin-right: 9px;
   vertical-align: middle;
   font: 24px/1.12 var(--brush);
-  border: 3px double #ffc999;
+  border: 3px double #e5c79a;
   color: #ffe8bf;
   background: #a12816;
   padding: 2px;

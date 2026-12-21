@@ -1,3 +1,4 @@
+import { Drama } from './Drama'
 import { taxed, cardSurcharge, lawGuard, mirrored, offBeat, pressureHint } from '../engine/pressure'
 import { freeFirstLock } from '../engine/controls'
 import { art, wheelKey } from './artSource'
@@ -14,7 +15,7 @@ import {
   X,
   BookOpen,
   HelpCircle,
-} from 'lucide-react'
+} from './InkIcons'
 import {
   cards,
   baseCardId,
@@ -22,24 +23,25 @@ import {
   axisNames,
   elementNames,
   genusNames,
-  enchants,
+  slotEnchants,
+  hasEnchant,
   enemies,
   recipes,
   machines,
   rules,
 } from '../data'
-import { Drum, Rail, Crank, FoxOmen, usePull } from './Drum'
+import { SoulPin, Drum, Rail, Crank, FoxOmen, usePull } from './Drum'
 import { useEscape } from './escape'
 import { matchup, foxMove } from '../engine/clash'
 import './relic.css'
 import { Embers, BeatLabel, fireGrade } from './Beats'
 import { arcanaHint } from './arcanaPreview'
-import { arcanaIds } from '../data/arcana'
 import './arcana.css'
 import {
   canSpin,
   cardCost,
   combatReducer,
+  projectCard,
   preview,
   type BattleState,
   type BattleAction,
@@ -145,7 +147,9 @@ function Receipt({ state: s, motion, open, inspect }: Controls) {
       <div
         className={
           'formula' +
-          (Math.max(String(format(mult)).length, String(format(xMult)).length) > 4 ? ' crowded' : '')
+          (Math.max(String(baseAttack).length, String(format(mult)).length, String(format(xMult)).length) > 4
+            ? ' crowded'
+            : '')
         }
         key={motion.strikeStep}
       >
@@ -320,7 +324,7 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
             ? p.stunned && !c.interrupted
               ? '已打断本回合反击'
               : c.hint
-            : '弱点 · ' + elementNames[c.weakTo] + '　双克可破招'}
+            : '首躯尾 · ' + elementNames[c.weakTo] + '克敌，双克破招'}
         </div>
         {alert && <div className="alert">{alert}</div>}
         {reveal && c.next && <div className="foretell">下招　{c.next}</div>}
@@ -370,11 +374,11 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
           }
         </div>
       )}
-      {slot.enchant !== 'none' && (
-        <div className="guard">
-          {enchants[slot.enchant].name} · {enchants[slot.enchant].description}
+      {slotEnchants(slot).map((e) => (
+        <div key={e.id} className="guard">
+          {e.name} · {e.description}
         </div>
-      )}
+      ))}
       {p.evolutions?.map((b) => (
         <div className="evolve" key={b.targetPartId}>
           {b.branchName} → {parts[b.targetPartId].name}　{slot.evolutionProgress[b.targetPartId] ?? 0}/
@@ -408,15 +412,17 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     if (offBeat(s, now.formation.kind)) return s.turn % 2 ? '留1灵气或改用自创真灵' : '用尽转数或改用自创真灵'
     if (now.reflected) return '旧方伤×0.2、反12 · 换方或双克'
     if (listening === 'counter' && canSpin(s))
-      return '绝境听牌 · 差一处' + elementNames[duel.weakTo] + '系打断重击'
+      return '首躯尾 · 差一处' + elementNames[duel.weakTo] + '系打断重击'
     if (now.clash.lethal) return '此击后气运将尽　·　可用双克破招或补盾'
     if (now.formation.kind === 'spirit' || now.formation.kind === 'custom')
       return '真灵已成 · ' + now.formation.name
     if (now.hpDamage >= s.enemyHp && s.enemyId !== 'chaos') return '此击可降伏' + enemies[s.enemyId].name
     if (now.clash.interrupted) return '双克破招 · 敌人本回合无法反击'
-    if (now.clash.pierce) return '敌招穿盾　·　锁尾或拼入' + elementNames[duel.weakTo] + '系消解'
+    if (now.clash.pierce) return '敌招穿盾　·　锁尾或首躯尾拼入' + elementNames[duel.weakTo] + '系消解'
     if (now.clash.guarded)
-      return (available(s.reels[0]) ? '锁首或用' : '用') + elementNames[duel.weakTo] + '系可破护体'
+      return (
+        (available(s.reels[0]) ? '锁首或首躯尾用' : '首躯尾用') + elementNames[duel.weakTo] + '系可破护体'
+      )
     if (now.clash.shieldCap && now.mult > now.clash.shieldCap && now.clash.loss > 0)
       return '护盾倍率受限　·　锁躯可解除限制'
     if (suspense !== null && canSpin(s))
@@ -466,7 +472,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
             !starter && !hidden && !busy && omen?.reel === i && !omen.prevented
               ? r.slots[omen.slot].partId
               : null
-          const special = r.tempWildThisTurn || slot.enchant === 'omni_pattern'
+          const special = r.tempWildThisTurn || hasEnchant(slot, 'omni_pattern')
           return (
             <button
               className={[
@@ -502,7 +508,9 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                     '　' +
                     (p.description ?? p.loreFragment) +
                     (shift ? '　魅惑将偏至' + parts[shift].name + '，锁此轴可免' : '') +
-                    (slot.enchant !== 'none' ? '　' + enchants[slot.enchant].description : '')
+                    slotEnchants(slot)
+                      .map((e) => '　' + e.name + ' · ' + e.description)
+                      .join('')
               }
               disabled={(!starter && !available(r)) || busy}
               onClick={() => lock(i)}
@@ -538,6 +546,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                 </div>
               )}
               {motion.beat?.reel === i && <BeatLabel key={motion.beat.pass} step={motion.beat} />}
+              {r.locked && <SoulPin />}
               <div className="axis">{axisNames[r.axis]}</div>
               <div className="window">
                 {rolling && motion.drums?.[i] ? (
@@ -592,7 +601,13 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                     <small>{['破护体', '保全盾', '防穿盾', '截追击', '减反伤'][i]}</small>
                   )}
                 {s.enemyId === 'taotie' && s.previousLocks?.[i] === slot.uid && <small>再锁将吞</small>}
-                {!hidden && slot.enchant !== 'none' && <small>{enchants[slot.enchant].name}</small>}
+                {!hidden && slot.enchant !== 'none' && (
+                  <small className={slot.extraEnchant ? 'twin-mark' : ''}>
+                    {slotEnchants(slot).map((e) => (
+                      <span key={e.id}>{e.name}</span>
+                    ))}
+                  </small>
+                )}
               </div>
               {!busy && (
                 <div className="tip">
@@ -685,15 +700,7 @@ function Pile({ label, count, onClick }: { label: string; count: number; onClick
 export function CardFace({ id, cost }: { id: string; cost: number }) {
   return (
     <>
-      <div
-        className={
-          'card-image' +
-          (arcanaIds.includes(baseCardId(id)) || (cards[id].rarity === 'special' && id !== 'repair')
-            ? ' engraved'
-            : '')
-        }
-        style={{ backgroundImage: 'url(' + cardArt(id) + ')' }}
-      />
+      <div className="card-image engraved" style={{ backgroundImage: 'url(' + cardArt(id) + ')' }} />
       <div className={'card-title' + (cards[id].upgraded ? ' tempered-title' : '')}>
         {cards[id].upgraded ? (
           <>
@@ -750,8 +757,7 @@ function Target({
   }
   function option(opts: Partial<CardAction>, label: string, partId?: string) {
     const a: CardAction = { type: 'card', index, ...opts }
-    const [after] = combatReducer(s, a)
-    const res = preview(after)
+    const { after, result: res } = projectCard(s, a)
     const blind = s.reels[0].blinded
     const axis = opts.reel == null ? null : s.reels[opts.reel]
     const growth =
@@ -791,20 +797,10 @@ function Target({
           <p>
             {res.formation.name}
             <br />
-            <Swords size={17} /> {res.hpDamage}　<Shield size={17} /> {res.shield}
+            <Swords size={17} /> {res.damage}　<Shield size={17} /> {res.shield}
             <br />
             <span className={res.clash.lethal || res.clash.hpAfter < s.hp ? 'hit' : 'guard'}>
-              {res.clash.lethal
-                ? '气运耗尽'
-                : res.clash.hpAfter < s.hp
-                  ? '气运 −' + (s.hp - res.clash.hpAfter)
-                  : res.hpDamage >= s.enemyHp
-                    ? '击破敌人'
-                    : res.stunned
-                      ? '打断反击'
-                      : res.clash.loss
-                        ? '反击 −' + res.clash.loss + ' 气运'
-                        : '全额抵御'}
+              {after.phase === 'lost' || res.clash.lethal ? '气运耗尽' : '击后气运 ' + res.clash.hpAfter}
             </span>
           </p>
         )}
@@ -917,7 +913,8 @@ export function Battle(props: Controls) {
   function cast(index: number) {
     const id = s.hand[index]
     if (!id || busy || (props.lesson != null && (props.lesson !== 4 || index !== 2))) return
-    if (initial) return notify('先转动造化轮，再用手牌改命')
+    if (initial && !(id === 'repair' && s.enemyId === 'xingtian' && s.reels[0].brokenTurns))
+      return notify('先转动造化轮，再用手牌改命')
     if (cardCost(s, index) > s.energy) return notify('灵气不足')
     const note = arcanaHint(s, index)
     if (note?.denied) return notify(note.text)
@@ -926,6 +923,7 @@ export function Battle(props: Controls) {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (e.repeat && e.key === 'Enter') e.preventDefault()
       if (busy || e.repeat || e.ctrlKey || e.altKey || e.metaKey || s.pendingSpecies) return
       if (target !== null || document.querySelector('.veil')) return
       if (e.code === 'Space') {
@@ -978,6 +976,7 @@ export function Battle(props: Controls) {
         (spirit || form.kind === 'custom' ? ' manifest' : '')
       }
     >
+      <Drama key={s.enemyId} state={s} motion={motion} simple={props.simple} />
       <div className="arena">
         <Zodiac />
         <FiveButton />
@@ -1018,6 +1017,19 @@ export function Battle(props: Controls) {
       <Resources {...props} />
       <Reels {...props} />
       <div className="hand-area">
+        {props.lesson == null && (
+          <button
+            className="rewind"
+            disabled={busy || !s.undo || !!s.undoUsed}
+            title="每战一次。还原上一次确定出牌，转动、抽牌或其他操作后失效。"
+            onClick={() => play({ type: 'undo' })}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M2 9 11 1 10 6C24 4 27 23 9 22L8 19Q23 17 15 10L10 10 11 16Z" />
+            </svg>
+            回溯 {s.undoUsed ? '0' : '1'}/1
+          </button>
+        )}
         <Pile label="抽牌堆" count={s.drawPile.length} onClick={() => open('draw')} />
         <div className="hand">
           {s.hand.map((id, i) => {

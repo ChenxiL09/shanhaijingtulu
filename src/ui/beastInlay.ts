@@ -2,14 +2,14 @@
 // 160 × 160 native boards have no external dependencies, including offline.
 const cache = new Map<string, string>()
 const colors: Record<string, string> = {
-  gouMang: '#74ffc8',
-  kuiniu: '#ffd778',
-  flameHeel: '#ff4821',
-  goldHook: '#fff6ba',
-  prayer: '#ff713f',
-  shardRidge: '#7bdcff',
-  swordRack: '#fff2b4',
-  sandalwood: '#50e89a',
+  gouMang: '#4E7A6B',
+  kuiniu: '#C99E52',
+  flameHeel: '#B83423',
+  goldHook: '#E8DEC6',
+  prayer: '#C94932',
+  shardRidge: '#497696',
+  swordRack: '#E8DEC6',
+  sandalwood: '#5B8767',
 }
 const each = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('')
 function transform(t: string, children: string) {

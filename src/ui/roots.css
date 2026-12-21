@@ -5,17 +5,17 @@
   transform: translateX(-50%);
   padding: 5px 38px;
   white-space: nowrap;
-  background: linear-gradient(90deg, transparent, #081116de 12% 88%, transparent);
+  background: linear-gradient(90deg, transparent, #141412de 12% 88%, transparent);
   border-image: linear-gradient(90deg, transparent, #a58052, transparent) 1;
   border-bottom: 1px solid;
-  color: #f9d593;
+  color: #e0c294;
   z-index: 7;
   font-size: 19px;
   letter-spacing: 1px;
   pointer-events: none;
 }
 .decree.warning {
-  color: #ff9c7b;
+  color: #e5bf84;
   background: linear-gradient(90deg, transparent, #48130ce6 12% 88%, transparent);
 }
 .game .root-button {
@@ -41,8 +41,8 @@ header:has(.root-button) .relics {
   gap: 4px;
 }
 .root-button.lit {
-  color: #ffda88;
-  filter: drop-shadow(0 0 7px #ff8d2b);
+  color: #e5c28d;
+  filter: drop-shadow(0 0 7px #e5a749);
 }
 .harvest {
   position: absolute;
@@ -53,29 +53,29 @@ header:has(.root-button) .relics {
   border-bottom: 1px solid #977147;
   padding: 12px 18px;
   font-size: 18px;
-  background: linear-gradient(to left, #090b0edb, transparent);
+  background: linear-gradient(to left, #0f0e0ddb, transparent);
 }
 .harvest:hover,
 .gear-open:hover,
 .disrobe:hover {
   color: white;
-  text-shadow: 0 0 12px #ffc251;
+  text-shadow: 0 0 12px #e5b265;
 }
 .gear-open {
-  color: #f2d098;
+  color: #d9bf97;
   margin-right: 30px;
   border: 1px solid #b78852;
   padding: 13px 27px;
-  background: linear-gradient(90deg, #1d2e2d, #183730, #1d2e2d);
+  background: linear-gradient(90deg, #262420, #2c2a26, #262420);
   vertical-align: 6px;
 }
 .studio-screen {
-  background: #081215;
+  background: #141311;
   z-index: 110;
 }
 .gear-current .numbered {
   color: var(--gold);
-  font: 17px Georgia;
+  font: 17px var(--serif);
 }
 .game .gear-current button:has(.numbered) {
   gap: 4px;
@@ -101,19 +101,19 @@ header:has(.root-button) .relics {
 .game .register .engrams button[aria-pressed='true'] {
   border-color: var(--gold);
   color: var(--gold);
-  box-shadow: inset 0 0 20px #d5963940;
+  box-shadow: inset 0 0 20px #bf924c40;
 }
 .reading {
   padding: 10px 18px;
-  background: #0a1111;
+  background: #11100f;
   color: #f0ddaa;
   font-size: 18px;
   border-block: 1px solid #aa894e66;
   margin-top: 12px;
 }
 .game .harvest {
-  background: #0c1719f7;
-  border: 1px solid #dfb968;
+  background: #171614f7;
+  border: 1px solid #c8a670;
   box-shadow: 0 6px 12px #0006;
 }
 .game .workshop,
@@ -122,7 +122,7 @@ header:has(.root-button) .relics {
   height: 774px;
   padding: 26px 44px;
   background:
-    radial-gradient(ellipse at 65% 15%, #143137d9, #090f12fc 78%),
+    radial-gradient(ellipse at 65% 15%, #2c2a26d9, #12110ffc 78%),
     url('/art/land3.webp') center / cover;
 }
 .game .workshop .artisan {
@@ -172,7 +172,7 @@ header:has(.root-button) .relics {
 .gear-tabs button:hover,
 .study-deck button:hover {
   background: linear-gradient(90deg, transparent, #a42d13cd, transparent);
-  color: #ffe1a1;
+  color: #e5caa0;
 }
 .gear-layout {
   margin-top: 18px;
@@ -208,7 +208,7 @@ header:has(.root-button) .relics {
   gap: 8px;
   font-size: 17px;
   height: 50px;
-  border-bottom: 1px solid #dab47755;
+  border-bottom: 1px solid #c4a77b55;
 }
 .gear-current img,
 .study-deck img {
@@ -218,7 +218,7 @@ header:has(.root-button) .relics {
 }
 .disrobe {
   padding: 8px 15px;
-  background: #101b1b;
+  background: #181715;
   color: var(--gold);
   border: 1px solid #977147;
   font-size: 17px;
@@ -235,7 +235,7 @@ header:has(.root-button) .relics {
   scrollbar-color: #a38958 transparent;
 }
 .engrams button {
-  background: linear-gradient(130deg, #163f41aa, #0c1419);
+  background: linear-gradient(130deg, #34312caa, #171614);
   height: 91px;
   border: 1px solid #9d854d65;
   display: grid;
@@ -246,7 +246,7 @@ header:has(.root-button) .relics {
 }
 .engrams button:hover,
 .engrams button.bright {
-  border-color: #f7c47e;
+  border-color: #debb85;
   background: linear-gradient(120deg, #604c27, #181811);
 }
 .engrams button > img,
@@ -265,11 +265,11 @@ header:has(.root-button) .relics {
   align-self: end;
   font-size: 20px;
   font-weight: 600;
-  color: #f4d49d;
+  color: #dbc29b;
 }
 .engrams small {
   font-size: 14px;
-  color: #a3dacb;
+  color: #9fbdb1;
   white-space: nowrap;
   display: flex;
   gap: 3px;
@@ -277,14 +277,14 @@ header:has(.root-button) .relics {
   justify-content: center;
 }
 .engrams .sealed {
-  background: #091112;
+  background: #12110f;
 }
 .engrams .sealed img,
 .engrams .sealed > svg {
   filter: brightness(0.53) saturate(0.4);
 }
 .engrams .sealed small {
-  color: #d6b587;
+  color: #c0a986;
 }
 .engrams .sealed b {
   color: #b6afa3;
@@ -344,8 +344,8 @@ header:has(.root-button) .relics {
   display: flex;
   align-items: center;
   position: relative;
-  --tint: #83e8da;
-  border-bottom: 1px solid #daa25929;
+  --tint: #93c9b2;
+  border-bottom: 1px solid #c49e6429;
   background: linear-gradient(
     90deg,
     transparent,
@@ -354,7 +354,7 @@ header:has(.root-button) .relics {
   );
 }
 .line-1 {
-  --tint: #e3be74;
+  --tint: #ccac7a;
 }
 .line-2 {
   --tint: #ff937a;
@@ -390,7 +390,7 @@ header:has(.root-button) .relics {
   outline-offset: 4px;
   width: 51px;
   height: 51px;
-  background: radial-gradient(circle, #253231, #0c1214);
+  background: radial-gradient(circle, #292723, #131211);
   border-radius: 50%;
 }
 .star-node.n0 {
@@ -421,7 +421,7 @@ header:has(.root-button) .relics {
 }
 .star-node span {
   font: 26px var(--brush);
-  background: #0f1d20dd;
+  background: #1c1a18dd;
   padding: 2px 7px;
 }
 .star-node small {
@@ -444,7 +444,7 @@ header:has(.root-button) .relics {
   border-color: var(--tint);
 }
 .star-node.learnt i {
-  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 35%, #112324), #091316);
+  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 35%, #1f1d1a), #141412);
   box-shadow: 0 0 26px color-mix(in srgb, var(--tint) 46%, transparent);
 }
 .star-node.on i {
@@ -458,7 +458,7 @@ header:has(.root-button) .relics {
   gap: 22px;
   min-height: 87px;
   padding: 0 27px;
-  background: linear-gradient(90deg, transparent, #20423d80, transparent);
+  background: linear-gradient(90deg, transparent, #34322d80, transparent);
 }
 .vow b {
   font: 34px var(--brush);
@@ -516,7 +516,7 @@ header:has(.root-button) .relics {
   }
   65% {
     transform: scale(1.078);
-    filter: drop-shadow(0 0 15px #eba33888);
+    filter: drop-shadow(0 0 15px #d39f4f88);
   }
   94% {
     transform: scale(1.075);
@@ -535,7 +535,7 @@ header:has(.root-button) .relics {
 }
 .game .debt-note,
 .due-next {
-  color: #ffb781;
+  color: #e5c088;
 }
 .due-next {
   position: absolute;
@@ -549,14 +549,14 @@ header:has(.root-button) .relics {
 
 .shadow .echo-match,
 .shadow .grounded {
-  outline: 1px solid #ff985b;
-  box-shadow: inset 0 0 17px #e64e1377;
+  outline: 1px solid #e5b56c;
+  box-shadow: inset 0 0 17px #cf913377;
 }
 .shadow .grounded {
-  outline-color: #ffe297;
+  outline-color: #e5c798;
   box-shadow:
-    inset 0 0 17px #dd9e3b80,
-    0 0 10px #ffa64395;
+    inset 0 0 17px #c6974f80,
+    0 0 10px #e5ae5a95;
 }
 
 .resources .oath {
@@ -567,13 +567,13 @@ header:has(.root-button) .relics {
   font-size: 16px;
   white-space: nowrap;
   text-align: center;
-  color: #f2d198;
+  color: #d9bf97;
   letter-spacing: 0;
   background: linear-gradient(90deg, transparent, #321d0fdf 30% 75%, transparent);
   padding: 3px 0;
 }
 .resources .oath.hot {
-  color: #ff9e78;
+  color: #e5be81;
 }
 
 .combat.foe-chaos:has(.shadow) .decree {
@@ -602,8 +602,8 @@ header:has(.root-button) .relics {
 }
 .combat .shadow .grounded {
   background: linear-gradient(#5c3813, #26181b);
-  color: #ffdc93;
+  color: #e5c695;
 }
 .combat .shadow .echo-match {
-  color: #ff987b;
+  color: #e5bf84;
 }

@@ -13,7 +13,7 @@
   mask-image: linear-gradient(transparent, #000 38%, #000 95%);
 }
 .combat .console {
-  background: linear-gradient(transparent, #120f0e 19%, #141919, #060a0b);
+  background: linear-gradient(transparent, #120f0e 19%, #171614, #0c0c0b);
 }
 .combat .wheel-bed {
   top: 353px;
@@ -43,7 +43,7 @@
 .combat .reel:enabled:hover {
   border: 0;
   border-radius: 0;
-  background: linear-gradient(#060705, #27302d 31%, #35413b 40%, #141b19 72%, #100e0d 73%, #261d15);
+  background: linear-gradient(#060705, #272522 31%, #34312c 40%, #181715 72%, #100e0d 73%, #261d15);
   box-shadow:
     inset 0 7px 17px #060505,
     inset 0 -10px 18px #000e,
@@ -93,15 +93,15 @@
   box-shadow: 1px 5px 6px #0008;
 }
 .combat .reel.counter-axis .axis {
-  background: #26554b;
+  background: #344940;
   color: white;
-  outline-color: #64d3b3;
-  border-color: #8ed6ad;
+  outline-color: #82b7a1;
+  border-color: #93baa9;
 }
 .combat .reel.vulnerable .axis {
   background: #5e1912;
-  color: #ffb690;
-  outline-color: #d85f3e;
+  color: #e5c593;
+  outline-color: #c29550;
 }
 .combat .window {
   mask-image: linear-gradient(#0009, #000 4% 96%, #000a);
@@ -122,9 +122,9 @@
   margin-top: -5px;
 }
 .counter-tag {
-  color: #91ffdb;
+  color: #a2ddc4;
   font: 20px var(--brush);
-  text-shadow: 0 0 8px #12bd96;
+  text-shadow: 0 0 8px #74a490;
 }
 .peep {
   position: absolute;
@@ -143,8 +143,8 @@
   inset: 0;
   backface-visibility: hidden;
   animation: none;
-  background: linear-gradient(#100f0c 0%, #26342f 24%, #5e605033 50%, #121919 98%, #b9924a);
-  border-top: 1px solid #dbb5666e;
+  background: linear-gradient(#100f0c 0%, #2a2824 24%, #5e605033 50%, #171614 98%, #b9924a);
+  border-top: 1px solid #c5a36e6e;
 }
 .cylinder > .face img {
   filter: none;
@@ -165,7 +165,7 @@
     transparent 9%,
     #fef4cc30 32%,
     #fff8 42%,
-    #ffbd5145 50%,
+    #e5b26545 50%,
     transparent 81%
   );
 }
@@ -197,8 +197,8 @@
   height: 9px;
   width: 2px;
   box-shadow:
-    0 0 4px #ffb339,
-    0 0 9px #ff6f00;
+    0 0 4px #e5ab53,
+    0 0 9px #e59b29;
   background: linear-gradient(white 30%, #fff5af80, transparent);
   animation: eject calc(0.245s / var(--pace)) cubic-bezier(0.16, 0.93, 0.22, 1) both;
 }
@@ -322,16 +322,16 @@
 }
 @keyframes danger-ink {
   to {
-    filter: drop-shadow(0 0 9px #f74335);
+    filter: drop-shadow(0 0 9px #e05745);
   }
 }
 .red-ink,
 .duel.danger {
-  color: #ff845d;
+  color: #e5b66d;
 }
 .defended,
 .duel.good {
-  color: #86efca;
+  color: #97cfb8;
 }
 .combat .villain {
   top: 15px;
@@ -383,7 +383,7 @@
   border: 1px solid currentColor;
   box-shadow: inset 0 0 11px color-mix(in srgb, var(--el), transparent 65%);
   border-radius: 50%;
-  background: #131516;
+  background: #141412;
 }
 .combat .receipt {
   top: 14px;
@@ -398,15 +398,16 @@
 }
 .combat .battle-goal {
   position: absolute;
-  top: -24px;
+  top: -4px;
+  line-height: 20px;
   left: 460px;
   right: 460px;
-  font-size: 16px;
+  font-size: 15px;
   text-align: center;
-  color: #f2d29b;
+  color: #d9c099;
   letter-spacing: 2px;
   z-index: 16;
-  background: linear-gradient(90deg, transparent, #0a1113ec 12% 88%, transparent);
+  background: linear-gradient(90deg, transparent, #121210ec 12% 88%, transparent);
   pointer-events: none;
 }
 /* The combat veil starts below the header. Hide the strip that projects
@@ -431,7 +432,7 @@
   animation: announce calc(0.75s / var(--pace)) cubic-bezier(0.14, 0.92, 0.24, 1) both;
 }
 .combat.retaliation .skill-banner {
-  color: #ff9874;
+  color: #e5bd7e;
 }
 @keyframes announce {
   0% {
@@ -456,9 +457,9 @@
   font-size: 80px;
   color: #fff9dc;
   text-shadow:
-    0 1px #ffd96b,
+    0 1px #e5ba78,
     0 5px 0 #883505,
-    0 0 22px #ff7b11,
+    0 0 22px #e5a035,
     0 4px 2px #000;
   animation: blow-number calc(0.57s / var(--pace)) cubic-bezier(0.15, 0.82, 0.22, 1) both;
 }
@@ -519,7 +520,7 @@
       transparent 35%,
       #ffedb830 45%,
       #fff8 50%,
-      #ffe58c38 55%,
+      #e5c49038 55%,
       transparent 65%
     )
     0 0/300% 100%;
@@ -553,7 +554,7 @@
   mix-blend-mode: plus-lighter;
   opacity: 0;
   transform: rotate(-90deg);
-  filter: drop-shadow(0 0 4px #ff8c14) drop-shadow(0 0 10px #d55b20);
+  filter: drop-shadow(0 0 4px #e5a138) drop-shadow(0 0 10px #bf8b3a);
 }
 .spin-btn.dragging {
   animation: none;
@@ -576,7 +577,7 @@
 }
 .combat:has(.spin-btn.dragging) .reels .axis {
   filter: brightness(1.4);
-  box-shadow: 0 0 8px #d1822d;
+  box-shadow: 0 0 8px #bc8c43;
 }
 .game .target .nudge-col button {
   row-gap: 1px;
@@ -584,4 +585,133 @@
 }
 .game .target .option-row p span {
   font-size: 16px;
+}
+
+/* Rail spans 982px between the two end caps. Every face owns one fifth. */
+.combat .wheel-bed.count5 {
+  width: min(982px, 62%);
+  left: 50%;
+  translate: -50% 0;
+}
+.combat .count5 .reels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+}
+.combat .count5 .lock-row {
+  min-width: 0;
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.combat .count5 .lock-row small {
+  font-size: 14px;
+}
+.combat .count5 .face {
+  padding-right: 6px;
+}
+.combat .count5 .part-label b {
+  letter-spacing: 0;
+}
+.combat .count5 .part-label .long {
+  font-size: 18px;
+}
+.combat .console {
+  background: linear-gradient(transparent, var(--ink) 18%, #201d18 68%, var(--char));
+}
+.combat .reel,
+.combat .reel:enabled:hover {
+  background:
+    linear-gradient(#0c0908, #3e3329 26%, #26211b 59%, #110f0c 72%, #2b221a 75%, #181511),
+    repeating-linear-gradient(2deg, transparent 1px, #171310 3px, transparent 6px);
+  background-blend-mode: soft-light;
+  box-shadow:
+    inset 0 5px 10px #0a0704,
+    inset 0 -5px 3px #0b0906,
+    inset 0 0 0 4px #524533;
+}
+.combat .reel:enabled:hover {
+  box-shadow:
+    inset 0 0 0 3px var(--line),
+    inset 0 0 22px #9e633888;
+}
+.combat .reel.locked {
+  background: linear-gradient(#161412, #533429 43%, #161412 72%, #66291e 74%, #231711);
+}
+.game .reel .axis {
+  background: var(--azurite);
+  border-color: var(--line);
+  color: var(--paper);
+  outline-color: var(--gold);
+}
+.game .reel.vulnerable .axis {
+  background: var(--seal);
+}
+.game .counter-tag {
+  color: var(--jade);
+  text-shadow: none;
+}
+.soul-pin {
+  position: absolute;
+  z-index: 5;
+  top: -17px;
+  left: 9px;
+  width: 37px;
+  height: 50px;
+  filter: drop-shadow(1px 4px 2px #161412dd);
+  animation: pin-drop calc(0.31s / var(--pace)) ease-out both;
+}
+@keyframes pin-drop {
+  0% {
+    transform: translateY(-108px) scale(1.7);
+    opacity: 0;
+  }
+  51% {
+    transform: translateY(4px) scale(0.95);
+    opacity: 1;
+  }
+  67% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.combat .reel .molt-badge {
+  top: 5px;
+  right: 12px;
+  line-height: 17px;
+  font-size: 13px;
+  background: var(--azurite);
+}
+.combat .cast-bronze {
+  filter: saturate(0.69) drop-shadow(0 4px 3px #161412);
+}
+.bronze-hub {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.game .spin-btn img,
+.game .machine img,
+.game .pile img,
+.game .machines img {
+  filter: saturate(0.4) sepia(0.22) brightness(0.88);
+}
+.game .reel .part-label {
+  color: var(--paper);
+}
+.game .reel .window {
+  mask-image: none;
+}
+.game .reel:before {
+  opacity: 0.13;
+}
+.game .reel .axis {
+  background-image: none;
+}
+.game .reel .face img {
+  filter: drop-shadow(0 3px 4px #161412) brightness(1.12);
 }

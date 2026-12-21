@@ -1,3 +1,4 @@
+import { hasEnchant, resonates } from '../data/equipment'
 import { partBeat, finishSteps } from './steps'
 import { rootFactor, rootHealing } from './roots'
 import { matchup, project } from './clash'
@@ -99,7 +100,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     if (legacy) trace?.attack.push('归墟 · 永久攻盾入契　倍率 +' + brief(legacy))
   }
   if (spell.triple) counts.head = (counts.head ?? 0) + Number(cards.triple.params!.extra)
-  const repeats = (r: (typeof axes)[number]) => (r.slots[r.currentIndex].enchant === 'crimson_gold' ? 2 : 1)
+  const repeats = (r: (typeof axes)[number]) => (hasEnchant(r.slots[r.currentIndex], 'crimson_gold') ? 2 : 1)
   for (const r of axes) {
     for (const effect of currentPart(r).effects) {
       if (effect.action === 'retrigger_axis' && effect.targetAxis) {
@@ -295,6 +296,17 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     source(name, n)
     xMult *= n
   }
+  if (!shadow) {
+    if (resonates(state.relics, 'atlas')) factor('轩辕定图', 1.25)
+    if (resonates(state.relics, 'bastion') && duel.bodyGuard) {
+      baseShield += 18
+      trace?.attack.push('昆仑镇海 · 基础盾 +18')
+    }
+    if (resonates(state.relics, 'cinder') && spell.discards) {
+      extraDamage += 30
+      trace?.attack.push('焚羽分江 · 穿盾 30')
+    }
+  }
   const harmony = attuned(reels)
   if (harmony) factor('天人感应', 1.15)
   if (enemyId === 'chaos' && kind === 'custom' && !shadow) factor('自创破沌', 1.3)
@@ -338,7 +350,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     trace?.attack.push('纯火 · 穿盾灼烧 +' + burn)
   }
   const thunder =
-    20 * axes.filter((r) => valid(r) && r.slots[r.currentIndex].enchant === 'thunder_seal').length
+    20 * axes.filter((r) => valid(r) && hasEnchant(r.slots[r.currentIndex], 'thunder_seal')).length
   if (thunder) {
     extraDamage += thunder
     trace?.attack.push('玄雷印 · 穿盾雷伤 +' + thunder)

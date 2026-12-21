@@ -56,6 +56,20 @@ function species(entry: SpeciesRecord) {
 }
 function verifyRun(j: JourneyState, legacy: Legacy) {
   const b = j.battle
+  if (b.undo) {
+    const prior: typeof b = b.undo
+    requireValid(
+      j.scene === 'battle' &&
+        !b.undoUsed &&
+        !prior.undo &&
+        prior.phase === b.phase &&
+        prior.enemyId === b.enemyId &&
+        prior.seed === b.seed &&
+        prior.turn === b.turn &&
+        prior.drawsMade === b.drawsMade,
+    )
+    verifyRun({ ...j, battle: prior }, legacy)
+  }
   if (j.daily)
     requireValid(
       j.mode === 'campaign' && j.daily.day === j.initialSeed && dailyFor(j.daily.day).rule === j.daily.rule,
@@ -73,7 +87,7 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
     )
   }
   if (j.scroll) {
-    const { best, volumes, unlocks, turns } = j.scroll
+    const { volumes, unlocks, turns } = j.scroll
     requireValid(
       Number.isSafeInteger(turns) && turns >= 0 && Array.isArray(unlocks) && Array.isArray(volumes),
     )
@@ -82,17 +96,23 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
       unlocks.every(
         (id) =>
           typeof id === 'string' &&
-          (items.has(id) || (id.startsWith('relic:') && known([id.slice(6)], relics))),
+          (items.has(id) ||
+            (id.startsWith('spirit:') && known([id.slice(7)], recipes)) ||
+            (id.startsWith('relic:') && known([id.slice(6)], relics))),
       ),
     )
-    if (best)
-      requireValid(
-        best.ids.length >= 3 &&
-          known(best.ids, parts) &&
-          known(best.relics, relics) &&
-          known([best.enemyId], enemies) &&
-          (!best.spirit || known([best.spirit], recipes)),
-      )
+    for (const best of [j.scroll.best, j.scroll.last])
+      if (best)
+        requireValid(
+          best.ids.length >= 3 &&
+            best.ids.length <= 5 &&
+            Number.isFinite(best.damage) &&
+            typeof best.name === 'string' &&
+            known(best.ids, parts) &&
+            known(best.relics, relics) &&
+            known([best.enemyId], enemies) &&
+            (!best.spirit || known([best.spirit], recipes)),
+        )
     for (const page of volumes)
       requireValid(
         Number.isInteger(page.act) &&
@@ -200,7 +220,11 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
               typeof slot.uid === 'string' &&
               [slot.permAttackBonus, slot.permShieldBonus, slot.permMultBonus].every(Number.isFinite) &&
               (parts[slot.partId]?.axis === r.axis || parts[slot.partId]?.tier === 'junk') &&
-              (slot.enchant === 'none' || Object.hasOwn(enchants, slot.enchant)),
+              (slot.enchant === 'none' || Object.hasOwn(enchants, slot.enchant)) &&
+              (slot.extraEnchant === undefined ||
+                (slot.enchant !== 'none' &&
+                  Object.hasOwn(enchants, slot.extraEnchant) &&
+                  slot.extraEnchant !== slot.enchant)),
           ),
       ),
     )
@@ -419,7 +443,7 @@ export function Inspection() {
     function down(e: PointerEvent) {
       stop()
       block = false
-      if (e.pointerType === 'mouse' || !e.isPrimary) return
+      if (!e.isPrimary) return
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-inspect]')
       if (!el?.dataset.inspect || el.closest('.teaching,.animating')) return
       if (document.documentElement.dataset.inspectMode === 'true') {
@@ -429,6 +453,7 @@ export function Inspection() {
         display(el.dataset.inspect)
         return
       }
+      if (e.pointerType === 'mouse') return
       x = e.clientX
       y = e.clientY
       id = window.setTimeout(() => {

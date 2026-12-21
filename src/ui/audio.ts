@@ -1,46 +1,8 @@
 import { parts } from '../data'
 import type { Sound } from './motion'
 
-// Original pentatonic phrases. A note is onset in beats, scale index and
-// relative attack strength. Phrases run against a quiet open fifth.
+import { suites, voices, hallSeconds, stringSamples, type SuiteId } from './audioScore'
 const scale = [98, 110, 130.813, 146.832, 164.814, 196, 220, 261.626, 293.665, 329.628, 392, 440, 523.251]
-const score = [
-  [
-    [0, 0, 0.8],
-    [1, 5, 0.6],
-    [2, 8, 0.75],
-    [3.5, 7, 0.62],
-    [4, 6, 0.45],
-    [6, 3, 0.5],
-    [7.5, 5, 0.4],
-  ],
-  [
-    [0, 2, 0.8],
-    [1.5, 6, 0.5],
-    [2, 7, 0.6],
-    [3, 10, 0.7],
-    [4, 9, 0.6],
-    [4.5, 8, 0.3],
-    [6, 7, 0.45],
-  ],
-  [
-    [0, 3, 0.7],
-    [1, 8, 0.6],
-    [2, 11, 0.45],
-    [3.5, 10, 0.6],
-    [5, 8, 0.5],
-    [6.5, 7, 0.6],
-    [7, 6, 0.45],
-  ],
-  [
-    [0, 0, 0.78],
-    [1.5, 3, 0.5],
-    [2, 5, 0.64],
-    [3, 6, 0.3],
-    [4.5, 3, 0.5],
-    [5, 5, 0.4],
-  ],
-]
 interface Options {
   master?: number
   effects?: number
@@ -58,7 +20,6 @@ const layers = {
   climax: [0.78, 0.64, 0.94, 1],
 }
 export type MusicScene = keyof typeof layers
-const tick = 0.4 // eighth note, 75 bpm
 
 // Ascend into the next octave instead of resetting on a long relic chain.
 export function stepFrequency(index: number) {
@@ -70,7 +31,10 @@ export class Instruments {
   private readonly output: GainNode
   private readonly effects: GainNode
   private readonly music: GainNode
-  private readonly buses: GainNode[]
+  private buses: GainNode[]
+  private suite: SuiteId = 'south'
+  private channel: AudioNode
+  private strings = new Map<number, AudioBuffer>()
   private readonly air: AudioBuffer
   private beat = 0
   private beatAt = 0
@@ -82,9 +46,15 @@ export class Instruments {
     const gain = context.createGain()
     gain.gain.value = 0.58
     const limiter = context.createDynamicsCompressor()
+    limiter.threshold.value = -10
+    limiter.knee.value = 9
+    limiter.ratio.value = 9
+    limiter.attack.value = 0.003
+    limiter.release.value = 0.17
     gain.connect(limiter).connect(context.destination)
     this.output = gain
     this.effects = context.createGain()
+    this.channel = this.effects
     this.effects.connect(gain)
     this.music = context.createGain()
     this.music.gain.value = 0.28
@@ -95,13 +65,25 @@ export class Instruments {
       bus.connect(this.music)
       return bus
     })
-    const reflection = context.createDelay(0.5)
-    reflection.delayTime.value = 0.34
-    const feedback = context.createGain()
-    feedback.gain.value = 0.26
-    this.buses[0].connect(reflection).connect(feedback)
-    feedback.connect(reflection)
-    feedback.connect(this.music)
+    const hall = context.createConvolver(),
+      wet = context.createGain()
+    const response = context.createBuffer(2, Math.round(context.sampleRate * hallSeconds), context.sampleRate)
+    for (let c = 0; c < 2; c++) {
+      let seed = 241 + c,
+        lp = 0
+      const a = response.getChannelData(c)
+      for (let i = 0; i < a.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        lp = 0.71 * lp + 0.29 * (seed / 2147483648 - 1)
+        if (i > context.sampleRate * 0.017) a[i] = lp * (1 - i / a.length) ** 3.8
+      }
+      for (const t of [0.026, 0.042, 0.081, 0.125]) a[Math.round((t + c * 0.003) * context.sampleRate)] += 0.9
+    }
+    hall.buffer = response
+    wet.gain.value = 0.15
+    this.effects.connect(hall)
+    this.music.connect(hall)
+    hall.connect(wet).connect(gain)
     this.air = context.createBuffer(1, context.sampleRate, context.sampleRate)
     const values = this.air.getChannelData(0)
     let seed = 17
@@ -119,8 +101,22 @@ export class Instruments {
     this.effects.gain.setTargetAtTime(effects / 100, t, 0.025)
     this.music.gain.setTargetAtTime(music ? 0.28 : 0, t, 0.04)
   }
-  setMusic(scene: MusicScene) {
-    if (scene === this.scene) return
+  setMusic(scene: MusicScene, suite: SuiteId = 'south') {
+    if (scene === this.scene && this.suite === suite) return
+    if (suite !== this.suite) {
+      // Old notes keep their release into the hall while the new ensemble enters.
+      const now = this.context.currentTime
+      this.buses = this.buses.map((old) => {
+        old.gain.setTargetAtTime(0, now, 0.21)
+        const bus = this.context.createGain()
+        bus.gain.value = 0
+        bus.connect(this.music)
+        return bus
+      })
+      this.suite = suite
+      this.beat = 0
+      this.beatAt = now + 0.025
+    }
     this.scene = scene
     const now = this.context.currentTime
     this.buses.forEach(({ gain }, i) => {
@@ -135,101 +131,157 @@ export class Instruments {
     dt = 0,
     finish = hz,
     attack = 0.004,
-    channel = this.effects,
+    channel: AudioNode = this.channel,
+    wave: OscillatorType = 'sine',
   ) {
     const ctx = this.context
     const t = ctx.currentTime + dt
     const osc = ctx.createOscillator(),
       env = ctx.createGain()
+    osc.type = wave
     osc.frequency.setValueAtTime(hz, t)
     if (finish !== hz) osc.frequency.exponentialRampToValueAtTime(finish, t + length * 0.48)
     env.gain.setValueAtTime(0, t)
-    env.gain.linearRampToValueAtTime(peak, t + attack)
+    env.gain.linearRampToValueAtTime(peak, t + Math.min(attack, length * 0.69))
     env.gain.exponentialRampToValueAtTime(0.00001, t + length)
     osc.connect(env).connect(channel)
     osc.start(t)
     osc.stop(t + length + 0.02)
   }
-  private breath(hz: number, peak: number, duration: number, dt = 0, channel = this.effects) {
+  private breath(hz: number, peak: number, duration: number, dt = 0, channel: AudioNode = this.channel) {
     const ctx = this.context,
       t = ctx.currentTime + dt
     const noise = ctx.createBufferSource(),
       filter = ctx.createBiquadFilter(),
       env = ctx.createGain()
     noise.buffer = this.air
+    noise.loop = true
     filter.type = 'bandpass'
     filter.frequency.setValueAtTime(hz, t)
     filter.frequency.exponentialRampToValueAtTime(hz * 0.23, t + duration)
     filter.Q.value = 1.6
-    env.gain.setValueAtTime(peak, t)
+    env.gain.setValueAtTime(0, t)
+    env.gain.linearRampToValueAtTime(peak, t + Math.min(0.003, duration / 4))
     env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
     noise.connect(filter).connect(env).connect(channel)
     noise.start(t)
     noise.stop(t + duration)
   }
-  private drum(dt = 0, power = 1, channel = this.effects) {
+  private drum(dt = 0, power = 1, channel: AudioNode = this.channel) {
     this.tone(143, 0.52 * power, 0.62, dt, 36, 0.004, channel)
     this.tone(69, 0.36 * power, 1, dt, 41, 0.004, channel)
     this.breath(540, 0.5 * power, 0.24, dt, channel)
   }
-  private bronze(hz: number, dt = 0, power = 1, channel = this.effects) {
+  private bronze(hz: number, dt = 0, power = 1, channel: AudioNode = this.channel) {
     timbre.forEach((ratio, i) => {
       const f = hz * ratio
       if (f < this.context.sampleRate * 0.46)
         this.tone(f, (0.123 * power) / (1 + i * 0.75), 2.6 / (1 + 0.8 * i), dt, f, 0.004, channel)
     })
   }
-  private wood(hz: number, dt = 0, power = 1, channel = this.effects) {
+  private wood(hz: number, dt = 0, power = 1, channel: AudioNode = this.channel) {
     this.tone(hz, 0.38 * power, 0.18, dt, hz * 0.87, 0.004, channel)
     this.tone(hz * 2.54, 0.17 * power, 0.083, dt, hz * 2.26, 0.004, channel)
     this.tone(hz * 4.37, 0.06 * power, 0.075, dt, hz * 4.37, 0.004, channel)
     this.breath(1900, 0.35 * power, 0.062, dt, channel)
   }
+  private pan(dest: AudioNode, from: number, to = from, length = 0.14) {
+    const p = this.context.createStereoPanner()
+    const now = this.context.currentTime
+    p.pan.setValueAtTime(from, now)
+    if (to !== from) p.pan.linearRampToValueAtTime(to, now + length)
+    p.connect(dest)
+    return p
+  }
+  private pluck(hz: number, peak: number, delay: number, channel: AudioNode, slide = 1, duration = 2.15) {
+    const ctx = this.context,
+      t = ctx.currentTime + delay
+    let buffer = this.strings.get(hz)
+    if (!buffer) {
+      const samples = stringSamples(ctx.sampleRate, hz)
+      buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+      buffer.getChannelData(0).set(samples)
+      this.strings.set(hz, buffer)
+    }
+    const source = ctx.createBufferSource(),
+      wood = ctx.createBiquadFilter(),
+      env = ctx.createGain()
+    source.buffer = buffer
+    source.playbackRate.setValueAtTime(1, t)
+    source.playbackRate.exponentialRampToValueAtTime(slide, t + Math.min(0.29, duration * 0.6))
+    wood.type = 'peaking'
+    wood.frequency.value = 238
+    wood.Q.value = 1.6
+    wood.gain.value = 4.2
+    env.gain.setValueAtTime(0, t)
+    env.gain.linearRampToValueAtTime(peak, t + 0.003)
+    env.gain.setTargetAtTime(0, t + duration * 0.47, duration * 0.092)
+    source.connect(wood).connect(env).connect(channel)
+    source.start(t)
+    source.stop(t + duration)
+  }
   ambience() {
     if (this.silent || !this.background) return
     const t = this.context.currentTime
-    if (t + 0.19 < this.beatAt) return
-    const delay = Math.max(0, this.beatAt - t)
-    const [strings, wood, battle, pulse] = this.buses
-    const bar = Math.floor(this.beat / 16) % score.length
-    const step = this.beat % 16
-    const root = scale[score[bar][0][1]]
-    if (step === 0) {
-      for (const f of [root / 2, root * 0.75, root * 1.002])
-        this.tone(f, 0.12, 8, delay, f * 0.997, 1.25, strings)
+    if (t + 0.16 < this.beatAt) return
+    const dt = Math.max(0, this.beatAt - t)
+    const suite = suites[this.suite],
+      beat = 60 / suite.bpm
+    const bar = Math.floor(this.beat / 8) % 8,
+      step = this.beat % 8
+    const [strings, wood, boss, pulse] = this.buses
+    const north = this.suite === 'north',
+      west = this.suite === 'west',
+      war = this.suite === 'wilds' || this.suite === 'mirror'
+    const f = (n: number) => 130.8128 * 2 ** (n / 12)
+    const root = f(suite.bars[bar][0][1])
+    if (!step) {
+      const wind = this.pan(strings, -0.25, 0.42, beat * 4)
+      this.tone(root / 2, north ? 0.155 : 0.084, 4.6 * beat, dt, root * 0.496, 0.58, wind)
+      this.tone(
+        root * (north ? 1 : 2),
+        north ? 0.12 : 0.043,
+        4 * beat,
+        dt,
+        root * (north ? 0.988 : 2.012),
+        0.48,
+        wind,
+      )
+      this.breath(north ? 336 : 1300, north ? 0.49 : 0.068, beat * 4.5, dt, wind)
     }
-    if (step === 14 && !(bar % 2)) this.bronze(root * 4, delay, 0.64, strings)
-    for (const [time, index, amplitude] of score[bar]) {
-      if (time * 2 !== step) continue
-      const hz = scale[index]
-      for (let h = 1; h <= 7; h++) {
-        const f = hz * h * (1 + 0.00016 * h * h)
-        this.tone(f * 1.006, (amplitude * 0.4) / (h * h), 4 / Math.sqrt(h), delay, f, 0.012, strings)
-      }
-      this.tone(hz * 0.995, 0.045, 2.8, delay + 0.02, hz * 1.012, 0.14, strings)
+    for (const [start, n] of suite.bars[bar]) {
+      if (start !== step) continue
+      const hz = f(n)
+      const right = this.pan(strings, (bar % 2 ? 1 : -1) * 0.23)
+      this.pluck(
+        hz,
+        (west ? 0.62 : north ? 0.32 : 0.47) * (step % 2 ? 0.76 : 1),
+        dt,
+        right,
+        step === 5 ? 1.044 : 1,
+      )
+      if (west && !(step % 2)) this.bronze(hz * 1.5, dt, 0.64, this.pan(strings, 0.32))
+      if (!west && !war && !step) this.tone(hz * 3, 0.072, 2.8, dt, hz * 3.018, 0.18, strings)
+      if (war && n % 12 === 6) this.tone(f(7), 0.11, beat * 1.75, dt, f(7), 0.04, strings, 'triangle')
     }
     if (layers[this.scene][1]) {
-      if (step % 4 === 0) this.drum(delay, 0.24, wood)
-      else if (step % 2 === 0) this.wood(step === 6 ? 322 : 281, delay, 0.3, wood)
-      else if (step % 8 === 7) this.wood(419, delay, 0.12, wood)
+      if (step % 4 === 0) this.drum(dt, war ? 0.48 : 0.21, wood)
+      else if (step % 2 === 0 || (west && step === 7))
+        this.wood(step === 6 ? 322 : 245, dt, 0.28, this.pan(wood, step === 2 ? 0.33 : -0.33))
     }
     if (layers[this.scene][2]) {
-      if (step % 4 === 0) {
-        this.tone(root * 0.5, 0.31, 2.6, delay, root * 0.496, 0.11, battle)
-        this.tone(root, 0.105, 2, delay, root * 0.99, 0.15, battle)
-      }
-      if ([0, 3, 6, 8, 12, 15].includes(step)) this.drum(delay, step % 4 ? 0.37 : 0.72, battle)
-      if (step % 8 === 0) this.bronze(root * (step ? 1.5 : 1), delay, 0.94, battle)
+      if ((war ? [0, 2, 3, 5, 6] : [0, 3, 6]).includes(step)) this.drum(dt, step % 4 ? 0.35 : 0.56, boss)
+      if (!step) this.bronze(root, dt, 0.84, boss)
     }
-    if (layers[this.scene][3]) {
-      this.tone(106, 0.48, 0.26, delay, 42, 0.017, pulse)
-      this.tone(129, 0.31, 0.19, delay + 0.126, 54, 0.01, pulse)
-      const top = scale[7 + ((step + bar * 3) % 5)]
-      this.tone(top, 0.113, 0.78, delay, top * 1.002, 0.033, pulse)
-      this.tone(top * 1.5, 0.058, 0.48, delay + 0.19, top * 1.49, 0.015, pulse)
+    if (war || layers[this.scene][3]) {
+      const ch = this.pan(war ? wood : pulse, step % 2 ? 0.28 : -0.28)
+      this.wood(740 + step * 42, dt, war ? 0.15 : 0.22, ch)
+      if (this.suite === 'mirror') this.wood(926, dt + beat * 0.25, 0.1, ch)
+      this.tone(106, 0.31, 0.25, dt, 47, 0.015, pulse)
+      this.tone(143, 0.18, 0.16, dt + 0.13, 53, 0.01, pulse)
     }
-    this.beat++
-    this.beatAt = t + delay + tick
+    this.beat = (this.beat + 1) % 64
+    this.beatAt = t + dt + beat * 0.5
   }
   // Bowed bronze and stone under load. Pitch and spectral centroid move
   // independently, so winding up a drum never sounds like a pitched click.
@@ -248,12 +300,72 @@ export class Instruments {
     volume.gain.setValueAtTime(0.00001, t)
     volume.gain.linearRampToValueAtTime(peak, t + duration * 0.57)
     volume.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    source.connect(filter).connect(volume).connect(this.effects)
+    source.connect(filter).connect(volume).connect(this.channel)
     source.start(t, 0.07 + (from % 57) * 0.01)
     source.stop(t + duration + 0.01)
   }
+  private call(id: keyof typeof voices, power: number) {
+    const [duration, hz] = voices[id],
+      t = duration / Math.min(4, this.pace)
+    const note = (f: number, start: number, len: number, g: number, end = f, type: OscillatorType = 'sine') =>
+      this.tone(f, g * power, t * len, t * start, end, 0.008, this.channel, type)
+    switch (id) {
+      case 'taotie':
+        this.scrape(1700, 64, 0.92 * power, t, 0, 0.8)
+        for (const k of [1, 1.96, 3.08, 4.18]) note(hz * k, 0, 1, 0.33 / k, hz * k * 0.72)
+        break
+      case 'fuzhu':
+        for (const [i, k] of [1, 1.125, 1.5, 2, 2.25].entries())
+          note(hz * k, i * 0.12, 0.51, 0.12, hz * k * 1.02)
+        this.breath(1800, 0.14 * power, t)
+        break
+      case 'yinglong':
+        note(hz, 0, 1, 0.35, 32, 'triangle')
+        for (let i = 0; i < 6; i++) this.breath(7200 / (i + 1), 0.79 * power, t * 0.18, i * i * t * 0.031)
+        this.scrape(250, 54, 1.1 * power, t)
+        break
+      case 'fox':
+        this.pluck(hz, 0.51 * power, 0, this.channel, 1.48, t)
+        note(hz * 3, 0.2, 0.8, 0.12, hz * 3.75)
+        note(hz * 4, 0.26, 0.7, 0.073, hz * 3.72)
+        break
+      case 'fenghuang':
+        for (const [i, k] of [1, 1.125, 1.25, 1.5, 1.667].entries()) {
+          note(hz * k, i * 0.12, 0.52, 0.119, hz * k * 1.14)
+          note(hz * k * 2, i * 0.12, 0.42, 0.039, hz * k * 2.28)
+        }
+        this.scrape(540, 2200, 0.43 * power, t)
+        break
+      case 'bifang':
+        for (const n of [0, 0.045, 0.32, 0.49, 0.67, 0.85])
+          this.breath(3600 + n * 1700, 0.87 * power, t * 0.12, n * t)
+        note(hz, 0.07, 0.86, 0.43, 49, 'triangle')
+        break
+      case 'xuanwu':
+        for (const k of [1, 2.05, 3.9]) note(hz * k, 0, 1, 0.42 / k, hz * k * 0.96)
+        this.scrape(330, 93, 0.65 * power, t)
+        break
+      case 'qiongqi':
+        note(hz, 0, 0.94, 0.19, 41, 'sawtooth')
+        note(hz * 1.04, 0.12, 0.88, 0.14, 55, 'sawtooth')
+        this.scrape(903, 4800, 0.68 * power, t, 0, 6)
+        break
+      case 'baize':
+        for (const [i, k] of [1, 1.25, 1.5].entries()) {
+          note(hz * k, 0.29 * i, 0.42, 0.19)
+          note(hz * k * 2.72, 0.29 * i, 0.31, 0.046)
+        }
+        break
+      case 'qilin':
+        for (const k of [1, 1.25, 1.5, 2]) {
+          note(hz * k, 0, 1, 0.15 / k)
+          note(hz * k * 2.06, 0, 0.84, 0.044)
+        }
+    }
+  }
   private launch(kind: string, power: number) {
-    const seconds = (['yinglong', 'taotie', 'fox', 'fuzhu'].includes(kind) ? 0.49 : 0.348) / this.pace
+    if (Object.hasOwn(voices, kind)) return this.call(kind as keyof typeof voices, power)
+    const seconds = 0.348 / this.pace
     this.scrape(130, 1050, 0.59 * power, seconds * 1.1)
     if (['wood', 'spike', 'claw'].includes(kind)) {
       for (let i = 0; i < 4; i++) this.wood(165 + i * 40, i * seconds * 0.17, 0.53 * power)
@@ -282,6 +394,13 @@ export class Instruments {
   }
   private strike(kind: string, power: number) {
     const dt = 1 / this.pace
+    if (Object.hasOwn(voices, kind)) {
+      const f = voices[kind as keyof typeof voices][1]
+      this.pluck(f, 0.47 * power, 0.01, this.channel, 0.94, 0.55)
+      if (kind === 'qilin' || kind === 'baize' || kind === 'xuanwu') this.bronze(f, 0, 0.72 * power)
+      if (kind === 'bifang' || kind === 'fenghuang') kind = 'fire'
+      if (kind === 'qiongqi') kind = 'claw'
+    }
     this.drum(0, power)
     this.tone(190, 0.36 * power, 0.24, 0, 55)
     this.breath(2900, 0.6 * power, 0.18)
@@ -308,9 +427,15 @@ export class Instruments {
       this.breath(395, 0.79 * power, 0.7)
     }
   }
-  play: Sound = (name, id, power = 1) => {
+  play: Sound = (name, id, power = 1, position) => {
     if (this.silent) return
     const speed = this.pace
+    this.channel = this.pan(
+      this.effects,
+      position?.from ?? 0,
+      position?.to,
+      (position?.seconds ?? 0.18) / speed,
+    )
     switch (name) {
       case 'wind':
         this.wood(135, 0, 0.53)
@@ -395,6 +520,16 @@ export class Instruments {
         this.bronze(196)
         this.bronze(392, 0.1)
         break
+      case 'chain':
+        this.scrape(4800, 160, 0.53, 0.24 / speed, 0.04, 2)
+        this.drum(0.16 / speed, 0.92)
+        for (const [i, hz] of [810, 1210, 990, 1570].entries())
+          this.bronze(hz, (0.14 + i * 0.042) / speed, 0.43)
+        break
+      case 'dusk':
+        this.scrape(180, 3600, 0.32, 0.42 / speed, 0, 3)
+        this.bronze(293, 0.19 / speed, 0.44)
+        break
       case 'unlock':
         this.wood(297, 0, 0.55)
         this.wood(490, 0.026, 0.38)
@@ -403,7 +538,9 @@ export class Instruments {
         this.drum(0.015, 0.45)
         this.wood(375)
         this.wood(269, 0.046)
-        this.bronze(660, 0.014, 0.35)
+        this.bronze(660, 0.014, 0.52)
+        this.breath(5600, 0.52, 0.055)
+        this.tone(1398, 0.2, 0.19, 0.005, 1120)
         break
       case 'card':
         this.breath(3700, 0.48, 0.27)
@@ -448,9 +585,11 @@ export class Instruments {
 let context: AudioContext | undefined
 let audio: Instruments | undefined
 let scene: MusicScene = 'scroll'
-export function setMusic(next: MusicScene) {
+let suite: SuiteId = 'south'
+export function setMusic(next: MusicScene, score: SuiteId = 'south') {
   scene = next
-  audio?.setMusic(next)
+  suite = score
+  audio?.setMusic(next, score)
 }
 export function unlockAudio(options: Options) {
   if (!window.AudioContext) return
@@ -458,7 +597,7 @@ export function unlockAudio(options: Options) {
     context = new AudioContext()
     audio = new Instruments(context)
     audio.mix(options)
-    audio.setMusic(scene)
+    audio.setMusic(scene, suite)
     audio.ambience()
     window.setInterval(() => {
       if (context?.state === 'running') audio?.ambience()

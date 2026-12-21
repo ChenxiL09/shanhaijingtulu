@@ -1,4 +1,4 @@
-import { enchants, relics, upgradeId } from '../data'
+import { cards, slotEnchants, enchants, relics, upgradeId } from '../data'
 import type { BattleState } from './battleTypes'
 import { pick, shuffle } from './rng'
 
@@ -22,6 +22,20 @@ const legacyGift = (d: Daily) => pick({ seed: d.day ^ 0x8f3cd }, Object.keys(rel
 export function ruleText(d: Daily) {
   const [title, text] = conditions[d.rule]
   return title + '　·　' + (d.rule === 'hoard' ? '开局携「' + relics[legacyGift(d)].name + '」入山。' : text)
+}
+export function dailyStatus(d: Daily, b: BattleState) {
+  switch (d.rule) {
+    case 'cycle':
+      return '生效 ×' + (b.doubleCycle ? '5' : '2.5')
+    case 'carve':
+      return '各轴现有 ' + b.reels.map((r) => r.slots.length).join(' / ') + ' 槽'
+    case 'ink':
+      return '全盘现有 ' + b.reels.flatMap((r) => r.slots.flatMap(slotEnchants)).length + ' 道附魔'
+    case 'scroll':
+      return '牌库现有 ' + b.deck.filter((id) => cards[id].upgraded).length + ' 张淬炼牌'
+    case 'hoard':
+      return b.relics.includes(legacyGift(d)) ? '仍在身侧' : '已离身'
+  }
 }
 export function grantDaily(b: BattleState, d: Daily) {
   const rng = { seed: d.day ^ 0xfcd51 }

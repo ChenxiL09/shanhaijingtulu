@@ -12,7 +12,7 @@
 .schemes input,
 .redistribute {
   padding: 7px 13px;
-  background: #081a1cbb;
+  background: #191816bb;
   border: 1px solid #ad936269;
   font: 18px var(--serif);
   color: #d9cea7;
@@ -47,7 +47,7 @@
 .recipe-scan span {
   display: block;
   max-height: 58px;
-  scrollbar-color: #a88450 #06191a;
+  scrollbar-color: #a88450 #171614;
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -77,7 +77,7 @@
   line-height: 1.4;
   padding: 7px 0;
   color: #e2d2b4;
-  background: linear-gradient(90deg, transparent, #153831c9 25% 75%, transparent);
+  background: linear-gradient(90deg, transparent, #2d2b27c9 25% 75%, transparent);
   margin: 6px 0;
 }
 .calling b {
@@ -118,13 +118,13 @@
 .ladder-book em {
   color: var(--gold);
   font: 20px var(--brush);
-  border: 1px solid #dc9c50;
+  border: 1px solid #c69d5e;
   padding: 4px;
 }
 .game .gilt {
   box-shadow:
-    inset 0 0 30px #f8b74450,
-    inset 0 0 0 2px #d5b271;
+    inset 0 0 30px #dfaa5a50,
+    inset 0 0 0 2px #bfa275;
 }
 .ladder-book article {
   height: 470px;
@@ -174,15 +174,15 @@
   place-items: center;
   color: #ffefb9;
   box-shadow:
-    inset 0 0 0 5px #13262b,
+    inset 0 0 0 5px #24221f,
     inset 0 0 0 6px #aa8a50,
-    inset 0 0 55px #158d7645;
-  outline: 1px solid #e1bd78;
+    inset 0 0 55px #577a6b45;
+  outline: 1px solid #caab7d;
   background:
-    radial-gradient(circle, #18423a 44%, transparent 45%),
-    repeating-conic-gradient(#dfaa58 0deg 1deg, #0b2124 1deg 9deg);
+    radial-gradient(circle, #34322d 44%, transparent 45%),
+    repeating-conic-gradient(#c8a165 0deg 1deg, #1f1d1a 1deg 9deg);
 }
 .tower-dial svg {
-  fill: #eabe7744;
-  filter: drop-shadow(0 0 7px #ce792f);
+  fill: #d2b17d44;
+  filter: drop-shadow(0 0 7px #b98b44);
 }

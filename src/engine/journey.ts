@@ -1,3 +1,4 @@
+import { hasEnchant, setPrimary } from '../data/equipment'
 import { placeVisitor, meeting, type Visitor } from './reunion'
 import { dailyFor, grantDaily, type Daily } from './daily'
 import {
@@ -12,7 +13,7 @@ import {
   type Gear,
 } from './legacy'
 import { canLearn, nodes } from './roots'
-import { closeVolume, inscribeFinds, inscribeStrike, type RunScroll } from './scroll'
+import { closeVolume, inscribeFinds, inscribeNew, inscribeStrike, type RunScroll } from './scroll'
 import type { BattleState, VisualEvent } from './battleTypes'
 import { trialBattle, track, settleChallenge, featEarned, type Metrics } from './challenges'
 import { enterGate, towerReward, learnStar } from './tower'
@@ -124,6 +125,8 @@ function claimMark(j: JourneyState, mark: Mark) {
   return true
 }
 export interface JourneyState {
+  rareSpent?: boolean
+  undoMetrics?: Metrics
   daily?: Daily
   visitor?: Visitor
   scroll?: RunScroll
@@ -172,6 +175,7 @@ export type Purchase = 'part' | 'card' | 'relic'
 type Enchant = Exclude<SlotEnchantType, 'none'>
 export type JourneyAction =
   | { type: 'retry' | 'nextChallenge' }
+  | { type: 'imprint'; index: number }
   | { type: 'craft'; sacrifice?: string }
   | { type: 'temper' | 'mutate'; index: number }
   | { type: 'sell'; uid: string }
@@ -453,7 +457,7 @@ function offerMutations(j: JourneyState) {
   const marks = shuffle(rng, [...primeEnchants, ...baseEnchants])
   for (const slot of slots.sort((a, b) => Number(a.enchant !== 'none') - Number(b.enchant !== 'none'))) {
     if (options.some((o) => o.uid === slot.uid)) continue
-    const enchant = marks.find((id) => id !== slot.enchant && !options.some((o) => o.enchant === id))
+    const enchant = marks.find((id) => !hasEnchant(slot, id) && !options.some((o) => o.enchant === id))
     if (enchant) options.push({ uid: slot.uid, enchant })
     if (options.length === 3) break
   }
@@ -469,7 +473,7 @@ function applyMutation(j: JourneyState, index: number) {
   if (choice.partId) {
     if (parts[choice.partId]?.tier !== 'rare' || !changePart(j.battle, slot.uid, choice.partId)) return false
   } else if (choice.enchant && enchants[choice.enchant]) {
-    slot.enchant = choice.enchant
+    setPrimary(slot, choice.enchant)
   } else return false
   const label = from + ' → ' + (choice.partId ? parts[choice.partId].name : enchants[choice.enchant!].name)
   if (j.loot) j.loot.mutation = label
@@ -481,17 +485,33 @@ function applyMutation(j: JourneyState, index: number) {
 }
 
 // Called once the visual queue and any naming prompt have finished.
-export function afterBattle(state: JourneyState, events: VisualEvent[] = []): JourneyState {
+export function afterBattle(
+  state: JourneyState,
+  events: VisualEvent[] = [],
+  archivedSpirits: readonly string[] = [],
+): JourneyState {
   if (state.scene !== 'battle') return state
   if (events.length) {
     const outer = state.mode === 'challenge' && challenges[state.level - 1]?.bonus === 'changes'
-    state = { ...state, metrics: track(state.battle, state.metrics, events, outer) }
+    const undoMetrics = state.battle.undo && events[0].type === 'card' ? state.metrics : undefined
+    state = {
+      ...state,
+      undoMetrics,
+      metrics:
+        events[0].type === 'undo' && state.undoMetrics
+          ? state.undoMetrics
+          : track(state.battle, state.metrics, events, outer),
+    }
     if (events.some((e) => e.type === 'evolve')) {
       collectOwned(state)
       inscribeFinds(state)
     }
     const strike = events.find((e) => e.type === 'strike')
-    if (strike) inscribeStrike(state, strike)
+    if (strike) {
+      inscribeStrike(state, strike)
+      const spirit = strike.result.formation.recipeId
+      if (spirit && !archivedSpirits.includes(spirit)) inscribeNew(state, ['spirit:' + spirit])
+    }
     const hit = strike?.result
     if (hit)
       state.lastStrike = {
@@ -760,7 +780,7 @@ function omen(j: JourneyState, e: Effect): string {
             rewrite(s, initialSlots[r.axis][0])
             n++
           }
-      if (!n) body.slots[0].enchant = 'omni_pattern'
+      if (!n) setPrimary(body.slots[0], 'omni_pattern')
       return n ? '修补 ' + n + ' 枚废槽' : '躯轴首槽 · 万象纹'
     }
     case 'copy': {
@@ -809,7 +829,7 @@ function omen(j: JourneyState, e: Effect): string {
       const s = tail.slots.at(-1)!
       if (randInt(b, 10) < 6) {
         if (junk(s)) rewrite(s, 'feather')
-        s.enchant = 'crimson_gold'
+        setPrimary(s, 'crimson_gold')
         s.permAttackBonus += 10
         return '赤金落印 · ' + parts[s.partId].name + ' 永久攻 +10'
       }
@@ -971,8 +991,24 @@ function temper(j: JourneyState, index: number) {
   return true
 }
 
+// The rare offer follows the run seed, independent of rerolls, deck and route RNG.
+export function rareGift(j: Pick<JourneyState, 'mode' | 'initialSeed' | 'rareSpent'>) {
+  if (j.mode !== 'campaign' || j.rareSpent) return
+  const roll = randInt({ seed: j.initialSeed ^ 0x8f109c17 }, 100)
+  return roll < 9 ? 'double' : roll < 18 ? 'imprint' : undefined
+}
+
 function altar(j: JourneyState, a: JourneyAction) {
   const b = j.battle
+  if (a.type === 'imprint') {
+    if (rareGift(j) !== 'imprint' || !Number.isInteger(a.index) || !cards[b.deck[a.index]]?.upgraded)
+      return false
+    const id = b.deck[a.index]
+    b.deck.push(id)
+    j.rareSpent = true
+    finish(j, '拓印秘牌 · ' + cards[id].name + ' 入匣')
+    return true
+  }
   if (a.type === 'temper') return temper(j, a.index)
   if (a.type === 'continue') {
     finish(j)
@@ -1077,11 +1113,24 @@ function forge(j: JourneyState, a: JourneyAction) {
     if (stock.enchants && !stock.enchants.includes(a.id)) return false
     const ench = enchants[a.id]
     const slot = b.reels.flatMap((r) => r.slots).find((s) => s.uid === a.uid)
-    if (!ench || !slot || parts[slot.partId].tier === 'junk' || slot.enchant === a.id || j.gold < ench.price)
+    if (
+      !ench ||
+      !slot ||
+      parts[slot.partId].tier === 'junk' ||
+      hasEnchant(slot, a.id) ||
+      slot.extraEnchant ||
+      j.gold < ench.price
+    )
       return false
     j.gold -= ench.price
-    slot.enchant = a.id
-    j.notice = parts[slot.partId].name + ' · 已附' + ench.name
+    if (rareGift(j) === 'double' && slot.enchant !== 'none') {
+      j.rareSpent = true
+      slot.extraEnchant = a.id
+      j.notice = '双附魔神槽 · ' + enchants[slot.enchant].name + ' ＋ ' + ench.name
+    } else {
+      slot.enchant = a.id
+      j.notice = parts[slot.partId].name + ' · 已附' + ench.name
+    }
     return true
   }
   if (a.type !== 'buy') return false
@@ -1129,7 +1178,10 @@ function secret(j: JourneyState, a: JourneyAction) {
     keep.permAttackBonus += p.baseAttack + feed.permAttackBonus
     keep.permShieldBonus += p.baseShield + feed.permShieldBonus
     keep.permMultBonus = Number((keep.permMultBonus + p.addMult + feed.permMultBonus).toFixed(3))
-    if (keep.enchant === 'none') keep.enchant = feed.enchant
+    if (keep.enchant === 'none') {
+      keep.enchant = feed.enchant
+      if (feed.extraEnchant) keep.extraEnchant = feed.extraEnchant
+    }
     removeSlot(r, feed)
     const b = j.battle
     b.severed = (b.severed ?? 0) + 1

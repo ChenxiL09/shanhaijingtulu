@@ -93,11 +93,11 @@
 
 /* Tint only the shared figure. Keep metal tips, eyes and jewels bright. */
 .effigy-yulu image {
-  filter: url(#ink-cut) hue-rotate(162deg) saturate(1.5) brightness(1.16) drop-shadow(0 0 6px #6cffe94d);
+  filter: url(#ink-cut) hue-rotate(162deg) saturate(1.5) brightness(1.16) drop-shadow(0 0 6px #9dddc24d);
 }
 .effigy-cangfeng image {
   filter: url(#ink-cut) hue-rotate(183deg) saturate(0.62) contrast(1.12) brightness(1.3)
-    drop-shadow(0 3px 4px #05091cbb);
+    drop-shadow(0 3px 4px #191816bb);
 }
 .effigy-yulu.beast-rank-1,
 .effigy-cangfeng.beast-rank-1 {
@@ -137,7 +137,7 @@
 .effigy-yulu[data-intent='骤雨'] .rain-thread {
   opacity: 1;
   stroke-width: 2.5;
-  filter: drop-shadow(0 0 4px #86fff5);
+  filter: drop-shadow(0 0 4px #9dddc2);
   animation-duration: 0.7s;
 }
 .game.simple :is(.wing-near, .wing-rear) {
@@ -183,7 +183,7 @@
 .j-portrait .variant-beast {
   width: 355px;
   height: 278px;
-  filter: drop-shadow(3px 8px 12px #080b0fb0);
+  filter: drop-shadow(3px 8px 12px #0f0f0eb0);
 }
 .j-procession .variant-beast {
   height: 200px;
@@ -214,14 +214,11 @@
 .game .creature .slice.art-bronzeHide,
 .game img[src$='#inlay-bronzeHide'],
 .game .j-scene img.j-beast[src$='#inlay-bronzeHide'] {
-  filter: url(#bronze-patina) drop-shadow(0 4px 6px #030807ad);
+  filter: url(#bronze-patina) drop-shadow(0 4px 6px #0a0a09ad);
 }
 .game .j-scene .j-tile:has(> img[src$='#inlay-bronzeHide']) {
-  border-color: #d1ac69;
-  background:
-    radial-gradient(ellipse at 50% 28%, #29695f70, transparent 61%),
-    linear-gradient(150deg, #0c262abf, #0e2422dc 57%, #091312e8),
-    url(/art/iron.webp) center/auto 145%;
+  background: radial-gradient(ellipse at 50% 28%, #35443b, #201d19 59%, var(--char));
+  border-color: var(--line);
 }
 @media (prefers-reduced-motion: no-preference) {
   .game:not(.simple) .animal .creature {

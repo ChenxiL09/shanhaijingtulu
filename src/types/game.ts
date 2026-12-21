@@ -1,7 +1,14 @@
 export type ElementType = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wild'
 export type GenusType = 'beast' | 'scale' | 'bird' | 'deity' | 'eldritch' | 'wild'
 export type ReelAxisType = 'head' | 'body' | 'tail' | 'wing' | 'aura'
-export type SlotEnchantType = 'none' | 'crimson_gold' | 'soul_jade' | 'omni_pattern' | 'taichu_ink' | 'azure_plume' | 'thunder_seal'
+export type SlotEnchantType =
+  | 'none'
+  | 'crimson_gold'
+  | 'soul_jade'
+  | 'omni_pattern'
+  | 'taichu_ink'
+  | 'azure_plume'
+  | 'thunder_seal'
 
 export interface EvolutionBranch {
   targetPartId: string
@@ -65,6 +72,7 @@ export interface ReelSlotInstance {
   uid: string
   partId: string
   enchant: SlotEnchantType
+  extraEnchant?: Exclude<SlotEnchantType, 'none'>
   permAttackBonus: number // 局内永久成长攻
   permShieldBonus: number // 局内永久成长盾
   permMultBonus: number // 局内永久成长倍率

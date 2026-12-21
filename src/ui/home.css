@@ -3,7 +3,7 @@
   inset: 0;
   isolation: isolate;
   overflow: hidden;
-  background: #061119;
+  background: #171614;
 }
 .home > .landscape,
 .title-shadow,
@@ -25,15 +25,15 @@
   height: 505px;
   border-radius: 50%;
   background:
-    linear-gradient(#b8321bdb, #ef632eae 57%, transparent),
+    linear-gradient(#a73829db, #d79e48ae 57%, transparent),
     repeating-linear-gradient(-6deg, transparent 0 4px, #59170833 6px, #94250b0a 9px);
   box-shadow:
-    inset 0 0 55px #fc79333f,
-    0 0 100px #d5451244;
+    inset 0 0 55px #e2a84e3f,
+    0 0 100px #bf862f44;
   mask-image: linear-gradient(#000, #000 40%, transparent);
 }
 .home > .zodiac {
-  color: #ffcf80;
+  color: #e5c087;
   left: 736px;
   top: -29px;
   width: 683px;
@@ -55,13 +55,13 @@
   width: 1230px;
   left: 578px;
   bottom: 92px;
-  filter: url(#ink-cut) drop-shadow(0 14px 7px #03090b) drop-shadow(3px -4px 12px #ffd78a2b);
+  filter: url(#ink-cut) drop-shadow(0 14px 7px #0c0c0b) drop-shadow(3px -4px 12px #e5c38f2b);
   mask-image: linear-gradient(#000 65%, #000b 89%, transparent);
 }
 .home .tide {
   background:
     radial-gradient(ellipse 45% 16% at 60% 84%, #8aa1965c, transparent 80%),
-    linear-gradient(0deg, #050c10 1%, transparent 29%);
+    linear-gradient(0deg, #100f0e 1%, transparent 29%);
   mix-blend-mode: screen;
   animation: mist 14s ease-in-out alternate infinite;
 }
@@ -77,9 +77,9 @@
 }
 .title-shadow {
   background:
-    linear-gradient(90deg, #030909aa, #071114bd 18%, transparent 58%),
-    linear-gradient(0deg, #050708e0, transparent 23%),
-    radial-gradient(ellipse farthest-side at 61% 48%, transparent 62%, #0b0e14a6);
+    linear-gradient(90deg, #0b0b0aaa, #131211bd 18%, transparent 58%),
+    linear-gradient(0deg, #0a0a09e0, transparent 23%),
+    radial-gradient(ellipse farthest-side at 61% 48%, transparent 62%, #131211a6);
 }
 .home > canvas {
   mix-blend-mode: plus-lighter;
@@ -133,7 +133,7 @@
   padding: 7px 5px;
   box-shadow:
     0 0 0 2px #a02211,
-    inset 0 0 0 2px #ef8b5c;
+    inset 0 0 0 2px #d7ac6a;
   transform: rotate(9deg) translateY(-16px);
 }
 .inscription > p {
@@ -196,16 +196,16 @@
 .scribe {
   display: block;
   position: relative;
-  font: 25px/1 Georgia;
-  color: #f9d981;
+  font: 25px/1 var(--serif);
+  color: #e0bd87;
   opacity: 0.35;
 }
 .traced .scribe {
   color: white;
   opacity: 1;
   text-shadow:
-    0 0 7px #fed173,
-    0 0 17px #ff5a09;
+    0 0 7px #e4bc7e,
+    0 0 17px #e59d2f;
   animation: quill-in 0.38s cubic-bezier(0.12, 0.81, 0.23, 1);
 }
 @keyframes quill-in {
@@ -245,7 +245,7 @@
 .keepsake i {
   width: 24px;
   height: 1px;
-  background: #c99c5d;
+  background: #b49565;
 }
 .panel-choose {
   width: 1300px;
@@ -273,7 +273,7 @@
 }
 .bookmarks b {
   font: 30px var(--brush);
-  color: #d6a35d;
+  color: #c09d67;
 }
 .bookmarks .here {
   background: linear-gradient(90deg, #7d2116, transparent);
@@ -301,10 +301,10 @@
   letter-spacing: 1px;
 }
 .task-nodes i {
-  font: 26px Georgia;
+  font: 26px var(--serif);
   display: grid;
   place-items: center;
-  background: #0b1519;
+  background: #171614;
   border: 1px solid #b88e57;
   color: #dbc598;
   width: 64px;
@@ -315,11 +315,11 @@
 }
 .task-nodes button.here i {
   background: #832216;
-  color: #ffe4a2;
-  box-shadow: 0 0 21px #d783327a;
+  color: #e5caa0;
+  box-shadow: 0 0 21px #c191477a;
 }
 .task-nodes span {
-  color: #d7ac61;
+  color: #c19f6a;
   display: flex;
   gap: 3px;
 }
@@ -361,7 +361,7 @@
 }
 .challenge-sheet p {
   font-size: 17px;
-  color: #8ccdbf;
+  color: #8fb2a3;
   margin: 12px 0 0;
 }
 .game .trial-path .confirm {
@@ -401,7 +401,7 @@
 }
 .game .modal {
   background:
-    linear-gradient(#0c1c1ede, #090e0fee),
+    linear-gradient(#1a1917de, #0f0f0eee),
     var(--backdrop) center/cover;
 }
 .game .modal h2 {
@@ -416,14 +416,14 @@
 }
 .to-title {
   margin-left: 8px;
-  color: #eab96d;
+  color: #d2ae76;
 }
 .game .panel-start .machines button {
-  background: linear-gradient(0deg, #090c0dae, #1421227a);
-  box-shadow: inset 0 0 18px #020606;
+  background: linear-gradient(0deg, #0e0d0cae, #1d1c197a);
+  box-shadow: inset 0 0 18px #090908;
 }
 .game .panel-start .machines button.chosen {
-  background: radial-gradient(ellipse at top, #6553309c, #121914a8);
+  background: radial-gradient(ellipse at top, #6553309c, #171614a8);
   box-shadow: inset 0 0 28px #bb8f4640;
 }
 .game .resume-here {
@@ -492,8 +492,8 @@
 }
 .keepers button.marked {
   background: linear-gradient(0deg, #6a3618bc, transparent);
-  border-color: #ffc068;
-  color: #ffd687;
+  border-color: #e5b976;
+  color: #e5c28c;
 }
 .keepers img {
   height: 60px;
@@ -506,7 +506,7 @@
 }
 .game .kept-spirits {
   margin: 16px 0 0;
-  color: #e5bd81;
+  color: #ceb184;
   font-size: 17px;
 }
 .game .portraits img {
@@ -532,16 +532,16 @@
   left: 8.33%;
   width: 83.34%;
 }
-.outer-trial .challenge-sheet{
+.outer-trial .challenge-sheet {
   grid-template-columns: 43% 57%;
 }
-.outer-trial .challenge-sheet h3{
+.outer-trial .challenge-sheet h3 {
   margin: 5px 0 9px;
 }
-.outer-trial .challenge-sheet p{
+.outer-trial .challenge-sheet p {
   margin-top: 8px;
 }
-.outer-trial .challenge-sheet figcaption{
+.outer-trial .challenge-sheet figcaption {
   margin-top: 8px;
 }
 .trial-emblem {
@@ -551,9 +551,9 @@
   display: grid;
   place-items: center;
   isolation: isolate;
-  background: radial-gradient(ellipse,#8c51254a,transparent 68%);
+  background: radial-gradient(ellipse, #8c51254a, transparent 68%);
 }
-.trial-emblem > svg{
+.trial-emblem > svg {
   width: 94%;
   height: 100%;
   object-fit: contain;
@@ -568,14 +568,15 @@
   letter-spacing: 4px;
   color: #ffdfae;
   background: #982d1a;
-  border: 3px double #ebb56b;
+  border: 3px double #d3ae75;
   transform: rotate(-5deg);
 }
 .trial-ingredients {
   color: var(--gold);
   letter-spacing: 1px;
 }
-.outer-trial .trial-rule, .j-ledger .j-record .trial-rule {
+.outer-trial .trial-rule,
+.j-ledger .j-record .trial-rule {
   display: block;
   margin-top: 8px;
   color: #d5c4aa;
@@ -584,7 +585,7 @@
 /* Let the engraved parts appear as a group when changing an outer trial. */
 @media (prefers-reduced-motion: no-preference) {
   .game:not(.simple) .trial-emblem > svg {
-    animation: reveal-trial-spirit 260ms cubic-bezier(.16,.78,.22,1) 90ms backwards;
+    animation: reveal-trial-spirit 260ms cubic-bezier(0.16, 0.78, 0.22, 1) 90ms backwards;
   }
 }
 @keyframes reveal-trial-spirit {
@@ -596,4 +597,87 @@
     opacity: 1;
     translate: 0 0;
   }
+}
+
+.game .home {
+  background: var(--char);
+}
+.home > .landscape {
+  filter: none;
+  background-position: center bottom;
+}
+.home .red-sun {
+  width: 245px;
+  height: 245px;
+  left: 960px;
+  top: 85px;
+  background: repeating-linear-gradient(-4deg, #16141218 0 1px, transparent 2px 7px), var(--seal);
+  opacity: 0.87;
+  box-shadow: none;
+  mask-image: linear-gradient(#000 39%, transparent);
+}
+.home > .zodiac {
+  color: var(--ochre);
+  opacity: 0.68;
+  filter: none;
+}
+.game .title-shadow {
+  background:
+    linear-gradient(90deg, #161412f9 0%, #161412df 28%, transparent 56%),
+    linear-gradient(0deg, var(--char), transparent 32%);
+}
+.home .mountain-soul {
+  filter: drop-shadow(3px 6px 3px #1a171452);
+}
+.home .companion.taotie,
+.home .guardian .creature:has(.spirit-art) {
+  mask-image:
+    radial-gradient(ellipse 69% 73% at 50% 25%, black 71%, #000b 90%, transparent),
+    linear-gradient(#000 77%, transparent 99%);
+  mask-composite: intersect;
+}
+.home .tide {
+  background: radial-gradient(ellipse 38% 8% at 68% 80%, #ded9bd80, transparent);
+  mix-blend-mode: normal;
+}
+.home > canvas {
+  opacity: 0.47;
+  mix-blend-mode: normal;
+}
+.game .inscription h1 {
+  letter-spacing: -5px;
+  transform: rotate(-2deg);
+  filter: drop-shadow(2px 4px 2px #16141260);
+}
+.game .inscription h1 b {
+  font-size: 119px;
+  color: var(--paper);
+  background: none;
+  transform: none;
+  font-weight: 700;
+}
+.game .inscription h1 b:nth-child(even) {
+  transform: translateY(4px);
+}
+.game .inscription h1 i {
+  letter-spacing: 0;
+  box-shadow:
+    0 0 0 2px var(--seal),
+    inset 0 0 0 2px var(--paper);
+}
+.game .title-menu .traced > svg {
+  color: var(--seal);
+}
+.game .traced .scribe {
+  color: var(--paper);
+  text-shadow: none;
+}
+.game .title-menu b {
+  font-size: 33px;
+  letter-spacing: 4px;
+}
+.training-open {
+  color: var(--gold);
+  font-size: 16px;
+  letter-spacing: 1px;
 }

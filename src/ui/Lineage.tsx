@@ -88,11 +88,11 @@ export function SchemesBar({
           key={i}
           className={get(i) ? 'written' : ''}
           title={get(i)?.name}
-          aria-label={'方案' + '壹贰叁'[i]}
+          aria-label={'方案' + (get(i)?.name || '壹贰叁'[i])}
           aria-pressed={index === i}
           onClick={() => choose(i)}
         >
-          {'壹贰叁'[i]}
+          {get(i)?.name.slice(0, 4) || '壹贰叁'[i]}
         </button>
       ))}
       <input
