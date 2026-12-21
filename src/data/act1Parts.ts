@@ -1,6 +1,7 @@
 import type { EvolutionBranch, PartDefinition, ReelAxisType } from '../types/game'
 import { effect, part } from './partDefinition'
 import { lateParts } from './lateParts'
+import { branches, transforms } from './transformations'
 import { byId } from './registry'
 
 export const initialSlots: Record<ReelAxisType, string[]> = {
@@ -21,7 +22,7 @@ function branch(
   return { targetPartId, branchName, conditionType, requiredCount, conditionParam }
 }
 
-export const parts = byId<PartDefinition>([
+const definitions: PartDefinition[] = [
   part('tiger', '虎首', 'head', 'metal', 'beast', 14, 0, 0, '额有王文', {
     evolutions: [
       branch('zouwu', '纯血走兽出击', 'pure_beast', 4),
@@ -145,4 +146,8 @@ export const parts = byId<PartDefinition>([
   }),
 
   ...lateParts,
-])
+  ...transforms,
+]
+export const parts = byId<PartDefinition>(
+  definitions.map((p) => (branches[p.id] ? { ...p, evolutions: branches[p.id] } : p)),
+)

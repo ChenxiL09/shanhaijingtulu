@@ -1,4 +1,5 @@
 import { taxed, cardSurcharge, lawGuard, mirrored, pressureHint } from '../engine/pressure'
+import { freeFirstLock } from '../engine/controls'
 import { art, wheelKey } from './artSource'
 import { useState, useEffect, type CSSProperties } from 'react'
 import {
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import {
   cards,
+  baseCardId,
   parts,
   axisNames,
   elementNames,
@@ -43,14 +45,19 @@ import {
   type BattleAction,
 } from '../engine/combatReducer'
 import { available, currentPart, suspenseAxis, suspenseKind, evaluateFormation } from '../engine/evaluator'
-import { evolutionGoal } from '../engine/progression'
+import { evolutionGoal, nearestBranch } from '../engine/progression'
 import type { ReelState } from '../types/game'
-import { Beast, EnemyBeast, Zodiac, Corners, partArt, cardArt } from './Art'
+import { Beast, EnemyBeast, Zodiac, Corners, partArt, cardArt, PartLore } from './Art'
+import { Molt, MoltBadge } from './Molt'
 import { Ledger, forecast } from './Forecast'
 import { FiveButton } from './Compass'
 import { Resonance } from './Resonance'
 import { Impact } from './Impact'
 import type { Motion } from './motion'
+
+const nudgeDirections = (upgraded?: boolean) => (upgraded ? ([-1, 1, -2, 2] as const) : ([-1, 1] as const))
+const nudgeLabel = (value: number) =>
+  (value > 0 ? '后拨' : '前拨') + (Math.abs(value) === 2 ? '二格' : '一格')
 
 export type Panel =
   | 'laws'
@@ -201,6 +208,9 @@ const traits: Record<string, string> = {
   luwu: '奉律则破招，伤害翻倍',
   xuanwu: '玄甲蓄盾，蛇击穿盾',
   zhuyan: '撼地后飞石重击',
+  zhujian: '裂吼破多锁，双克免',
+  fei: '水木交替，克敌免疫',
+  qitu: '三首齐攻，锁翼截击',
   xiangliu: '吐息接洪流护体',
   gonggong: '次回合起逆序结算',
   zhuyin: '每转交换昼夜',
@@ -342,7 +352,11 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
         攻 {p.baseAttack + slot.permAttackBonus}　盾 {p.baseShield + slot.permShieldBonus}　倍率 +
         {format(p.addMult + slot.permMultBonus)}
       </div>
-      {p.description && <div>{p.description}</div>}
+      {p.description && (
+        <div>
+          <PartLore id={p.id} />
+        </div>
+      )}
       {p.tier !== 'junk' && (
         <div className="guard">
           {
@@ -406,22 +420,15 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
       return '护盾倍率受限　·　锁躯可解除限制'
     if (suspense !== null && canSpin(s))
       return listening === 'custom' ? '旧灵听牌 · 再转可唤回冠名真灵' : '真灵听牌 · 重转有望唤出真灵'
-    const nudge = s.hand.indexOf('nudge')
-    if (nudge !== -1 && cardCost(s, nudge) <= s.energy) {
+    const nudge = s.hand.findIndex((id, i) => baseCardId(id) === 'nudge' && cardCost(s, i) <= s.energy)
+    if (nudge !== -1) {
       for (const [i, r] of s.reels.slice(0, 3).entries()) {
         if (!available(r)) continue
-        for (const direction of [-1, 1] as const) {
+        for (const direction of nudgeDirections(cards[s.hand[nudge]].upgraded)) {
           const [variant] = combatReducer(s, { type: 'card', index: nudge, reel: i, direction })
           const f = preview(variant).formation
           if (f.kind === 'spirit')
-            return (
-              '拨云见日 · ' +
-              axisNames[r.axis] +
-              '轴' +
-              (direction === 1 ? '后拨' : '前拨') +
-              '一格可成' +
-              f.name
-            )
+            return '拨云见日 · ' + axisNames[r.axis] + '轴' + nudgeLabel(direction) + '可成' + f.name
         }
       }
     }
@@ -432,11 +439,15 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
   const pull = usePull<HTMLDivElement>(!starter || busy, simple, () => play({ type: 'spin' }))
   const lock = (i: number) => {
     if (starter) return
-    if (!s.freeLocks && !s.reels[i].locked) return notify('锁魂钉已用尽，试试「镇魂锁」或解开一轴')
+    if (!s.freeLocks && !freeFirstLock(s) && !s.reels[i].locked)
+      return notify('锁魂钉已用尽，试试「镇魂锁」或解开一轴')
     play({ type: 'lock', reel: i })
   }
   return (
-    <div {...pull} className={'wheel-bed count' + s.reels.length + (s.reversed ? ' tilted' : '')}>
+    <div
+      {...pull}
+      className={'wheel-bed count' + s.reels.length + (s.reversed !== !!s.spell.invert ? ' tilted' : '')}
+    >
       <div className="instruction">
         <span />
         <div>{hint()}</div>
@@ -565,6 +576,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                   </div>
                 )}
               </div>
+              {!hidden && !starter && !busy && <MoltBadge state={s} slot={slot} />}
               {shift && omen && <FoxOmen id={shift} direction={omen.direction} />}
               <div className="lock-row">
                 {!hidden && !starter && !busy && duel.advantage.includes(i) && (
@@ -605,10 +617,14 @@ function Resources({ state: s, open }: Controls) {
       {taxed(s) && (
         <div
           className={'oath ' + (cardSurcharge(s) || lawGuard(s) ? 'hot' : '')}
-          title="精英、首领每回合第 4 张起，每张多耗 1 灵气。锁魂钉不计张数。"
+          title={
+            s.machineId === 'fox'
+              ? '青丘免疫连牌加费，陆吾仍会叠盾。'
+              : '精英、首领每回合第 4 张起，每张多耗 1 灵气。锁魂钉不计张数。'
+          }
         >
           {lawGuard(s) ? '陆吾叠盾 +18 · ' : '本回合 ' + (s.spell.casts ?? 0) + ' 张 · '}
-          {cardSurcharge(s) ? '灵气 +1 费' : '第 4 张起 +1 费'}
+          {s.machineId === 'fox' ? '青丘免加费' : cardSurcharge(s) ? '灵气 +1 费' : '第 4 张起 +1 费'}
         </div>
       )}
       <div className="vital">
@@ -634,7 +650,8 @@ function Resources({ state: s, open }: Controls) {
       </div>
       <div className="pins">
         <LockKeyhole />
-        锁魂钉 <strong>{s.freeLocks}</strong>
+        锁魂钉 {freeFirstLock(s) && <small className="pin-gift">首锁免钉</small>}
+        <strong>{s.freeLocks}</strong>
       </div>
       {s.campaign &&
       ((s.spell.bank?.energy ?? 0) < 0 ||
@@ -668,10 +685,24 @@ export function CardFace({ id, cost }: { id: string; cost: number }) {
   return (
     <>
       <div
-        className={'card-image' + (arcanaIds.includes(id) ? ' engraved' : '')}
+        className={
+          'card-image' +
+          (arcanaIds.includes(baseCardId(id)) || (cards[id].rarity === 'special' && id !== 'repair')
+            ? ' engraved'
+            : '')
+        }
         style={{ backgroundImage: 'url(' + cardArt(id) + ')' }}
       />
-      <div className="card-title">{cards[id].name}</div>
+      <div className={'card-title' + (cards[id].upgraded ? ' tempered-title' : '')}>
+        {cards[id].upgraded ? (
+          <>
+            {cards[baseCardId(id)].name}
+            <em>+</em>
+          </>
+        ) : (
+          cards[id].name
+        )}
+      </div>
       <span className="cost">{cost}</span>
       <div
         className={
@@ -702,8 +733,8 @@ function Target({
   play: (a: CardAction) => void
   close: () => void
 }) {
-  const id = s.hand[index]
-  const card = cards[id]
+  const card = cards[s.hand[index]]
+  const id = card.scriptKey
   const note = arcanaHint(s, index)
   const [tab, select] = useState(s.reels.findIndex(available))
   function status(r: ReelState) {
@@ -722,6 +753,10 @@ function Target({
     const res = preview(after)
     const blind = s.reels[0].blinded
     const axis = opts.reel == null ? null : s.reels[opts.reel]
+    const growth =
+      axis && id === 'foxGuide' && !blind && after !== s
+        ? nearestBranch(s, axis.slots[axis.currentIndex])
+        : undefined
     return (
       <button
         disabled={after === s || (!!axis && !available(axis))}
@@ -734,6 +769,18 @@ function Target({
           {axis && id !== 'nudge' && id !== 'pick' && status(axis)}
         </strong>
         <span>{partId && !blind ? parts[partId].name : blind ? '无相' : null}</span>
+        {!blind && id === 'foxGuide' && after !== s && (
+          <span className="arcana-roll">
+            {growth
+              ? '→ ' +
+                parts[growth.branch.targetPartId].name +
+                ' · ' +
+                (growth.count + Number(card.params!.steps) >= growth.goal
+                  ? '即刻蜕变'
+                  : growth.count + Number(card.params!.steps) + '/' + growth.goal)
+              : '已臻化境 · 只抽牌'}
+          </span>
+        )}
         {!blind && id === 'almanac' && after !== s && (
           <span className="arcana-roll">
             {after.reels.map((r) => (r.brokenTurns ? '断' : currentPart(r).name)).join(' · ')}
@@ -802,16 +849,18 @@ function Target({
                   const label = axisNames[r.axis] + '轴'
                   if (id !== 'nudge') return option({ reel: i }, label, currentPart(r).id)
                   return (
-                    <div className="nudge-col" key={i}>
+                    <div className={'nudge-col' + (card.upgraded ? ' tempered-nudge' : '')} key={i}>
                       <div>
                         {label} · {r.blinded ? '无相' : currentPart(r).name}
                         {status(r)}
                       </div>
-                      {([-1, 1] as const).map((direction) =>
+                      {nudgeDirections(card.upgraded).map((direction) =>
                         option(
                           { reel: i, direction },
-                          direction === 1 ? '后拨' : '前拨',
-                          r.slots[(r.currentIndex + r.slots.length + direction) % r.slots.length].partId,
+                          card.upgraded ? nudgeLabel(direction) : direction === 1 ? '后拨' : '前拨',
+                          r.slots[
+                            (r.currentIndex + r.slots.length + (direction % r.slots.length)) % r.slots.length
+                          ].partId,
                         ),
                       )}
                     </div>
@@ -871,7 +920,7 @@ export function Battle(props: Controls) {
     if (cardCost(s, index) > s.energy) return notify('灵气不足')
     const note = arcanaHint(s, index)
     if (note?.denied) return notify(note.text)
-    if (cards[id].targetType === 'single_reel' || id === 'gather') setTarget(index)
+    if (cards[id].targetType === 'single_reel' || cards[id].scriptKey === 'gather') setTarget(index)
     else play({ type: 'card', index })
   }
   useEffect(() => {
@@ -938,6 +987,7 @@ export function Battle(props: Controls) {
         <Receipt {...props} inspect={inspect} />
         <Enemy {...props} />
         <Impact motion={motion} speed={props.speed} state={s} simple={props.simple} />
+        {motion.evolution && <Molt ids={motion.evolution} />}
         {motion.skill && <div className="skill-banner">{motion.skill}</div>}
         {motion.caption && (
           <div className="callout" key={motion.caption}>

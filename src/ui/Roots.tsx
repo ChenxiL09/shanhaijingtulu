@@ -1,3 +1,4 @@
+import { RecipeScan, SchemesBar } from './Lineage'
 import { useState } from 'react'
 import {
   CircleDot,
@@ -19,7 +20,7 @@ import {
   ScrollText,
   X,
 } from 'lucide-react'
-import { cards, elementNames, parts, machines } from '../data'
+import { baseCardId, cards, elementNames, parts, machines } from '../data'
 import {
   axes,
   basicGear,
@@ -34,9 +35,9 @@ import {
   type Gear,
   type Legacy,
 } from '../engine/legacy'
-import { lines, nodes, charms, canLearn } from '../engine/roots'
+import { benefit, lines, nodes, charms, canLearn } from '../engine/roots'
 import type { JourneyAction, JourneyState } from '../engine/journey'
-import { partArt, cardArt, Corners, Totem } from './Art'
+import { PartLore, partArt, cardArt, Corners, Totem } from './Art'
 import { sound } from './audio'
 import './roots.css'
 const icons = [
@@ -153,6 +154,17 @@ export function Workshop({
           <h2>整备机匣</h2>
           <strong>{machines[machine].name}</strong>游历 {l.wins} 胜　·　首领 {l.bosses}　·　初始悟点{' '}
           {heirloomPoints(l)}
+          <SchemesBar
+            machine={machine}
+            legacy={l}
+            draft={draft}
+            apply={(g) => {
+              update(g)
+              slot(0)
+              show('')
+            }}
+            warn={warn}
+          />
         </div>
         <div className="gear-tabs">
           {groups.map((n, i) => (
@@ -299,13 +311,24 @@ export function Workshop({
             <div className="gear-detail">
               {mark(focus)}
               <span>
-                <b>{getLabel(focus)}</b>　{info(focus)}
+                <b>{getLabel(focus)}</b>　
+                {parts[focus] ? (
+                  <>
+                    <span>
+                      攻 {parts[focus].baseAttack}　盾 {parts[focus].baseShield}　
+                    </span>
+                    <PartLore id={focus} />
+                  </>
+                ) : (
+                  info(focus)
+                )}
               </span>
             </div>
           </article>
         </div>
         <footer>
-          <span>{error || '新局采用此配置。已开始的游历不受影响。'}</span>
+          <RecipeScan pool={draft.axes} />
+          <span>{error || '保存后用于新局'}</span>
           <button className="confirm" onClick={() => save(draft)}>
             保存整备
           </button>
@@ -316,6 +339,7 @@ export function Workshop({
 }
 
 export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: JourneyAction) => void }) {
+  const [refund, ask] = useState(false)
   const [focus, view] = useState('')
   const [mode, tab] = useState(0),
     [at, select] = useState(0),
@@ -399,7 +423,26 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
           </div>
           <div className="vow">
             <b>{name}</b>
-            <span>{desc}</span>
+            <span>
+              {desc}
+              <small className="gain">{benefit(active, b)}</small>
+            </span>
+            <button
+              className="redistribute"
+              disabled={!allowed || j.gold < 40 || j.retrained || !arts.length}
+              onClick={() => {
+                if (refund) dispatch({ type: 'retrain' })
+                ask(!refund)
+              }}
+            >
+              {j.retrained
+                ? '已洗点'
+                : refund
+                  ? '确认返还 ' +
+                    nodes.filter(([id]) => arts.includes(id)).reduce((a, n) => a + n[3], 0) +
+                    ' 点？'
+                  : '洗点 · 40 妖丹'}
+            </button>
             <button
               className="confirm"
               disabled={!allowed || !ready || points < cost}
@@ -464,8 +507,8 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
                 disabled={
                   !allowed ||
                   j.gold < 25 ||
-                  b.deck[drop] === id ||
-                  b.deck.filter((x) => x === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
+                  baseCardId(b.deck[drop]) === id ||
+                  b.deck.filter((x) => baseCardId(x) === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
                 }
                 key={id}
                 data-inspect={getLabel(id) + '　' + info(id)}
@@ -522,7 +565,17 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
         <div className="reading" aria-live="polite">
           {reading ? (
             <>
-              {getLabel(reading)}　·　{info(reading)}
+              {getLabel(reading)}　·　
+              {parts[reading] ? (
+                <>
+                  <b>
+                    攻 {parts[reading].baseAttack}　盾 {parts[reading].baseShield}　
+                  </b>
+                  <PartLore id={reading} />
+                </>
+              ) : (
+                info(reading)
+              )}
               {mode === 2 && '　·　' + (reason(reading, l) || '已收录')}
             </>
           ) : (

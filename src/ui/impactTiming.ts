@@ -57,6 +57,7 @@ export function attackKind(state: BattleState, incoming: boolean, result?: Previ
     const { enemyId, intent, daylight } = state
     switch (enemyId) {
       case 'xingxing':
+      case 'zhujian':
       case 'qiongqi':
       case 'baihu':
         return 'claw'
@@ -87,6 +88,10 @@ export function attackKind(state: BattleState, incoming: boolean, result?: Previ
         return 'earth'
       case 'xiangliu':
         return intent.name.includes('息') ? 'wood' : 'water'
+      case 'fei':
+        return intent.name === '赤瘴' ? 'fire' : 'spike'
+      case 'qitu':
+        return intent.name === '唳天' ? 'storm' : 'metal'
       case 'gonggong':
         return intent.name.includes('洪') ? 'water' : 'earth'
       case 'zhuyin':

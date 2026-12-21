@@ -1,5 +1,5 @@
-// A two-entry column splits the trail into its fire and water branches.
-// A single-entry column rejoins them. Combat entries name the enemy or pool.
+// Three entries run north to south on the scroll: fire, ridge, water.
+// Confluences let the player change lanes after each short stretch.
 export const volumeNames = ['南山经', '西山经', '北山经', '大荒海内经']
 export const chapters = [
   {
@@ -7,12 +7,12 @@ export const chapters = [
       ['blessing'],
       ['xingxing'],
       ['normal'],
-      ['event', 'elite'],
-      ['altar', 'forge'],
-      ['elite', 'elite'],
+      ['event', 'normal', 'elite'],
+      ['altar', 'event', 'forge'],
+      ['elite', 'elite', 'elite'],
       ['forge'],
-      ['normal'],
-      ['event'],
+      ['normal', 'elite', 'normal'],
+      ['event', 'forge', 'altar'],
       ['altar'],
       ['boss'],
     ],
@@ -24,14 +24,14 @@ export const chapters = [
       ['blessing'],
       ['normal'],
       ['event'],
-      ['normal'],
-      ['forge', 'altar'],
-      ['elite', 'event'],
-      ['elite', 'elite'],
+      ['normal', 'elite', 'normal'],
+      ['forge', 'altar', 'altar'],
+      ['elite', 'normal', 'event'],
+      ['elite', 'elite', 'elite'],
       ['forge'],
-      ['normal'],
-      ['event'],
-      ['normal'],
+      ['normal', 'event', 'normal'],
+      ['event', 'normal', 'forge'],
+      ['normal', 'elite', 'normal'],
       ['altar'],
       ['boss'],
     ],
@@ -41,14 +41,14 @@ export const chapters = [
   {
     layers: [
       ['blessing'],
-      ['normal'],
-      ['normal'],
-      ['forge', 'event'],
-      ['altar', 'elite'],
-      ['elite', 'elite'],
+      ['normal', 'normal', 'normal'],
+      ['normal', 'elite', 'normal'],
+      ['forge', 'normal', 'event'],
+      ['altar', 'event', 'elite'],
+      ['elite', 'elite', 'elite'],
       ['event'],
       ['forge'],
-      ['normal'],
+      ['normal', 'elite', 'normal'],
       ['altar'],
       ['boss'],
     ],
@@ -69,7 +69,7 @@ export const wildlife = [
     elite: ['dijiang', 'dijiang', 'dijiang', 'fox', 'gudiaoElite'],
   },
   {
-    normal: ['xuanwu', 'xuanwu', 'zhuyan', 'zhuyan', 'zhuyan'],
+    normal: ['xuanwu', 'zhuyan', 'zhujian', 'fei', 'qitu'],
     elite: ['xiangliu', 'xiangliu', 'xiangliu', 'xiangliu', 'dijiang'],
   },
 ]
@@ -86,6 +86,7 @@ export const trailNames = {
 export const pathRules = {
   fire: { name: '火脉道', description: '火系进化进度翻倍，火攻增二成，水攻减三成。' },
   water: { name: '水脉道', description: '水系进化进度翻倍，每战胜利后回复 1 气运。', heal: 1 },
+  ridge: { name: '昆山道', description: '山中多金，沿道每场战斗额外获得 8 妖丹。', gold: 8 },
 }
 export const spoils = {
   normal: { gold: 32, relics: [] },
@@ -110,6 +111,7 @@ export const prices = {
   relic: 90,
   reroll: 10,
   craft: 60,
+  temper: 55,
 }
 
 export const blessings = [
@@ -166,7 +168,7 @@ export const stories = [
     name: '神农尝百草',
     text: '赭鞭落处，一株两叶。神农道，青者安今夕，赤者延来日。',
     choices: [
-      { id: 'rest', name: '服青叶', description: '立即回复 14 气运。', amount: 14 },
+      { id: 'rest', name: '代尝青叶', description: '为神农辨认药性，回复 14 气运。', amount: 14 },
       { id: 'life', name: '嚼赤叶', description: '气运上限与当前气运各增加 10。', amount: 10 },
     ],
   },
@@ -303,7 +305,65 @@ export const stories = [
       { id: 'coin', name: '买舟', description: '顺流拾取 18 妖丹。', amount: 18 },
     ],
   },
+  {
+    name: '邓林返照',
+    text: '昔日你曾倾水相赠。如今邓林蔽日，树中生出一枚金纹，正是夸父杖上被你握过的那一段。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'forest',
+        name: '纳日入轮',
+        description: '首轴首个可用槽永久 +9 攻。空附魔位再刻太初墨。',
+      },
+      { id: 'life', name: '饮邓林泉', description: '气运和上限增加 12。', amount: 12 },
+    ],
+  },
+  {
+    name: '东海露脊',
+    text: '精卫衔来了当年你替她背负的那块石头。海水退下三尺，石缝里长着一根青羽。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'jadeWing',
+        name: '折浪归羽',
+        description: '尾轴首个可用槽永久 +8 盾。空附魔位再刻青冥羽。',
+      },
+      { id: 'coin', name: '取海中砂', description: '拾得 90 妖丹。', amount: 90 },
+    ],
+  },
+  {
+    name: '百草成丹',
+    text: '你尝过的青叶在药圃开出白花。神农拈起一点朱砂，指尖还带着当年那一叶苦味。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'elixir',
+        name: '以药点金',
+        description: '淬炼牌库中第一张可强化的天命。若已全部淬炼，得 80 妖丹。',
+      },
+      { id: 'rest', name: '吞服灵丹', description: '回复 36 气运。', amount: 36 },
+    ],
+  },
+  {
+    name: '羿弓回响',
+    text: '那支折羽的箭飞过两卷山河，射中一簇雷云。羿循声而来，将弓弦上的雷火一并交还。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'bolt',
+        name: '引雷为弦',
+        description: '躯轴首个可用槽永久 +8 攻。空附魔位再刻玄雷印。',
+      },
+      { id: 'coin', name: '铸日为金', description: '熔得 90 妖丹。', amount: 90 },
+    ],
+  },
 ] as const
+// First-choice favours point at the corresponding return encounter. The
+// latter can appear only after crossing the chapter boundary.
+export const returningStories: Record<number, number> = { 0: 14, 1: 15, 2: 16, 3: 17 }
+export const originalStories = stories
+  .map((_, i) => i)
+  .filter((i) => !Object.values(returningStories).includes(i))
 export type Boon =
   | ReturnType<typeof boonsFor>[number]
   | (typeof chapterBlessings)[number]

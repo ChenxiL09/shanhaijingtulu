@@ -525,6 +525,7 @@
   padding-left: 17px;
 }
 .j-confirm.fire,
+.j-confirm.ridge,
 .j-confirm.water {
   display: flex;
   flex-direction: column;
@@ -936,4 +937,146 @@
   font: 32px/1.5 var(--brush);
   padding: 0 90px;
   letter-spacing: 2px;
+}
+
+.j-route .j-node.ridge {
+  --ink: #67410b;
+}
+.j-route.mesh .j-node {
+  width: 92px;
+  height: 80px;
+  gap: 6px;
+  translate: -50% -24px;
+}
+.j-route.mesh .j-node:not(.boss) .j-stone {
+  width: 47px;
+  height: 47px;
+}
+.j-route.mesh .j-caption {
+  font-size: 16px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  background: radial-gradient(ellipse, #f2d49b 58%, transparent 78%);
+  text-shadow:
+    0 0 3px #ffe4b5,
+    0 1px #fff4c3;
+}
+.j-route.mesh .j-node.here i {
+  top: -10px;
+  right: -10px;
+  font-size: 18px;
+  padding: 2px 6px;
+  border: 1px solid #ecd4a0;
+}
+.j-route.mesh .j-legend {
+  gap: 26px;
+}
+.j-route.mesh .j-forecast {
+  gap: 14px;
+  font-size: 17px;
+}
+.j-scene .j-confirm.ridge {
+  background:
+    linear-gradient(#725621c4, #492d14a8),
+    url(/art/iron.webp) center/cover;
+}
+.j-foot:has(.j-confirm.ridge) .j-confirm {
+  width: 419px;
+}
+.j-echo {
+  display: block;
+  color: var(--gold);
+  margin-top: 5px;
+}
+.j-altar {
+  gap: 23px;
+}
+.j-altar .j-tablet {
+  width: 253px;
+  padding: 20px;
+}
+.j-altar .j-tablet .j-icon {
+  margin-bottom: 14px;
+}
+.j-icon.taichu_ink {
+  color: #c5b9ff;
+}
+.j-icon.azure_plume {
+  color: #7ae8ff;
+}
+.j-icon.thunder_seal {
+  color: #ffd353;
+}
+.j-scene .j-temper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+.j-temper .j-deck {
+  width: 695px;
+  max-height: 429px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  overflow-y: auto;
+  padding: 10px;
+  scrollbar-color: var(--brass) #152320;
+}
+.j-deck .j-temper-card {
+  display: flex;
+  align-items: center;
+  padding: 6px 16px 6px 8px;
+  gap: 14px;
+  background:
+    linear-gradient(105deg, #193936, #111c1cea),
+    url(/art/jade.webp) center/cover;
+  color: var(--ivory);
+  border: 1px solid #967857;
+}
+.j-deck .j-temper-card:is([aria-pressed='true'], :enabled:hover) {
+  border-color: var(--gold);
+  background:
+    linear-gradient(105deg, #9c361cc9, #402013dd),
+    url(/art/lacquer.webp) center/cover;
+  box-shadow:
+    inset 0 0 0 3px #190c0780,
+    inset 0 0 0 4px #dcb6669e;
+}
+.j-temper-card img {
+  width: 64px;
+  height: 57px;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse, #000 50%, transparent 74%);
+}
+.j-deck .j-temper-card.gilded {
+  color: var(--gold);
+  opacity: 0.84;
+  filter: none;
+  box-shadow:
+    inset 0 0 0 3px #190c0780,
+    inset 0 0 0 4px #b8945882;
+}
+.j-temper-card small {
+  margin-left: auto;
+  color: var(--gold);
+}
+.j-temper .j-anvil {
+  width: 485px;
+  height: 415px;
+  padding: 32px 45px;
+}
+.j-temper .j-anvil strong {
+  font-size: 36px;
+}
+.j-temper .j-anvil strong:last-of-type {
+  color: var(--gold);
+}
+.j-anvil p {
+  margin: 13px 0;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.j-anvil .j-kicker {
+  margin: 12px auto 18px;
 }

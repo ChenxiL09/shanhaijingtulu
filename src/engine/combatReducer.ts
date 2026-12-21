@@ -1,3 +1,4 @@
+import { valid } from './evaluator'
 import { reapStrike, saveHand } from './roots'
 import { finishLocks, shadowIntent } from './bosses'
 import { reviveHp } from './clash'
@@ -77,6 +78,22 @@ function attack(s: BattleState, events: VisualEvent[]) {
   s.hp = Math.min(s.maxHp, s.hp + healing - result.waterHealing - selfDamage)
   events.push({ type: 'strike', result })
   s.log.unshift('第' + s.turn + '回合 · ' + formation.name + ' · 伤害 ' + hpDamage + ' · 护盾 ' + shield)
+  if (
+    s.machineId === 'kunlun' &&
+    !s.forged &&
+    (s.campaign || s.tower || s.machineArts) &&
+    (formation.kind === 'spirit' || formation.kind === 'pure')
+  ) {
+    const participating = s.reels.filter(valid)
+    const reel = participating.find((r) => r.locked) ?? participating[0]
+    const slot = reel.slots[reel.currentIndex]
+    slot.permAttackBonus += 3
+    slot.permShieldBonus += 2
+    s.forged = true
+    const text = '昆仑精铸 · ' + axisNames[reel.axis] + '轴'
+    s.log.unshift(text + '永久攻 +3、盾 +2')
+    events.push({ type: 'seal', text })
+  }
   recordStrike(s, result, events)
   if (!survive(s, events)) return
   if (s.enemyHp === 0) {
@@ -101,6 +118,13 @@ function attack(s: BattleState, events: VisualEvent[]) {
   if (result.waterHealing) s.hp = Math.min(s.maxHp, s.hp + result.waterHealing)
   if (!result.stunned) s.enemyShield += intent.shield
   if (id === 'xingxing' && result.clash.loss) next.spins--
+  const crack =
+    id === 'zhujian' && !result.stunned && s.turn % 2 === 1 && s.reels.filter((r) => r.locked).length >= 2
+  if (id === 'fei' && !result.stunned && !result.clash.advantage.length) {
+    s.reels[1].slots.push(makeSlot('rot-fei-' + s.turn, 'rot'))
+    events.push({ type: 'seal', text: '染疫' })
+    s.log.unshift('蜚 · 疫气入躯，混入腐骨')
+  }
   if (!result.stunned && (id === 'gudiao' || id === 'gudiaoElite') && s.turn % 2 === 0) {
     s.reels[1].slots.push(makeSlot('rot-' + s.turn, 'rot'))
   }
@@ -122,6 +146,11 @@ function attack(s: BattleState, events: VisualEvent[]) {
     return
   }
   beginTurn(s)
+  if (crack && s.freeLocks > 0) {
+    s.freeLocks--
+    events.push({ type: 'seal', text: '震钉' })
+    s.log.unshift('诸犍裂吼 · 本回锁魂钉 −1')
+  }
   if (result.clash.loss && s.relics.includes('bellTree') && s.costs.length) {
     const at = s.costs.indexOf(Math.max(...s.costs))
     s.costs[at] = Math.max(0, s.costs[at] - 2)

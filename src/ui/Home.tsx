@@ -38,6 +38,19 @@ const notes: Record<Path, string> = {
   sandbox: '三战定胜负，直面刑天',
 }
 export type Archive = {
+  trials?: Record<string, number>
+  ladders?: Record<
+    string,
+    {
+      floor: number
+      seed: number
+      damage: number
+      deck: string[]
+      relics: string[]
+      stars: string[]
+      axes: string[][]
+    }
+  >
   stars: Record<number, number>
   tower: number
   best: number

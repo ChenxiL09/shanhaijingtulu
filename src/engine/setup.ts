@@ -3,7 +3,7 @@ import { openingArmor } from '../data/duels'
 import { awakenTurn } from './roots'
 import type { ExpeditionTraits } from './battleTypes'
 import { intentIndex, intentScale } from './clash'
-import { cards, enemies, initialDeck, initialSlots, machines, rules } from '../data'
+import { cards, baseCardId, machineCard, enemies, initialDeck, initialSlots, machines, rules } from '../data'
 import type { ReelAxisType, ReelSlotInstance, ReelState } from '../types/game'
 import type { BattleConfig, BattleState } from './battleTypes'
 import { pick, randInt, shuffle } from './rng'
@@ -83,11 +83,16 @@ export function clearReels(reels: ReelState[]) {
   }
 }
 
-export function createBattle(config: BattleConfig & ExpeditionTraits): BattleState {
+export function createBattle(config: BattleConfig & ExpeditionTraits, opening = true): BattleState {
   const { seed, enemyId, machineId = 'bronze', trial = 0 } = config
   const maxHp = config.maxHp ?? machines[machineId].hp
   const enemyMaxHp = Math.round(enemies[enemyId].hp * (trial >= 5 ? 1.2 : 1))
   const deck = config.deck?.slice() ?? initialDeck.slice()
+  const machineArts = config.machineArts ?? (!!config.tower || (!!config.campaign && !config.deck))
+  const signature = machineCard(machineId)
+  // The personal scroll is a single starting copy. A removed copy stays
+  // removed, and a refined copy survives transitions without duplicating.
+  if (opening && machineArts && !deck.some((id) => baseCardId(id) === signature)) deck.push(signature)
   const reels = config.reels ? structuredClone(config.reels) : initialReels(machineId)
   clearReels(reels)
   if (trial >= 4) {
@@ -97,9 +102,10 @@ export function createBattle(config: BattleConfig & ExpeditionTraits): BattleSta
   }
   const state: BattleState = {
     seed,
-    ...(config.campaign
+    ...(machineArts ? { machineArts: true } : {}),
+    ...(config.campaign || config.tower
       ? {
-          campaign: true,
+          ...(config.campaign ? { campaign: true } : { tower: true }),
           ...(config.lamp ? { lamp: true } : {}),
           arts: config.arts?.slice() ?? [],
           charm: config.charm ?? '',
@@ -131,7 +137,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits): BattleSta
     costs: [],
     enemyHp: enemyMaxHp,
     enemyMaxHp,
-    enemyShield: (trial >= 2 ? 20 : 0) + (config.campaign ? openingArmor[enemyId] ?? 0 : 0),
+    enemyShield: (trial >= 2 ? 20 : 0) + (config.campaign ? (openingArmor[enemyId] ?? 0) : 0),
     intent: { name: '', attack: 0, shield: 0, description: '' },
     pendingSpecies: null,
     daylight: false,
@@ -160,7 +166,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits): BattleSta
 }
 
 export function nextBattle(previous: BattleState, enemyId: string) {
-  const fresh = createBattle({ ...previous, enemyId })
+  const fresh = createBattle({ ...previous, enemyId }, false)
   if (previous.campaign && previous.phase === 'won') {
     const due = Math.max(0, -(previous.spell.bank?.energy ?? 0))
     if (due) {
@@ -200,6 +206,7 @@ export function setIntent(state: BattleState) {
 export function beginTurn(state: BattleState) {
   const { machineId, trial, next, reels } = state
   const machine = machines[machineId]
+  const etched = state.spell.etchedUid
   state.turn++
   const first = state.turn === 1
   state.phase = 'initial'
@@ -217,6 +224,22 @@ export function beginTurn(state: BattleState) {
     r.blinded = state.enemyId === 'dijiang' && state.turn % 2 === 0
     delete r.copiedEffectsFrom
   }
+  // 留影 survives a nudge but cannot dislodge a seal or make the
+  // mandatory opening spin impossible when the other axes are broken.
+  if (etched) {
+    const reel = reels.find(
+      (r) => !r.brokenTurns && r.unlocked && r.slots.some((x) => x.uid === etched && !x.tempDisabledTurns),
+    )
+    if (
+      reel &&
+      reels.some(
+        (r) => r !== reel && r.unlocked && !r.brokenTurns && r.slots.some((x) => !x.tempDisabledTurns),
+      )
+    ) {
+      reel.currentIndex = reel.slots.findIndex((x) => x.uid === etched)
+      reel.locked = true
+    }
+  }
   if (state.enemyId === 'luwu') state.law = pick(state, ['cycle', 'shield'] as const)
   if (state.enemyId === 'gonggong' && state.turn >= 2) state.reversed = true
   setIntent(state)
@@ -226,9 +249,7 @@ export function beginTurn(state: BattleState) {
     const i = randInt(state, state.costs.length)
     state.costs[i] = Math.max(0, state.costs[i] - 1)
   }
-  if (state.campaign) {
-    pressureTurn(state)
-    awakenTurn(state, draw)
-  }
+  if (state.campaign) pressureTurn(state)
+  if (state.campaign || state.tower) awakenTurn(state, draw)
   state.next = noBonus()
 }

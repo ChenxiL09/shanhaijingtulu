@@ -205,7 +205,7 @@ test('整备未解锁时退回初始值，合法整备从首战一直延续到�
   assert.ok(gearError(gear, 'bronze', blankLegacy()))
   const blocked = createJourney({ seed: 17, gear })
   assert.equal(blocked.gear, undefined)
-  assert.deepEqual(blocked.battle.deck, initialDeck)
+  assert.deepEqual(blocked.battle.deck, [...initialDeck, 'bellCast'])
   assert.deepEqual(
     blocked.battle.reels[0].slots.map((s) => s.partId),
     initialSlots.head,
@@ -215,7 +215,7 @@ test('整备未解锁时退回初始值，合法整备从首战一直延续到�
   let j = createJourney({ seed: 17, gear, legacy })
   assert.equal(j.points, 4)
   assert.equal(j.battle.reels.length, 3)
-  assert.deepEqual(j.battle.deck, gear.deck)
+  assert.deepEqual(j.battle.deck, [...gear.deck, 'bellCast'])
   assert.deepEqual(
     j.battle.reels[0].slots.map((s) => s.partId),
     gear.axes.head,
@@ -294,7 +294,7 @@ test('真实首战获得悟点与即时新卡，领取不可重复，跨战与�
   assert.equal(retry.wins, 0)
   assert.equal(retry.points, 0)
   assert.deepEqual(retry.battle.arts, [])
-  assert.deepEqual(retry.battle.deck, initialDeck)
+  assert.deepEqual(retry.battle.deck, [...initialDeck, 'bellCast'])
 })
 
 test('精英累计与首领悟点分开记账，晋升弹窗未关闭不提前结算', () => {
@@ -347,7 +347,7 @@ test('战间删换牌逐次扣费，拒绝非法牌、同名、过量、越界�
   assert.equal(paid.gold, start.gold - 25)
   assert.equal(paid.battle.deck[0], 'marrow')
   assert.equal(start.battle.deck[0], 'nudge')
-  for (const id of ['marrow', 'repair', 'wild', 'unknown']) {
+  for (const id of ['marrow', 'repair', 'wild', 'unknown', 'gather+', 'bellCast', 'kinVow']) {
     assert.equal(journeyReducer(paid, { ...replace, id }), paid)
   }
   for (const drop of [-1, 0.5, paid.battle.deck.length])
@@ -355,7 +355,9 @@ test('战间删换牌逐次扣费，拒绝非法牌、同名、过量、越界�
   const full = createJourney({ seed: 4, legacy: experienced(), gear: prepared() })
   assert.equal(journeyReducer(full, { ...replace, id: 'wild' }), full)
   const deletion = { type: 'edit', drop: 0 } as const
-  const six = journeyReducer(full, deletion)
+  const seven = journeyReducer(full, deletion)
+  assert.equal(seven.battle.deck.length, 7)
+  const six = journeyReducer(seven, deletion)
   assert.equal(six.battle.deck.length, 6)
   assert.equal(journeyReducer(six, deletion), six)
   const poor = { ...paid, gold: 24 }

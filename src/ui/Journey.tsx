@@ -20,6 +20,7 @@ import {
   Flower2,
   Gem,
   Hammer,
+  Mountain,
   Heart,
   PawPrint,
   Pickaxe,
@@ -34,6 +35,8 @@ import {
 } from 'lucide-react'
 import {
   axisNames,
+  isUpgradeable,
+  upgradeId,
   cards,
   elementNames,
   enchants,
@@ -51,9 +54,10 @@ import { challenges, challengeChapters, feats, targetText } from '../data/challe
 import { patterns, weakness } from '../data/duels'
 import { stairways, towerRules } from '../data/tower'
 import { earned } from '../engine/challenges'
-import { gates, guardian, towerHP, towerTrial } from '../engine/tower'
+import { gates, guardian, towerHP, towerTrial, stars, towerRelic } from '../engine/tower'
 import {
   boonsFor,
+  returningStories,
   chapters,
   offerings,
   pathRules,
@@ -64,6 +68,8 @@ import {
 } from '../data/journey'
 import {
   currentNode,
+  advancedProgress,
+  salePrice,
   options,
   canChoose,
   priceOf,
@@ -75,7 +81,7 @@ import {
 } from '../engine/journey'
 import { evolutionGoal } from '../engine/progression'
 import type { ReelAxisType, ReelSlotInstance } from '../types/game'
-import { Totem, cardArt, partArt, Corners } from './Art'
+import { Totem, cardArt, partArt, Corners, PartLore } from './Art'
 import './journey.css'
 
 interface Props {
@@ -179,14 +185,7 @@ function Prize({ id, kind, onSelect }: { id: string; kind: 'part' | 'card'; onSe
       <strong>{p?.name ?? c.name}</strong>
       <span className="j-type">{p ? <PartText id={id} /> : '天命 · ' + c.cost + ' 灵气'}</span>
       {p && <PartData id={id} />}
-      <span className="j-info">
-        {p
-          ? (p.description ??
-            (p.evolutions
-              ? '可蜕变为' + p.evolutions.map((e) => parts[e.targetPartId].name).join('或')
-              : p.loreFragment))
-          : c.description}
-      </span>
+      <span className="j-info">{p ? <PartLore id={id} /> : c.description}</span>
       <span className="j-call">
         {p ? '选择替换槽位' : '加入牌库'} <ArrowRight size={18} />
       </span>
@@ -280,7 +279,9 @@ function Rewards({ journey: j, dispatch }: Props) {
           journey={j}
           axis={parts[id].axis}
           allowed={(slot) => parts[slot.partId].tier !== 'junk' && slot.partId !== id}
-          label={() => '替换此槽'}
+          label={(s) =>
+            loot.inlay && s.enchant === 'none' ? '替换并附' + enchants[loot.inlay].name : '替换此槽'
+          }
           select={(s) => dispatch({ type: 'reward', id, uid: s.uid })}
         />
       </Stage>
@@ -310,7 +311,13 @@ function Rewards({ journey: j, dispatch }: Props) {
               {loot.reforged ? ' · 重铸倍率 +' + offerings.duplicateRelicMult : ' · 已收纳'}
             </span>
           )}
-          {loot.mutation && <span>天盘异变　{loot.mutation}</span>}
+          {loot.mutation && <span>异变 · {loot.mutation}</span>}
+          {getPart && loot.inlay && (
+            <span title={enchants[loot.inlay].description}>
+              <Gem size={19} />
+              未附魔槽赠{enchants[loot.inlay].name}
+            </span>
+          )}
           <span>
             <Flame size={18} />
             气运 {j.battle.hp} / {j.battle.maxHp}
@@ -429,7 +436,7 @@ function TrialEnd({ journey: j, dispatch, onRestart }: Props) {
 function TowerRecord({ journey: j }: Pick<Props, 'journey'>) {
   const b = j.battle
   const next = Math.ceil((j.wins + 1) / towerRules.period) * towerRules.period
-  const gift = towerRules.guardRelics[next / towerRules.period - 1]
+  const gift = towerRelic(j)
   return (
     <div className="j-ledger">
       <Corners />
@@ -502,6 +509,39 @@ function TowerEnd({ journey: j, dispatch, onRestart }: Props) {
 function Stairway({ journey: j, dispatch }: Props) {
   const n = j.floor + 1
   const trial = towerTrial(n)
+  if (j.starOffer)
+    return (
+      <Stage
+        overline={'守关已破 · 第 ' + j.floor + ' 层'}
+        title="命星择一"
+        subtitle={j.notice || '择一命星，伴随本次登阶。'}
+        footer={<span>命星随行至本局结束　·　下一层 {n}</span>}
+      >
+        <div className="j-row tower-stars">
+          {j.starOffer.map((id, index) => {
+            const star = stars.find((x) => x.id === id)!
+            return (
+              <button
+                className="j-tile j-gate"
+                key={id}
+                onClick={() => dispatch({ type: 'towerStar', index })}
+              >
+                <Corners />
+                <span className="j-tag">天授命星 · {'壹贰叁'[index]}</span>
+                <span className="tower-dial">
+                  <Star size={72} />
+                </span>
+                <strong>{star.name}</strong>
+                <span className="j-details">{star.desc}</span>
+                <span className="j-call">
+                  参悟 <ArrowRight size={20} />
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </Stage>
+    )
   const gateList = gates(j)
   return (
     <Stage
@@ -520,14 +560,27 @@ function Stairway({ journey: j, dispatch }: Props) {
       }
     >
       <div className="j-row">
-        {gateList.map(({ key, enemyId, detail, partId, cost }, index) => {
+        {gateList.map(({ key, enemyId, detail, partId, cost, enchant, card }, index) => {
           const foe = enemies[enemyId]
           const oath = stairways[key]
           return (
             <button
               className={'j-tile j-gate ' + (guardian(n) ? 'j-rare' : '')}
               key={key}
-              title={foe.description}
+              data-inspect={
+                card
+                  ? cards[card].description
+                  : enchant && enchant !== 'none'
+                    ? enchants[enchant].description
+                    : foe.description
+              }
+              title={
+                card
+                  ? cards[card].description
+                  : enchant && enchant !== 'none'
+                    ? enchants[enchant].description
+                    : foe.description
+              }
               onClick={() => dispatch({ type: 'choose', index })}
             >
               <Corners />
@@ -669,7 +722,10 @@ const stopName = (n: RouteNode) =>
     : n.story != null
       ? stories[n.story].name
       : trailNames[n.kind]
-const pathInk = { fire: '#ad3e24', water: '#105d63' }
+const pathInk = { fire: '#ad3e24', ridge: '#765016', water: '#105d63' }
+const laneOf = (n: RouteNode) => (n.lane === 1 ? 'ridge' : n.path)
+const connected = (from: RouteNode, to: RouteNode, index: number) =>
+  from.next ? from.next.includes(index) : !from.path || !to.path || from.path === to.path
 const chapterLabel = (j: JourneyState) =>
   (j.act === 4 ? '终卷' : '卷' + '一二三'[j.act - 1]) + '　·　' + volumeNames[j.act - 1]
 
@@ -690,7 +746,11 @@ export function RouteMap({
     if (!n.enemyId) return n.story != null ? stories[n.story].text : trailNames[n.kind]
     const feat = feats[n.enemyId]
     return (
-      (n.sigil ? '劫印 · 首回转尽失 8 气运，双克可免。胜得战印。' : '') +
+      (n.sigil
+        ? '劫印 · 首回转尽失 8 气运，双克可免。胜得战印。'
+        : n.kind === 'elite' && j.mode === 'campaign'
+          ? '达成战功方可获法宝。'
+          : '') +
       enemies[n.enemyId].description +
       (j.mode === 'campaign'
         ? feat
@@ -700,34 +760,58 @@ export function RouteMap({
     )
   }
   const next = options(j)
+  const mesh = j.map.some((row) => row.length === 3)
+  // Project each branch from the player's recorded position. Rejoined paths
+  // remain visible even when their earlier, discarded stretch is dimmed.
+  const reachable = new Set<RouteNode>()
+  j.map.forEach((row, i) =>
+    row.forEach((node, k) => {
+      if (i < j.step) {
+        if (j.trail ? j.trail[i] === k : !node.path || node.path === j.battle.path) reachable.add(node)
+      } else if (
+        i === j.step
+          ? next.includes(node)
+          : j.map[i - 1].some((from) => reachable.has(from) && connected(from, node, k))
+      )
+        reachable.add(node)
+    }),
+  )
   const span = j.map.length > 3 ? 1160 : 560
   const point = (i: number, n: RouteNode) => ({
-    x: 680 + span * (i / (j.map.length - 1) - 0.5),
-    y: n.path ? (n.path === 'fire' ? 116 : 278) : 196 + Math.sin(i * 1.69) * 36,
+    x: 680 + span * (i / Math.max(1, j.map.length - 1) - 0.5),
+    y: mesh
+      ? n.lane != null
+        ? 78 + 101 * n.lane
+        : 179 + Math.sin(i * 1.69) * 23
+      : n.path
+        ? n.path === 'fire'
+          ? 116
+          : 278
+        : 196 + Math.sin(i * 1.69) * 36,
   })
   return (
-    <div className="j-route">
+    <div className={mesh ? 'j-route mesh' : 'j-route'}>
       <svg className="j-trails" viewBox="0 0 1360 440" aria-hidden>
         {j.map.slice(1).map((step, i) =>
           j.map[i].map((from) =>
-            step.map((to) => {
-              if (from.path && to.path && from.path !== to.path) return null
+            step.map((to, k) => {
+              if (!connected(from, to, k)) return null
               const a = point(i, from),
                 b = point(i + 1, to),
                 x = (a.x + b.x) / 2
-              const path = from.path ?? to.path
-              const blocked = path && j.battle.path && path !== j.battle.path
+              const path = laneOf(to) ?? laneOf(from)
+              const blocked = !reachable.has(from) || !reachable.has(to)
               const ink = path ? pathInk[path] : '#4d3119'
               const line =
                 'M' + a.x + ' ' + a.y + ' C' + x + ' ' + a.y + ' ' + x + ' ' + b.y + ' ' + b.x + ' ' + b.y
               return (
-                <g key={[i, from.path, to.path].join('-')} opacity={blocked ? 0.18 : 1}>
+                <g key={[i, laneOf(from), k].join('-')} opacity={blocked ? 0.18 : 1}>
                   <path d={line} stroke={ink} fill="none" strokeWidth="8" opacity=".14" />
                   <path
                     d={line}
                     stroke={ink}
                     fill="none"
-                    strokeWidth="3"
+                    strokeWidth={i + 1 === j.step ? 5 : 3}
                     strokeLinecap="round"
                     strokeDasharray={i + 1 < j.step ? undefined : '2 8'}
                   />
@@ -741,12 +825,13 @@ export function RouteMap({
         step.map((n) => {
           const Icon = nodeIcons[n.kind]
           const { x, y } = point(i, n)
-          const blocked = n.path && j.battle.path && n.path !== j.battle.path
+          const blocked = !reachable.has(n)
+          const route = laneOf(n)
           const current = !blocked && i + 1 === j.step
           const active = dispatch && next.includes(n)
           const classes = [
             'j-node',
-            n.path,
+            route,
             n.kind,
             blocked ? 'blocked' : current ? 'here' : active ? 'next' : i < j.step ? 'done' : '',
           ]
@@ -756,7 +841,7 @@ export function RouteMap({
           const tooltip = describe(n)
           return (
             <button
-              key={i + '-' + n.path}
+              key={i + '-' + route}
               className={classes}
               style={{ left: x, top: y }}
               data-inspect={label + '　' + tooltip}
@@ -766,7 +851,7 @@ export function RouteMap({
                 '第' +
                 (i + 1) +
                 '站 ' +
-                (n.path ? pathRules[n.path].name : '') +
+                (route ? pathRules[route].name : '') +
                 label
               }
               onPointerEnter={(e) => {
@@ -808,6 +893,12 @@ export function RouteMap({
                 <Flame size={21} />
                 火脉道
               </span>
+              {mesh && (
+                <span style={{ color: pathInk.ridge }}>
+                  <Mountain size={21} />
+                  昆山道
+                </span>
+              )}
               <span style={{ color: pathInk.water }}>
                 <Droplets size={21} />
                 水脉道
@@ -834,12 +925,14 @@ export function RouteMap({
 
 function Travel({ journey: j, dispatch }: Props) {
   const next = options(j)
-  const path = j.battle.path
+  const path = laneOf(currentNode(j)) ?? j.battle.path
   const foeId = next.length === 1 ? next[0].enemyId : undefined
   const feat = foeId && feats[foeId]
   const hint =
     next.length > 1
-      ? '择一条地脉，效力持续至本卷终章。'
+      ? j.trail
+        ? '沿墨迹行进，岔口可换道。轻触前方站点检视敌情与奇遇。'
+        : '择一条地脉，效力持续至本卷终章。'
       : next[0].kind === 'elite'
         ? '劫云压境 · 首回合灵气 −' + offerings.eliteMist
         : path
@@ -866,7 +959,7 @@ function Travel({ journey: j, dispatch }: Props) {
         ))
       }
       footer={next.map((n, branch) => {
-        const fork = next.length > 1 && n.path
+        const fork = next.length > 1 && laneOf(n)
         return (
           <button
             className={'j-confirm ' + (fork || '')}
@@ -919,7 +1012,9 @@ function Tablet({
 }
 
 function Encounter({ journey: j, dispatch }: Props) {
-  const event = j.scene === 'event' ? stories[currentNode(j).story!] : undefined
+  const story = j.scene === 'event' ? currentNode(j).story : undefined
+  const event = story != null ? stories[story] : undefined
+  const sequel = story != null && j.act < 3 ? stories[returningStories[story]] : undefined
   const choices = event ? event.choices : boonsFor(j.act)
   const [seen, look] = useState('')
   // This preview lives in the page. Any open panel sits above it.
@@ -935,7 +1030,9 @@ function Encounter({ journey: j, dispatch }: Props) {
   }
   return (
     <Stage
-      overline={chapterLabel(j)}
+      overline={
+        story != null && j.echoes?.includes(story) ? '因果回响 · ' + chapterLabel(j) : chapterLabel(j)
+      }
       title={event?.name ?? '起卦赐福'}
       footer={choices.map((c, i) =>
         'cardId' in c ? (
@@ -977,9 +1074,13 @@ function Encounter({ journey: j, dispatch }: Props) {
                     {choice.description}
                     <br />
                     {cards[choice.cardId].cost} 灵气 · {cards[choice.cardId].description}
+                    {index === 0 && sequel && <small className="j-echo">后卷因果 · {sequel.name}</small>}
                   </>
                 ) : (
-                  choice.description
+                  <>
+                    {choice.description}
+                    {index === 0 && sequel && <small className="j-echo">后卷因果 · {sequel.name}</small>}
+                  </>
                 )
               }
               label={
@@ -1017,21 +1118,184 @@ const mutable = (s: ReelSlotInstance) => parts[s.partId].tier !== 'junk'
 const removable = (j: JourneyState, s: ReelSlotInstance) =>
   mutable(s) && j.battle.reels.some((r) => r.slots.length > rules.minSlots && r.slots.includes(s))
 
+function Mutations({ journey: j, dispatch }: Props) {
+  const slots = j.battle.reels.flatMap((reel) => reel.slots.map((slot, index) => ({ slot, index })))
+  return (
+    <Stage
+      overline="无字天盘 · 战后异变"
+      title="天机三变"
+      subtitle="择一异变永久留在本局。升阶重置进化进度，附魔不改变部位。"
+    >
+      <div className="j-row">
+        {j.mutations!.map(({ uid, partId, enchant }, index) => {
+          const { slot, index: position } = slots.find((s) => s.slot.uid === uid)!
+          const original = parts[slot.partId]
+          const target = partId ? parts[partId] : undefined
+          const mark = enchant ? enchants[enchant] : undefined
+          return (
+            <button
+              key={uid}
+              className={'j-tile j-prize j-mutation' + (target ? ' j-rare' : '')}
+              onClick={() => dispatch({ type: 'mutate', index })}
+            >
+              <Corners />
+              <span className="j-tag">{target ? '升阶' : '附魔'}</span>
+              <PartArt id={target?.id ?? original.id} />
+              <strong>{target?.name ?? mark?.name}</strong>
+              <span className="j-type">
+                {axisNames[original.axis]} · 第 {position + 1} 槽 · {original.name}
+              </span>
+              {target && <PartData id={target.id} slot={slot} />}
+              <span className="j-info">{target ? <PartLore id={target.id} /> : mark?.description}</span>
+              <span className="j-call">
+                {target
+                  ? '升为珍稀'
+                  : slot.enchant === 'none'
+                    ? '刻入此槽'
+                    : '覆盖' + enchants[slot.enchant].name}
+                <ArrowRight size={18} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Stage>
+  )
+}
+
+type Service = Pick<Props, 'journey' | 'dispatch'> & { close: () => void }
+
+function Temper({ journey: j, dispatch, close }: Service) {
+  const { deck } = j.battle
+  const [index, select] = useState(() => deck.findIndex(isUpgradeable))
+  const id = deck[index]
+  const before = cards[id]
+  const after = id ? cards[upgradeId(id)] : undefined
+  const cost = j.scene === 'forge' ? prices.temper : 0
+  useEscape(5, true, close)
+  return (
+    <Stage
+      overline={cost ? '天工铸炉' : '女娲造物坛'}
+      title="淬炼天命"
+      subtitle={before ? '择一张手牌淬炼至 + 级。同名牌分别淬炼，本局永久生效。' : '牌库中已无可淬炼的天命。'}
+      footer={
+        <>
+          <Back onClick={close} />
+          <button
+            className="j-confirm j-temper-confirm"
+            disabled={!before || j.gold < cost}
+            onClick={() => {
+              dispatch({ type: 'temper', index })
+              close()
+            }}
+          >
+            <Hammer size={21} />{' '}
+            {cost ? '淬炼 · ' + cost + ' 妖丹' + (j.gold < cost ? ' · 不足' : '') : '淬炼 · 使用本次祭祀'}
+          </button>
+        </>
+      }
+    >
+      <div className="j-temper">
+        <div className="j-deck">
+          {deck.map((id, i) => (
+            <button
+              key={i}
+              className={'j-temper-card' + (cards[id].upgraded ? ' gilded' : '')}
+              disabled={!isUpgradeable(id)}
+              title={cards[id].description}
+              onClick={() => select(i)}
+              aria-pressed={i === index}
+            >
+              <img src={cardArt(id)} alt="" />
+              <span>{cards[id].name}</span>
+              <small>{cards[id].cost} 气</small>
+            </button>
+          ))}
+        </div>
+        {before && after && (
+          <aside key={index} className="j-tile j-anvil">
+            <Corners />
+            <strong>
+              {before.name} · {before.cost} 气
+            </strong>
+            <p>{before.description}</p>
+            <div className="j-kicker">
+              <i />
+              <FlameKindling size={29} />
+              <i />
+            </div>
+            <strong>
+              {after.name} · {after.cost} 气
+            </strong>
+            <p>{after.description}</p>
+          </aside>
+        )}
+      </div>
+    </Stage>
+  )
+}
+
+function Sale({ journey: j, dispatch, close }: Service) {
+  const [choice, select] = useState<ReelSlotInstance>()
+  const available = j.battle.reels.some((r) => r.slots.some((s) => removable(j, s)))
+  useEscape(5, true, () => (choice ? select(undefined) : close()))
+  return (
+    <Stage
+      overline="天工铸炉"
+      title="售出槽位"
+      subtitle={
+        !available
+          ? '已无可售槽位。'
+          : choice
+            ? '即将永久移除' +
+              parts[choice.partId].name +
+              (choice.enchant === 'none' ? '' : '及' + enchants[choice.enchant].name) +
+              '，失去槽位成长。'
+            : '每座铸炉收购一槽，计入刻骨。废槽不可卖，每轴至少保留 ' + rules.minSlots + ' 槽。'
+      }
+      footer={
+        <>
+          <Back onClick={close} label="返回铸炉" />
+          {choice && (
+            <button
+              className="j-confirm j-sale-confirm"
+              onClick={() => {
+                dispatch({ type: 'sell', uid: choice.uid })
+                close()
+              }}
+            >
+              售出{parts[choice.partId].name} · +{salePrice(choice)} 妖丹
+            </button>
+          )}
+        </>
+      }
+    >
+      <SlotPicker
+        journey={j}
+        allowed={(s) => removable(j, s)}
+        label={(s) => (s === choice ? '已选 · ' : '售出 · ') + salePrice(s) + ' 妖丹'}
+        select={select}
+      />
+    </Stage>
+  )
+}
+
 function Altar({ journey: j, dispatch }: Props) {
-  const [mode, setMode] = useState<'remove' | 'evolve' | 'menu'>('menu')
+  const [mode, setMode] = useState<'remove' | 'evolve' | 'menu' | 'temper'>('menu')
   const [uid, setUid] = useState('')
   const b = j.battle
   const slots = b.reels.flatMap((r) => r.slots)
   const slot = slots.find((s) => s.uid === uid)
-  const heal = restAmount(b)
+  const heal = restAmount(b, j.rested)
   const potential = (s: ReelSlotInstance) => !!parts[s.partId].evolutions
+  if (mode === 'temper') return <Temper journey={j} dispatch={dispatch} close={() => setMode('menu')} />
   if (slot && mode === 'evolve') {
     const p = parts[slot.partId]
     return (
       <Stage
         title={p.name}
         overline="指引蜕变"
-        subtitle="择一分支，推进一次。最先达成的分支决定蜕变形态。"
+        subtitle="择一分支，进度 +2。已有一半进度，直接蜕变。"
         footer={<Back onClick={() => setUid('')} />}
       >
         <div className="j-row">
@@ -1040,6 +1304,7 @@ function Altar({ journey: j, dispatch }: Props) {
             const next = parts[target]
             const goal = evolutionGoal(b, branch)
             const count = slot.evolutionProgress[target] ?? 0
+            const advanced = advancedProgress(count, goal)
             return (
               <button
                 key={target}
@@ -1053,9 +1318,11 @@ function Altar({ journey: j, dispatch }: Props) {
                   {branch.branchName}　{count}/{goal}
                 </span>
                 <PartData id={target} />
-                <span className="j-info">{next.description ?? next.loreFragment}</span>
+                <span className="j-info">
+                  <PartLore id={target} />
+                </span>
                 <span className="j-call">
-                  {count + 1 >= goal ? '立即蜕变' : '推进至 ' + (count + 1) + '/' + goal}
+                  {advanced >= goal ? '立即蜕变' : '推进至 ' + advanced + '/' + goal}
                 </span>
               </button>
             )
@@ -1097,11 +1364,15 @@ function Altar({ journey: j, dispatch }: Props) {
         </button>
       }
     >
-      <div className="j-row">
+      <div className="j-row j-altar">
         <Tablet
           title="静心休整"
           art={<Heart />}
-          info={'回复气运上限的 ' + offerings.restRatio * 100 + '%。'}
+          info={
+            j.rested
+              ? '本卷已休整，回复气运上限的 12%。'
+              : '回复气运上限的 ' + offerings.restRatio * 100 + '%。本卷再次休整效果减半。'
+          }
           label={heal ? '气运 +' + heal : '气运已满'}
           disabled={!heal}
           onClick={() => dispatch({ type: 'rest' })}
@@ -1117,7 +1388,7 @@ function Altar({ journey: j, dispatch }: Props) {
         <Tablet
           title="蜕变"
           art={<Feather />}
-          info="将一个部位的进化进度推进一次。"
+          info="部位进化进度 +2。已有一半进度则直接蜕变。"
           label="选择部位"
           disabled={!slots.some(potential)}
           onClick={() => setMode('evolve')}
@@ -1141,6 +1412,14 @@ function Altar({ journey: j, dispatch }: Props) {
             onClick={() => dispatch({ type: 'seal' })}
           />
         )}
+        <Tablet
+          title="淬炼天命"
+          art={<ScrollText />}
+          info="选一张天命淬炼至 + 级。此局每次抽到它都保留强化。"
+          label="选择手牌"
+          disabled={!b.deck.some(isUpgradeable)}
+          onClick={() => setMode('temper')}
+        />
       </div>
     </Stage>
   )
@@ -1213,6 +1492,8 @@ function Forge({ journey: j, dispatch }: Props) {
   const [offer, setOffer] = useState<Offer>()
   const [tab, selectTab] = useState(0)
   const stock = j.stock!
+  if (tab === 5) return <Temper journey={j} dispatch={dispatch} close={() => selectTab(0)} />
+  if (tab === 6) return <Sale journey={j} dispatch={dispatch} close={() => selectTab(0)} />
   if (offer) {
     const { item, id } = offer
     const part = item === 'part' ? parts[id] : null
@@ -1250,7 +1531,7 @@ function Forge({ journey: j, dispatch }: Props) {
     )
   }
   const goods: Offer[][] = [
-    Object.values(enchants).map((e) => ({ item: 'enchant', id: e.id })),
+    (stock.enchants ?? Object.values(enchants).map((e) => e.id)).map((id) => ({ item: 'enchant', id })),
     stock.parts.map((id) => ({ item: 'part', id })),
     stock.cards.map((id) => ({ item: 'card', id })),
     stock.relic ? [{ item: 'relic', id: stock.relic }] : [],
@@ -1266,7 +1547,7 @@ function Forge({ journey: j, dispatch }: Props) {
       subtitle={
         j.notice ||
         (tab === 3
-          ? '购入即补货。携带超过两件后，每多一件法宝，购宝多花 15 妖丹。'
+          ? '购入即补货。持有 3 件法宝加收 15 妖丹，之后每多一件再加收 35 妖丹。'
           : '附魔永久随槽。更换部位时，原有附魔与成长依然保留。')
       }
       footer={
@@ -1286,8 +1567,21 @@ function Forge({ journey: j, dispatch }: Props) {
     >
       <div className="j-goods">
         <div className="j-tabs">
-          {['附魔', '部位', '天命', '法宝', owns(j, 'craft') ? '◆ 工印已成' : '◇ 铸工印'].map((n, i) => (
-            <button key={i} aria-pressed={i === tab} onClick={() => selectTab(i)}>
+          {[
+            '附魔',
+            '部位',
+            '天命',
+            '法宝',
+            owns(j, 'craft') ? '◆ 工印已成' : '◇ 铸工印',
+            '淬炼天命',
+            stock.sold ? '已售一槽' : '售出槽位',
+          ].map((n, i) => (
+            <button
+              key={i}
+              disabled={i === 6 && stock.sold}
+              aria-pressed={i === tab}
+              onClick={() => selectTab(i)}
+            >
               {n}
             </button>
           ))}
@@ -1343,7 +1637,17 @@ function Forge({ journey: j, dispatch }: Props) {
                   : item === 'card'
                     ? cards[id]
                     : p!
-            const Icon = id === 'crimson_gold' ? Flame : id === 'soul_jade' ? Gem : Sparkles
+            const Icon =
+              item === 'enchant'
+                ? {
+                    crimson_gold: Flame,
+                    soul_jade: Gem,
+                    omni_pattern: Sparkles,
+                    taichu_ink: Droplets,
+                    azure_plume: Feather,
+                    thunder_seal: CloudLightning,
+                  }[o.id]
+                : Sparkles
             return (
               <button className="j-tile j-product" key={id} disabled={j.gold < price} onClick={() => buy(o)}>
                 <Corners />
@@ -1369,7 +1673,7 @@ function Forge({ journey: j, dispatch }: Props) {
                 ) : (
                   item === 'card' && <span className="j-type">{cards[id].cost} 灵气</span>
                 )}
-                <span className="j-info">{itemData.description ?? p?.loreFragment}</span>
+                <span className="j-info">{p ? <PartLore id={id} /> : itemData.description}</span>
                 <span className="j-call">
                   <ItemArt id="pearl" size={26} />
                   {price} 妖丹 ·{' '}
@@ -1451,6 +1755,7 @@ function Expansion({ journey: j, dispatch }: Props) {
 }
 
 export function Journey(props: Props) {
+  if (props.journey.mutations?.length) return <Mutations {...props} />
   switch (props.journey.scene) {
     case 'map':
       return <Travel {...props} />

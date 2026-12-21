@@ -11,7 +11,17 @@ let battles = 0
 let turns = 0
 for (const enemyId of Object.keys(enemies)) {
   const wing = ['baihu', 'zheng', 'cangfeng', 'dijiang', 'taotie', 'luwu'].includes(enemyId)
-  const aura = ['xuanwu', 'zhuyan', 'xiangliu', 'zhuyin', 'gonggong', 'chaos'].includes(enemyId)
+  const aura = [
+    'xuanwu',
+    'zhuyan',
+    'zhujian',
+    'fei',
+    'qitu',
+    'xiangliu',
+    'zhuyin',
+    'gonggong',
+    'chaos',
+  ].includes(enemyId)
   for (const machineId of Object.keys(machines)) {
     for (const trial of [0, ...trials.map((t) => t.level)]) {
       const context = enemyId + ' · ' + machineId + ' · ' + trial

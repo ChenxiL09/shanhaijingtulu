@@ -4,6 +4,7 @@ import { cards, parts } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
 import { available, currentPart, suspenseAxis, evaluateFormation, valid } from './evaluator'
 import { pick } from './rng'
+import { advanceEvolution } from './progression'
 import { draw } from './setup'
 
 export function cardCost(s: BattleState, index: number) {
@@ -66,6 +67,18 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
     const options = s.reels[reel].slots.flatMap((slot, i) => (slot.tempDisabledTurns ? [] : [i]))
     land(s, reel, pick(s, options), events)
   }
+  // One draw after all mechanical stops keeps redraw shuffles out of this spin.
+  if (
+    !s.spell.plumeDrawn &&
+    reels.some((i) => {
+      const r = s.reels[i]
+      return valid(r) && r.slots[r.currentIndex].enchant === 'azure_plume'
+    })
+  ) {
+    s.spell.plumeDrawn = true
+    draw(s, 1)
+    s.log.unshift('青冥羽 · 落槽抽牌')
+  }
 }
 
 export function charm(s: BattleState, events: VisualEvent[]) {
@@ -75,6 +88,9 @@ export function charm(s: BattleState, events: VisualEvent[]) {
   land(s, reel, slot, events)
 }
 
+export const freeFirstLock = (s: BattleState) =>
+  !!(s.campaign || s.tower || s.machineArts) && s.machineId === 'bronze' && s.turn === 1 && !s.spell.giftedPin
+
 export function toggleLock(s: BattleState, reel: number, events: VisualEvent[]) {
   const r = s.reels[reel]
   if (!r || !available(r)) return false
@@ -83,6 +99,9 @@ export function toggleLock(s: BattleState, reel: number, events: VisualEvent[]) 
       s.pins.splice(s.pins.indexOf(reel), 1)
       s.freeLocks++
     }
+  } else if (freeFirstLock(s)) {
+    s.spell.giftedPin = true
+    s.log.unshift('青铜古轮 · 首锁免钉')
   } else {
     if (!s.freeLocks) return false
     s.freeLocks--
@@ -147,8 +166,9 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
   const val = (key: string) => Number(card.params![key])
   switch (card.scriptKey) {
     case 'nudge': {
-      if (direction !== -1 && direction !== 1) return false
-      const dest = (r.currentIndex + direction + r.slots.length) % r.slots.length
+      if (direction !== -1 && direction !== 1 && !(card.upgraded && (direction === 2 || direction === -2)))
+        return false
+      const dest = (r.currentIndex + (direction % r.slots.length) + r.slots.length) % r.slots.length
       if (r.slots[dest].tempDisabledTurns) return false
       land(s, reel, dest, events)
       break
@@ -161,6 +181,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       if (r.locked) return false
       r.locked = true
       events.push({ type: 'lock', reel, locked: true })
+      if (card.upgraded) draw(s, val('draw'))
       break
     case 'gather':
       if (choice !== 'attack' && choice !== 'shield') return false
@@ -246,7 +267,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       break
     }
     case 'abdicate': {
-      const shifted = Math.ceil(s.intent.attack / 2)
+      const shifted = Math.ceil((s.intent.attack * val('part')) / val('total'))
       if (shifted <= 0) return false
       s.intent.attack -= shifted
       s.enemyShield += shifted
@@ -301,7 +322,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       if ((s.spell.bank?.energy ?? 0) < 0) return false
       s.energy += val('energy')
       draw(s, val('draw'))
-      bank(s, 'energy', -val('energy'))
+      bank(s, 'energy', -val('debt'))
       break
     case 'eclipse': {
       const intent = s.intent
@@ -339,6 +360,35 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       s.spell.shield += locked.length * val('shield')
       break
     }
+    case 'bellCast':
+      if (!r.locked || !valid(r) || s.spell.bellAxis) return false
+      s.spell.bellAxis = r.axis
+      break
+    case 'foxGuide': {
+      if (!valid(r)) return false
+      const partId = advanceEvolution(s, r.slots[r.currentIndex], val('steps'))
+      if (partId) events.push({ type: 'evolve', reel, partId })
+      draw(s, val('draw'))
+      break
+    }
+    case 'etch':
+      if (!valid(r) || s.spell.etchedUid) return false
+      if (!r.locked) events.push({ type: 'lock', reel, locked: true })
+      r.locked = true
+      s.spell.etchedUid = r.slots[r.currentIndex].uid
+      break
+    case 'kinVow': {
+      const kin = s.reels.slice(0, 3).filter(valid)
+      if (!kin.length) return false
+      s.hp -= val('blood')
+      for (const reel of kin) reel.slots[reel.currentIndex].permAttackBonus += val('attack')
+      break
+    }
+    case 'starMap':
+      if (s.spell.invert) return false
+      s.spell.invert = true
+      s.freeLocks += val('locks')
+      break
     case 'repair':
       if (!s.reels[0].brokenTurns) return false
       s.reels[0].brokenTurns = 0
@@ -347,7 +397,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       return false
   }
   if (taxed(s) || s.relics.includes('inkPot')) s.spell.casts = (s.spell.casts ?? 0) + 1
-  if (card.exhaust || (s.campaign && id === 'wild')) {
+  if (card.exhaust || (s.campaign && card.scriptKey === 'wild')) {
     s.exhaustPile.push(id)
     discard(s, 1)
   } else s.discardPile.push(id)

@@ -66,7 +66,7 @@ test('南山凡兽起手盾只加一次，空打留血，追加聚灵可在第�
 })
 
 test('南山雨鹿首回伤害减半，可以留转、留免费转或拼成相生穿透', () => {
-  assert.deepEqual(chapters[0].layers[7], ['normal'])
+  assert.deepEqual(chapters[0].layers[7], ['normal', 'elite', 'normal'])
   assert.ok(wildlife[0].normal.includes('yulu'))
   const rain = field('yulu')
   const open = preview(rain)
@@ -88,7 +88,7 @@ test('南山雨鹿首回伤害减半，可以留转、留免费转或拼成相�
 
 test('西山苍锋收翼留转或成真灵免反震，展翼重转可免追击', () => {
   assert.ok(wildlife[1].normal.includes('cangfeng'))
-  assert.deepEqual(chapters[1].layers[5], ['elite', 'event'])
+  assert.deepEqual(chapters[1].layers[5], ['elite', 'normal', 'event'])
   const bird = field('cangfeng')
   assert.equal(bird.intent.name, '收翼')
   assert.equal(preview(bird).clash.recoil, 0)
@@ -463,11 +463,14 @@ test('万兽重鸣每战只回响一次，蜕变的鹿首可叠遗骨与归脉',
   const first = preview(s)
   assert.equal(first.formation.recipeId, 'fuzhu')
   assert.equal(first.healing, base.healing + 2)
-  assert.equal(first.xMult, base.xMult * 2.3)
+  assert.ok(Math.abs(first.xMult - base.xMult * 1.15 * 1.6) < 1e-6)
+  const unprimed = structuredClone(s)
+  unprimed.reels[0].locked = false
+  assert.equal(attack(unprimed).echoed, undefined)
   assert.equal(s.echoed, undefined)
   const second = attack(s)
   assert.equal(second.echoed, true)
-  assert.equal(preview({ ...s, echoed: second.echoed }).xMult, first.xMult / 2)
+  assert.ok(Math.abs(preview({ ...s, echoed: second.echoed }).xMult - first.xMult / 1.6) < 1e-6)
   assert.equal(nextBattle(second, 'luwu').echoed, undefined)
 })
 

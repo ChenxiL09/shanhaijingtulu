@@ -1,7 +1,7 @@
 export type ElementType = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wild'
 export type GenusType = 'beast' | 'scale' | 'bird' | 'deity' | 'eldritch' | 'wild'
 export type ReelAxisType = 'head' | 'body' | 'tail' | 'wing' | 'aura'
-export type SlotEnchantType = 'none' | 'crimson_gold' | 'soul_jade' | 'omni_pattern'
+export type SlotEnchantType = 'none' | 'crimson_gold' | 'soul_jade' | 'omni_pattern' | 'taichu_ink' | 'azure_plume' | 'thunder_seal'
 
 export interface EvolutionBranch {
   targetPartId: string
@@ -64,7 +64,7 @@ export interface PartDefinition {
 export interface ReelSlotInstance {
   uid: string
   partId: string
-  enchant: SlotEnchantType // 赤金漆(重演2次) / 镇魂玉(停轴自动锁) / 万象纹(万能五行)
+  enchant: SlotEnchantType
   permAttackBonus: number // 局内永久成长攻
   permShieldBonus: number // 局内永久成长盾
   permMultBonus: number // 局内永久成长倍率
@@ -86,6 +86,7 @@ export interface ReelState {
 }
 
 export interface SpellCardDefinition {
+  upgraded?: boolean
   id: string
   assetKey: string
   name: string

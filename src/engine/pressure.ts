@@ -41,7 +41,8 @@ export function pressureTurn(s: BattleState) {
 // vanishes at turn end, including on cards retained through 藏锋.
 export const taxed = (s: BattleState) => !!s.campaign && enemies[s.enemyId].rank !== 'normal'
 export const taxRate = 1
-export const cardSurcharge = (s: BattleState) => (taxed(s) && (s.spell.casts ?? 0) >= 3 ? taxRate : 0)
+export const cardSurcharge = (s: BattleState) =>
+  taxed(s) && s.machineId !== 'fox' && (s.spell.casts ?? 0) >= 3 ? taxRate : 0
 export const lawGuard = (s: BattleState) =>
   s.campaign && s.enemyId === 'luwu' && (s.spell.casts ?? 0) >= 2 ? bossRules.lawGuard : 0
 
@@ -53,6 +54,13 @@ export function pressure(s: BattleState, strike?: Strike) {
     recoil: recoil + sealCost(s, strike?.counters ?? 0),
     volleys,
   })
+  if (s.enemyId === 'qitu') {
+    const volleys = s.turn % 3 === 0 ? 3 : 2
+    return field(`三鸣 · 追${volleys}次各${rules.followUp}，锁翼少一击，双克全断`, 0, volleys)
+  }
+  if (s.enemyId === 'zhujian')
+    return field(s.turn % 2 ? '震钉 · 锁两轴及以上，下回少一钉，双克可阻' : '衔尾 · 本回可以多锁')
+  if (s.enemyId === 'fei') return field(`疫气 · 用${s.turn % 2 ? '水' : '木'}克制，免躯轴混入腐骨`)
   if (!s.campaign) return field('')
   const { enemyId, turn, reels, energy, stage } = s
   const pin = (i: number) => reels[i].locked && valid(reels[i])

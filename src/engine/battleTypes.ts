@@ -12,6 +12,8 @@ export interface SpeciesRecord extends CustomSpeciesRecord {
 export interface ExpeditionTraits {
   lamp?: boolean
   campaign?: boolean
+  tower?: boolean
+  machineArts?: boolean
   arts?: string[]
   charm?: string
   severed?: number
@@ -35,6 +37,8 @@ export interface BattleConfig {
 export interface BattleState extends Required<BattleConfig> {
   sigil?: boolean
   campaign?: boolean
+  tower?: boolean
+  machineArts?: boolean
   arts?: string[]
   charm?: string
   severed?: number
@@ -42,6 +46,7 @@ export interface BattleState extends Required<BattleConfig> {
   openRecast?: boolean
   echoed?: boolean
   pulsed?: boolean
+  forged?: boolean
   phase: 'initial' | 'modify' | 'won' | 'lost'
   turn: number
   shield: number
@@ -74,6 +79,11 @@ export interface BattleState extends Required<BattleConfig> {
     singleDiscount: number
   }
   spell: {
+    giftedPin?: boolean
+    bellAxis?: ReelState['axis']
+    etchedUid?: string
+    invert?: boolean
+    plumeDrawn?: boolean
     casts?: number
     bank?: Partial<Record<'energy' | 'draws' | 'spins' | 'locks', number>>
     attack: number
@@ -102,7 +112,7 @@ export type BattleAction =
       type: 'card'
       index: number
       reel?: number
-      direction?: -1 | 1
+      direction?: -2 | -1 | 1 | 2
       slot?: number
       choice?: 'attack' | 'shield'
     }

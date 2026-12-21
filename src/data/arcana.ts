@@ -38,7 +38,10 @@ export const arcana = [
     mult: 1,
     debt: 1,
   }),
-  spell('abdicate', '移祸东流', 0, 'common', 'enemy', '将敌本次反击的一半化为它的现有护盾。'),
+  spell('abdicate', '移祸东流', 0, 'common', 'enemy', '将敌本次反击的一半化为它的现有护盾。', {
+    part: 1,
+    total: 2,
+  }),
   spell('spoil', '舍身取义', 1, 'rare', 'single_reel', '本回合断一轴，将此槽基础攻盾之和翻倍加到攻。', {
     factor: 2,
   }),
@@ -60,7 +63,7 @@ export const arcana = [
     'common',
     'none',
     '预支2灵气、抽2张。下回合还2，可跨战。本场耗尽。',
-    { energy: 2, draw: 2 },
+    { energy: 2, draw: 2, debt: 2 },
     true,
   ),
   spell('eclipse', '乾坤倒悬', 1, 'rare', 'enemy', '对调敌本回合的反击伤害与将得护盾。'),
@@ -74,3 +77,26 @@ export const arcana = [
   }),
 ]
 export const arcanaIds: string[] = arcana.map((c) => c.id)
+
+export const arcanaTempering = {
+  marrow: {
+    description: '献3气运锁轴，当前槽永久加6攻3盾。本场耗尽。',
+    params: { blood: 3, attack: 6, shield: 3 },
+  },
+  ransom: { description: '夺敌盾至多100，半数化基础攻。可夺将得之盾。', params: { cap: 100 } },
+  furnace: { description: '耗尽最右侧另一张牌，获得其原费加2的灵气。', params: { bonus: 2 } },
+  escrow: { description: '存下至多3转，每转下回合多1灵气、抽1张。', params: { limit: 3 } },
+  tempest: { description: '强转3次，每次失4气运、倍率加1，免除欠转。', params: { blood: 4, debt: 0 } },
+  abdicate: { description: '反击的三分之二转作敌方护盾，向上取整。', params: { part: 2, total: 3 } },
+  spoil: { description: '本回合断一轴，此槽攻盾之和的3倍转为基础攻。', params: { factor: 3 } },
+  almanac: { cost: 0, description: '零费预见落点，锁一轴并重转其余未锁轴。' },
+  ransomStone: {
+    description: '吞废槽使目标永久加8攻盾，或耗弃牌加4。本场耗尽。',
+    params: { full: 8, small: 4 },
+  },
+  pledge: { description: '预支2灵气、抽3张，下回合只还1，可跨战。本场耗尽。', params: { debt: 1, draw: 3 } },
+  eclipse: { cost: 0, description: '零费对调敌本次反击伤害与将得护盾。' },
+  gamble: { description: '无转再转，纯血或真灵倍率加4，否则失6气运。', params: { mult: 4, blood: 6 } },
+  mirage: { cost: 0, description: '零费取回弃牌堆顶一张，费用归零。本场耗尽。' },
+  tide: { description: '解锁全部轴，不退钉。每轴抽1张、加10基础盾。', params: { shield: 10 } },
+}

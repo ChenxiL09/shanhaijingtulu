@@ -3,22 +3,13 @@ import { challengePaths } from './challengePaths.ts'
 import { expedition } from './expedition.ts'
 import { afterBattle, createJourney, journeyReducer } from '../src/engine/journey.ts'
 import { combatReducer } from '../src/engine/combatReducer.ts'
-import { cards } from '../src/data/index.ts'
+import { cards, baseCardId } from '../src/data/index.ts'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 // Only the presentation is accelerated. All progression happens through clicks.
 const url = process.env.GAME_URL || pathToFileURL(resolve('builds/山海造化轮.html')).href
-const seed = Number(
-  process.argv[3] ||
-    (process.argv[2] === '1'
-      ? process.argv[4] === 'talents'
-        ? '7'
-        : '11'
-      : process.argv[4] === 'talents'
-        ? '8'
-        : '7'),
-)
+const seed = Number(process.argv[3] || (Number(process.argv[2] || 0) ? 7 : 11))
 const trials = process.argv[2] === 'trials'
 const branch = trials ? 0 : Number(process.argv[2] || 0)
 const talents = !trials && process.argv[4] === 'talents'
@@ -100,16 +91,27 @@ try {
         await click('.cx-' + a.talent)
         break
       case 'card': {
-        const id = s.hand[a.index]
+        const id = baseCardId(s.hand[a.index])
         await click('.hand button', a.index)
         if (id === 'pick') {
           await click('.target .tabs button', a.reel)
           await click('.option-row button', a.slot)
-        } else if (id === 'nudge') await click('.option-row button', a.reel * 2 + Number(a.direction === 1))
-        else if (id === 'gather') await click('.option-row button', Number(a.choice === 'shield'))
+        } else if (id === 'nudge') {
+          const directions = cards[s.hand[a.index]].upgraded ? [-1, 1, -2, 2] : [-1, 1]
+          await click('.option-row button', a.reel * directions.length + directions.indexOf(a.direction))
+        } else if (id === 'gather') await click('.option-row button', Number(a.choice === 'shield'))
         else if (cards[id].targetType === 'single_reel') await click('.option-row button', a.reel)
         break
       }
+      case 'mutate':
+        await click('.j-mutation', a.index)
+        break
+      case 'temper':
+        if (j.scene === 'forge') await click('.j-tabs button', 5)
+        else await click('.j-tablet', 4)
+        await click('.j-temper-card', a.index)
+        await click('.j-temper-confirm')
+        break
       case 'travel':
         await click('.j-foot .j-confirm', a.branch)
         break

@@ -1,3 +1,4 @@
+import { Career, Ladder } from './Lineage'
 import { useEscape } from './escape'
 import { Workshop, Talents } from './Roots'
 import type { Legacy, Gear } from '../engine/legacy'
@@ -139,7 +140,7 @@ function FieldNotes({ j }: { j: JourneyState }) {
         <b>转动</b>　南山普通战按机匣起步。遇精英、首领及西山起的强敌，基础三转减至两转。
       </p>
       <p>
-        <b>灵气</b>　精英首回合与护心强敌少 1 灵气。寅支卯粮的欠账可带入下一战。
+        <b>灵气</b>　精英首回或西北重敌少 1 灵气，效果不叠加。寅支卯粮的欠账可带入下一战。
       </p>
       <p>
         <b>连牌</b>　游历精英和首领战中，每回合第 4 张牌起加收 1 灵气。陆吾第 3 张起每张叠 18 盾，可夺。
@@ -204,7 +205,7 @@ function Guide({ open, journey: j, tutorial }: Props) {
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
-function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
+function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
   const [studio, enter] = useState(false)
   useEscape(80, !!studio, () => enter(false))
   const [machineId, choose] = useState('bronze')
@@ -222,7 +223,8 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
       <small>
         {[gear.axes.head, gear.axes.body, gear.axes.tail].map((row) => parts[row[0]].name).join(' · ')}
         <br />
-        {deck.length} 牌　拨 {deck.filter((k) => k === 'nudge').length} · 锁{' '}
+        {deck.length}
+        {mode !== 'sandbox' ? ' + 1' : ''} 牌　拨 {deck.filter((k) => k === 'nudge').length} · 锁{' '}
         {deck.filter((k) => k === 'lock').length} · 聚 {deck.filter((k) => k === 'gather').length} · 转{' '}
         {deck.filter((k) => k === 'respin').length}
       </small>
@@ -259,7 +261,7 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
             key={item.id}
             onClick={() => choose(item.id)}
             disabled={dailyRun && item.id !== 'bronze'}
-            className={item.id === m ? 'chosen' : ''}
+            className={(item.id === m ? 'chosen' : '') + (stats.trials?.[item.id] != null ? ' gilt' : '')}
           >
             {m === item.id && (
               <>
@@ -269,12 +271,17 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
             )}
             <img src={art(wheelKey(item.id))} alt="" />
             <strong>{item.name}</strong>
-            {item.id === 'bronze' && <em className="recommended">入门推荐</em>}
+            {stats.trials?.[item.id] != null ? (
+              <em className="recommended">天劫 · {stats.trials[item.id]}</em>
+            ) : (
+              item.id === 'bronze' && <em className="recommended">入门推荐</em>
+            )}
             <span>{item.description}</span>
             {previewKit(item.id)}
           </button>
         ))}
       </div>
+      {mode !== 'sandbox' && <Career id={m} />}
       <details open={mode !== 'campaign' || undefined}>
         <summary>高级设置　·　山海之种与天劫</summary>
         <div className="inputs">
@@ -310,7 +317,7 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
         </div>
         <div className="trial-explain">
           {tower
-            ? '四层开翼，八层开天象。'
+            ? '四层开翼，八层开天象，守关任选一颗命星。'
             : trial && !dailyRun
               ? '累加前序天劫。' + trials[trial - 1].description
               : '每次在当前最高难度达成真结局，可开启下一重天劫。'}
@@ -478,13 +485,15 @@ export function Panels(props: Props) {
         {panel === 'record' && (
           <>
             <div className="tabs library-tabs">
-              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录'].map((label, i) => (
+              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录', '天梯分榜'].map((label, i) => (
                 <button className={page === i ? 'chosen' : ''} key={label} onClick={() => browse(i)}>
                   {label}
                 </button>
               ))}
             </div>
-            {page === 0 ? (
+            {page === 3 ? (
+              <Ladder stats={props.stats} />
+            ) : page === 0 ? (
               <RecordBook stats={props.stats} appoint={props.appoint} />
             ) : page === 2 ? (
               <Bestiary stats={props.stats} appoint={props.appoint} />

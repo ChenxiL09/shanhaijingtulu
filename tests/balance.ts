@@ -21,7 +21,7 @@ for (const pilot of ablate ? ['wild', 'echo', 'draft'] : ['tap', 'once', 'legacy
   for (const mode of ['campaign', 'sandbox'] as const) {
     if (mode === 'sandbox' && (pilot === 'talents' || ablate)) continue
     for (const seed of seeds)
-      for (const branch of mode === 'campaign' ? [0, 1] : [0]) {
+      for (const branch of mode === 'campaign' ? [0, 1, 2] : [0]) {
         let j = createJourney({ seed, mode, autoBless: seed === 2026 })
         let spent = 0,
           turns = 0,

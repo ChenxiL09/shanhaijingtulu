@@ -484,7 +484,11 @@ test('饕餮锁定计数按实际槽位，吞槽后禁止转到或选中，伤�
   assert.notEqual(spun.reels[0].currentIndex, 1)
   assert.equal(combatReducer(spun, { type: 'card', index: 0, reel: 0, slot: 1 })[0], spun)
   spun.reels[0].currentIndex = 5
-  spun.reels[1].currentIndex = spun.reels[2].currentIndex = 0
+  spun.reels[1].currentIndex = 0
+  // 第三次高盾出击已让首槽虎尾蜕变。换回未进化的虎尾以保留两次累计破吞的情形。
+  assert.equal(spun.reels[2].slots[0].partId, 'jadeClaw')
+  spun.reels[2].currentIndex = 1
+  assert.ok(preview(spun).hpDamage > 0 && preview(spun).hpDamage < 250)
   const after = act(spun, { type: 'attack' })
   assert.equal(after.swallowed, 250 - preview(spun).hpDamage)
   after.phase = 'modify'

@@ -4,8 +4,9 @@ import { arcanaArt } from './arcanaArt'
 import { memo, useId } from 'react'
 import { Barb, Aegis, Metalwork, Heaven, jewel, EchoNeck, Filigree } from './beastRegalia'
 export { EnemyBeast } from './beastRegalia'
-import { parts, inlays, recipes } from '../data'
+import { parts, inlays, recipes, baseCardId } from '../data'
 import { currentPart } from '../engine/evaluator'
+import { moltNames } from '../data/transformations'
 import type { ReelState } from '../types/game'
 
 // Use fragments rather than extra image downloads to distinguish inlaid
@@ -27,7 +28,20 @@ const variantStyles = Object.entries(inlays)
       'deg) saturate(.82) drop-shadow(0 3px 5px #0007)}',
   )
   .join('\n')
-export const cardArt = (id: string) => arcanaArt(id) ?? art('cards/' + id)
+export const cardArt = (id: string) => arcanaArt(baseCardId(id)) ?? art('cards/' + baseCardId(id))
+
+export function PartLore({ id }: { id: string }) {
+  const p = parts[id]
+  if (p.description !== '高额基础攻防，无额外词条。') return <>{p.description ?? p.loreFragment}</>
+  return (
+    <>
+      <i style={{ color: '#c7b799', fontStyle: 'italic', fontSize: '.92em', fontSynthesis: 'style' }}>
+        {p.loreFragment}
+      </i>
+      　{p.description}
+    </>
+  )
+}
 
 export function Corners() {
   return (
@@ -132,7 +146,7 @@ export function Creature({
 }) {
   const prefix = useId()
   const [head, body, tail, wing, aura] = ids
-  const torso = parts[body]?.assetKey
+  const torso = moltNames[body] ? parts[body].parentId! : parts[body]?.assetKey
   const { headAnchor, tailAnchor, wingAnchor, ink } = skeletons[torso] ?? skeletons.sheep
   const { x: hx, y: hy } = headAnchor
   const [bx, by, fx, fy] = feet[torso] ?? feet.sheep
@@ -146,7 +160,7 @@ export function Creature({
   const scale = [1, 0.68, 0.87, 0.98, 1.055][rank]
   const color = jewel[parts[aura || head].element]
   const long = ['deer', 'snake', 'marsh', 'fuzhuHead', 'dragonHead', 'xiangliuHead', 'moonFox'].includes(
-    parts[head]?.assetKey,
+    moltNames[head] ? parts[head].parentId! : parts[head]?.assetKey,
   )
   const img = (id: string, x: number, y: number, width: number, height: number) =>
     id && (

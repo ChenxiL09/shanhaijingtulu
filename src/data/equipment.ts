@@ -21,6 +21,24 @@ export const enchants = {
     price: 75,
     description: '可匹配任意五行。游历中百搭合计最多补一克。',
   },
+  taichu_ink: {
+    id: 'taichu_ink',
+    name: '太初墨',
+    price: 100,
+    description: '随此槽出击后，永久攻 +2、盾 +1。重演不重复积墨。',
+  },
+  azure_plume: {
+    id: 'azure_plume',
+    name: '青冥羽',
+    price: 95,
+    description: '转动落在此槽，立即抽 1 张牌。所有青冥羽每回合共限一次。',
+  },
+  thunder_seal: {
+    id: 'thunder_seal',
+    name: '玄雷印',
+    price: 110,
+    description: '此槽出击附带 20 点穿盾雷伤。重演不重复落雷。',
+  },
 } satisfies Record<EnchantDefinition['id'], EnchantDefinition>
 
 export const relics = byId<RelicDefinition>([
@@ -183,7 +201,7 @@ export const machines = byId<MachineDefinition>([
     description: '自带鬼面，同一异种出击两次即可晋升真灵。',
     promotionCount: 2,
   },
-  { ...standard, id: 'sky', name: '无字天盘', description: '全局基础倍率 +1。每战过后有一个槽位随机变异。' },
+  { ...standard, id: 'sky', name: '无字天盘', description: '全局基础倍率 +1。战后自选一项变异。' },
 ])
 
 export const trials: TrialDefinition[] = [

@@ -3,7 +3,7 @@ export { spiritGoal, talents, speciesNameLimit } from '../data/naming'
 import { enemies, machines, parts, recipes } from '../data'
 import type { BattleState, Preview, VisualEvent, SpeciesRecord } from './battleTypes'
 import { currentPart, hasElement, hasGenus, matchesRecipe, signature, valid } from './evaluator'
-import type { ElementType, GenusType, EvolutionBranch } from '../types/game'
+import type { ElementType, GenusType, EvolutionBranch, ReelSlotInstance } from '../types/game'
 
 export function evolutionGoal(state: BattleState, branch: EvolutionBranch) {
   return Math.max(
@@ -13,6 +13,27 @@ export function evolutionGoal(state: BattleState, branch: EvolutionBranch) {
       machines[state.machineId].evolutionDiscount +
       Number(state.trial >= 10),
   )
+}
+
+export function nearestBranch(state: BattleState, slot: ReelSlotInstance) {
+  return parts[slot.partId].evolutions
+    ?.map((branch) => {
+      const goal = evolutionGoal(state, branch)
+      const count = slot.evolutionProgress[branch.targetPartId] ?? 0
+      return { branch, count, goal }
+    })
+    .sort((a, b) => b.count / b.goal - a.count / a.goal)[0]
+}
+
+export function advanceEvolution(state: BattleState, slot: ReelSlotInstance, steps: number) {
+  const target = nearestBranch(state, slot)
+  if (!target || !(steps > 0)) return
+  const id = target.branch.targetPartId
+  slot.evolutionProgress[id] = target.count + steps
+  if (slot.evolutionProgress[id] >= target.goal) {
+    slot.partId = id
+    return id
+  }
 }
 
 function speciesName(ids: string[]) {
@@ -87,6 +108,10 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
     if (!valid(r)) return
     const part = currentPart(r)
     const slot = r.slots[r.currentIndex]
+    if (slot.enchant === 'taichu_ink') {
+      slot.permAttackBonus += 2
+      slot.permShieldBonus += 1
+    }
     if (result.formation.recipeId === 'qilin') {
       slot.permAttackBonus += 3
       slot.permShieldBonus += 2

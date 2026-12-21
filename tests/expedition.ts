@@ -5,8 +5,9 @@
  * Run with: npx tsx tests/expedition.ts [seed] [machineId] [trial] [talents] [autoBless]
  */
 import { pathToFileURL } from 'node:url'
-import { cards, enchants, enemies, parts } from '../src/data'
+import { baseCardId, cards, enchants, enemies, parts } from '../src/data'
 import { prices, offerings } from '../src/data/journey'
+import { freeFirstLock } from '../src/engine/controls'
 import { canLearn, nodes } from '../src/engine/roots'
 import {
   canSpin,
@@ -42,10 +43,11 @@ function value(b: BattleState, legacy: boolean) {
 }
 
 function* targets(b: BattleState, legacy: boolean): Generator<BattleAction> {
-  if (!legacy && b.freeLocks) {
+  if (!legacy && (b.freeLocks || freeFirstLock(b))) {
     for (const [reel, r] of b.reels.entries()) if (!r.locked) yield { type: 'lock', reel }
   }
-  for (const [index, id] of b.hand.entries()) {
+  for (const [index, copy] of b.hand.entries()) {
+    const id = baseCardId(copy)
     if (cardCost(b, index) > b.energy) continue
     // These would roll the wheel in a hypothetical child state. Neither
     // pilot is allowed to compare that future result to the current hand.
@@ -64,6 +66,10 @@ function* targets(b: BattleState, legacy: boolean): Generator<BattleAction> {
       } else if (id === 'nudge') {
         yield { type: 'card', index, reel, direction: -1 }
         yield { type: 'card', index, reel, direction: 1 }
+        if (cards[copy].upgraded) {
+          yield { type: 'card', index, reel, direction: -2 }
+          yield { type: 'card', index, reel, direction: 2 }
+        }
       } else yield { type: 'card', index, reel }
     }
   }
@@ -99,6 +105,7 @@ export function plan(
   skip = '',
 ): JourneyAction {
   const b = j.battle
+  if (j.mutations?.length) return { type: 'mutate', index: 0 }
   if (talents && j.points && b.campaign) {
     const arts = b.arts ?? []
     const order = [
@@ -129,7 +136,13 @@ export function plan(
       return { type: 'reward', id }
     }
     case 'map':
-      return { type: 'travel', branch: options(j).length === 2 ? branch : 0 }
+      return {
+        type: 'travel',
+        branch: Math.max(
+          0,
+          options(j).findIndex((node) => node.lane === branch),
+        ),
+      }
     case 'altar': {
       if (hidden && !j.marks?.includes('altar')) return { type: 'seal' }
       if (b.hp < b.maxHp) return { type: 'rest' }
@@ -194,14 +207,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     trial: Number(level),
     autoBless: process.argv.includes('autoBless'),
   }
-  for (const branch of [0, 1]) {
+  for (const branch of [0, 1, 2]) {
     const { j, actions, stages, encounters } = expedition(
       config,
       branch,
       true,
       process.argv.includes('talents'),
     )
-    console.log(branch ? '水脉道' : '火脉道', encounters.map((id) => enemies[id].name).join(' → '))
+    console.log(['火脉道', '昆山道', '水脉道'][branch], encounters.map((id) => enemies[id].name).join(' → '))
     console.log({
       seed: j.initialSeed,
       machineId,

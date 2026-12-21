@@ -53,8 +53,8 @@ test('跨卷奇遇不重，双路均有战、工、坛；同卷不连战同种�
     assert.deepEqual(j.map, createJourney({ seed }).map)
     paths.add(JSON.stringify(j.map))
     for (let act = 1; act <= 3; act++) {
-      for (const path of ['fire', 'water']) {
-        const nodes = j.map.flat().filter((n) => !n.path || n.path === path)
+      for (const lane of [0, 1, 2]) {
+        const nodes = j.map.flat().filter((n) => n.lane == null || n.lane === lane)
         assert.ok(
           nodes.some((n) => n.kind === 'forge') &&
             nodes.some((n) => n.kind === 'altar') &&

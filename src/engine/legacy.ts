@@ -1,4 +1,4 @@
-import { cards, enemies, initialDeck, initialSlots, machines, parts } from '../data'
+import { baseCardId, cards, recipes, enemies, initialDeck, initialSlots, machines, parts } from '../data'
 import { arcanaIds } from '../data/arcana'
 import { ascendedIds } from '../data/ascended'
 import type { ReelAxisType } from '../types/game'
@@ -63,9 +63,9 @@ const cardNeeds: Need[] = [
   ['evolutions', 2],
   ['bosses', 2],
   ['wins', 15],
-  ['wins', 21],
-  ['bosses', 5],
-  ['wins', 33],
+  ['wins', 14],
+  ['bosses', 3],
+  ['wins', 18],
 ]
 const partNeeds: Need[] = [
   ['wins', 2],
@@ -79,15 +79,15 @@ const partNeeds: Need[] = [
   ['wins', 11],
   ['spirits', 4],
   ['bosses', 3],
-  ['wins', 16],
+  ['wins', 13],
   ['elites', 4],
-  ['wins', 22],
-  ['bosses', 5],
-  ['evolutions', 7],
-  ['wins', 30],
-  ['wins', 34],
-  ['bosses', 8],
-  ['wins', 42],
+  ['wins', 15],
+  ['bosses', 3],
+  ['evolutions', 4],
+  ['wins', 17],
+  ['wins', 18],
+  ['bosses', 4],
+  ['wins', 20],
 ]
 const charmNeeds: Need[] = [
   ['wins', 2],
@@ -95,7 +95,7 @@ const charmNeeds: Need[] = [
   ['bosses', 1],
   ['wins', 14],
   ['spirits', 5],
-  ['bosses', 6],
+  ['bosses', 4],
 ]
 export const needs: Record<string, Need> = {}
 arcanaIds.forEach((id, i) => (needs[id] = cardNeeds[i]))
@@ -128,7 +128,7 @@ export function reason(id: string, l: Legacy) {
   return l[req[0]] >= req[1] ? '' : names[req[0]] + ' ' + l[req[0]] + ' / ' + req[1]
 }
 export const catalog = () => [
-  ...Object.keys(cards).filter((id) => id !== 'repair'),
+  ...Object.keys(cards).filter((id) => !cards[id].upgraded && cards[id].rarity !== 'special'),
   ...Object.keys(parts).filter((id) => parts[id].tier !== 'junk'),
   ...charms.map((c) => c[0]),
 ]
@@ -147,7 +147,11 @@ export function gearError(g: Gear, machine: string, l: Legacy): string {
   if (
     g.deck.some(
       (id) =>
-        !cards[id] || id === 'repair' || reason(id, l) || g.deck.filter((d) => d === id).length > cardCap(id),
+        !cards[id] ||
+        cards[id].upgraded ||
+        cards[id].rarity === 'special' ||
+        reason(id, l) ||
+        g.deck.filter((d) => d === id).length > cardCap(id),
     )
   )
     return '牌张重复或尚未领悟'
@@ -179,7 +183,7 @@ export function collectOwned(j: JourneyState, restoring = false) {
   const l = j.legacy
   if (!l || j.mode !== 'campaign') return
   const { deck, reels } = j.battle
-  const held = new Set([...deck, ...reels.flatMap((r) => r.slots.map((s) => s.partId))])
+  const held = new Set([...deck.map(baseCardId), ...reels.flatMap((r) => r.slots.map((s) => s.partId))])
   const ids = catalog().filter((id) => held.has(id) && !l.found.includes(id))
   const fresh = ids.filter((id) => reason(id, l))
   // A load must stay idempotent even before the first battle, where the
@@ -237,4 +241,43 @@ export function memorials(before: Record<string, Memorial> = {}, records: Record
     book[key] = { ...entry, lore: speciesLore(entry) }
   }
   return book
+}
+
+export function scanRecipes(pool: Pick<Gear['axes'], 'head' | 'body' | 'tail'>) {
+  const complete: string[] = [],
+    close: string[] = []
+  for (const r of Object.values(recipes)) {
+    const missing = (['head', 'body', 'tail'] as const).filter(
+      (a) =>
+        !pool[a].some((id) =>
+          r.requiredPartIds[a].some((base) => id === base || parts[id]?.parentId === base),
+        ),
+    )
+    if (!missing.length) complete.push(r.name)
+    if (missing.length === 1)
+      close.push(r.name + '·缺' + r.requiredPartIds[missing[0]].map((id) => parts[id].name).join('/'))
+  }
+  return { complete, close }
+}
+export type Schemes = Record<string, ({ name: string; gear: Gear } | null)[]>
+export const presetKey = 'shanhai.v6.schemes'
+export function storePlan(
+  book: Schemes,
+  machine: string,
+  index: number,
+  label: string,
+  gear: Gear,
+  l: Legacy,
+) {
+  if (
+    !Object.hasOwn(machines, machine) ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > 2 ||
+    gearError(gear, machine, l)
+  )
+    return book
+  const row = (book[machine] ?? [null, null, null]).slice()
+  row[index] = { name: label.trim().slice(0, 10) || '方案' + '壹贰叁'[index], gear: structuredClone(gear) }
+  return { ...book, [machine]: row }
 }

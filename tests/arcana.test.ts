@@ -221,7 +221,7 @@ test('留白、藏锋与春种秋收共存，预支灵气遇西山压制不出�
   const held = combatReducer(use(first), { type: 'attack' })[0]
   assert.equal(held.hand[0], 'triple')
   assert.equal(held.costs[0], 1)
-  assert.equal(held.hand.length, normal.hand.length + 1)
+  assert.equal(held.hand.length, normal.hand.length - 1, '封存最后一转得一张牌，但不能重复结算留白的两张牌')
   assert.equal(held.energy, normal.energy + 1)
   first.hand[0] = 'pledge'
   const prepay = use(first)

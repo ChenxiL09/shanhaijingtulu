@@ -1,0 +1,194 @@
+.molt-badge {
+  position: absolute;
+  top: -6px;
+  right: 10px;
+  z-index: 5;
+  background: linear-gradient(#214c47, #0b2525);
+  color: #fff1c6;
+  box-shadow: 0 1px 6px #020707;
+  border: 1px solid #d0b672;
+  font: bold 15px/20px var(--serif);
+  padding: 0 6px;
+  border-radius: 1px 1px 7px 7px;
+  pointer-events: none;
+}
+.molt-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(ellipse closest-side, #060709fa 10%, #171409c9 65%, transparent);
+  z-index: 22;
+  pointer-events: none;
+  --molt-time: calc(0.88s / var(--pace));
+  --molt-curve: cubic-bezier(0.13, 0.79, 0.2, 1);
+  animation: molt-plate var(--molt-time) ease-out both;
+}
+.molt-plate {
+  width: 314px;
+  height: 268px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.molt-plate img {
+  width: 232px;
+  height: 232px;
+  object-fit: contain;
+  position: absolute;
+  filter: drop-shadow(0 0 11px #f9b95999) drop-shadow(0 12px 4px #090200);
+  animation: molt-reveal var(--molt-time) var(--molt-curve) both;
+}
+.molt-shell {
+  position: absolute;
+  width: 148px;
+  height: 184px;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px #f99c43);
+}
+.molt-shell g {
+  transform-origin: 50% 75%;
+  animation: molt-break var(--molt-time) var(--molt-curve) both;
+}
+.molt-shell .shell-east {
+  --side: 1;
+}
+.molt-shell .shell-west {
+  --side: -1;
+}
+.molt-flash,
+.molt-fleck {
+  position: absolute;
+  mix-blend-mode: plus-lighter;
+  background: radial-gradient(#fff 0 10%, #fffbc6 15%, #fec15899 31%, #ed613225 50%, transparent 72%);
+  width: 411px;
+  height: 411px;
+  animation: molt-flash var(--molt-time) var(--molt-curve) both;
+}
+.molt-fleck {
+  width: 15px;
+  height: 4px;
+  background: white;
+  border-radius: 95% 14%;
+  box-shadow:
+    0 0 3px #fce595,
+    0 0 8px #fd9327,
+    0 0 12px #ff7a24;
+  animation-name: molt-fleck;
+}
+.molt-name {
+  position: absolute;
+  bottom: -20px;
+  color: #fff4cc;
+  font: 44px/1.2 var(--brush);
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, transparent, #100c09ef 19% 79%, transparent);
+  text-shadow: 0 3px 2px black;
+  padding: 9px 27px;
+  animation: molt-seal var(--molt-time) var(--molt-curve) both;
+}
+.molt-name b {
+  display: inline-block;
+  margin-right: 9px;
+  vertical-align: middle;
+  font: 24px/1.12 var(--brush);
+  border: 3px double #ffc999;
+  color: #ffe8bf;
+  background: #a12816;
+  padding: 2px;
+  transform: rotate(-9deg);
+}
+@keyframes molt-plate {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes molt-break {
+  0% {
+    transform: scale(0.7);
+  }
+  13% {
+    transform: scale(1.12);
+  }
+  14% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    transform: translate(calc(var(--side) * 118px), 51px) rotate(calc(var(--side) * 55deg)) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes molt-reveal {
+  0%,
+  14% {
+    transform: scale(0.21);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  38%,
+  88% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.84);
+  }
+}
+@keyframes molt-seal {
+  0%,
+  32% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  43%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes molt-flash {
+  0%,
+  11% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  19% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  52%,
+  100% {
+    opacity: 0.37;
+    transform: scale(0.78);
+  }
+}
+@keyframes molt-fleck {
+  0%,
+  12% {
+    opacity: 0;
+    transform: rotate(var(--a)) scale(0.2);
+  }
+  16% {
+    opacity: 1;
+  }
+  62%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--a)) scale(0.34);
+  }
+}
+.game.simple :is(.molt-shell, .molt-fleck) {
+  display: none;
+}

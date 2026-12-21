@@ -11,6 +11,7 @@ export interface DrumRun {
   suspense?: boolean
 }
 export interface Motion {
+  evolution?: string[]
   beat?: ResolutionStep
   sun?: boolean
   highlights?: import('../engine/highlights').SpinHighlightEvent[]
@@ -149,7 +150,9 @@ export async function animate(
     new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, time - performance.now())))
   const wait = (duration: number) => until(performance.now() + duration / speed)
   const strike = events.find((e) => e.type === 'strike')
+  const changes = events.filter((e) => e.type === 'evolve')
   for (const [index, e] of events.entries()) {
+    const previous = events[index - 1]
     switch (e.type) {
       case 'spin': {
         const drums = drumRuns(events, index, speed)
@@ -218,6 +221,7 @@ export async function animate(
         await wait(255)
         break
       case 'seal':
+        if (previous?.type === 'evolve' && parts[previous.partId].name === e.text) break
         // The formation and interruption stamps are already in the strike
         // timeline. Post-strike status changes still get their own seal.
         if (
@@ -308,10 +312,16 @@ export async function animate(
         break
       }
       case 'evolve':
+        // Parallel transformations share one break and seal. Do not block
+        // the next turn with one timeline per participating reel.
+        if (changes[0] !== e) break
         sound('evolve')
-        visible.reels[e.reel] = after.reels[e.reel]
-        show({ caption: '蜕变 · ' + parts[e.partId].name })
+        for (const change of changes) visible.reels[change.reel] = after.reels[change.reel]
+        show({ cue: 'molting', caption: '', evolution: changes.map((c) => c.partId) })
         await wait(310)
+        sound('seal')
+        await wait(570)
+        show({ cue: '', evolution: undefined })
         break
       case 'enemy': {
         if (strike?.result.stunned || (!e.damage && !e.blocked)) break

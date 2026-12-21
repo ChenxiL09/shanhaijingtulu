@@ -5,8 +5,8 @@ import { arcanaHint } from './arcanaPreview'
 
 const sign = (n: number) => (n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0')
 export function forecast(s: BattleState, index: number) {
-  const id = s.hand[index],
-    card = cards[id]
+  const card = cards[s.hand[index]],
+    id = card.scriptKey
   const hint = arcanaHint(s, index)
   if (hint?.denied || card.targetType === 'single_reel' || s.reels[0].blinded) return hint
   // Random rerolls remain uncertain. Show the known cost without revealing the draw.

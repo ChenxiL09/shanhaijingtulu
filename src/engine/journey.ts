@@ -12,12 +12,23 @@ import {
 import { canLearn, nodes } from './roots'
 import type { BattleState, VisualEvent } from './battleTypes'
 import { trialBattle, track, settleChallenge, featEarned, type Metrics } from './challenges'
-import { enterGate, towerReward } from './tower'
+import { enterGate, towerReward, learnStar } from './tower'
 import { challenges } from '../data/challenges'
 export { challengeGoal } from './challenges'
 import type { SlotEnchantType, ReelState, ReelSlotInstance } from '../types/game'
 import { basicGear } from './legacy'
-import { cards, enemies, parts, rules, initialSlots, enchants, relics } from '../data'
+import {
+  baseCardId,
+  upgradeId,
+  isUpgradeable,
+  cards,
+  enemies,
+  parts,
+  rules,
+  initialSlots,
+  enchants,
+  relics,
+} from '../data'
 import {
   blessings,
   boonsFor,
@@ -28,6 +39,8 @@ import {
   chapters,
   pathRules,
   stories,
+  returningStories,
+  originalStories,
   prices,
   type Boon,
 } from '../data/journey'
@@ -65,12 +78,17 @@ export interface RouteNode {
   path: BattleState['path']
   sigil?: boolean
   story?: number
+  lane?: number
+  next?: number[]
 }
 
 interface Stock {
   parts: string[]
   cards: string[]
   relic?: string
+  sold?: boolean
+  enchants?: Enchant[]
+  inlay?: Enchant
 }
 interface Loot extends Stock {
   gold: number
@@ -100,8 +118,14 @@ function claimMark(j: JourneyState, mark: Mark) {
   return true
 }
 export interface JourneyState {
+  starOffer?: string[]
+  retrained?: boolean
   marks?: Mark[]
   seenEventIds?: number[]
+  rested?: boolean
+  echoes?: number[]
+  trail?: number[]
+  mutations?: Mutation[]
   legacy?: Legacy
   gear?: Gear
   points?: number
@@ -140,7 +164,11 @@ type Enchant = Exclude<SlotEnchantType, 'none'>
 export type JourneyAction =
   | { type: 'retry' | 'nextChallenge' }
   | { type: 'craft'; sacrifice?: string }
+  | { type: 'temper' | 'mutate'; index: number }
+  | { type: 'sell'; uid: string }
   | { type: 'learn'; index: number }
+  | { type: 'towerStar'; index: number }
+  | { type: 'retrain' }
   | { type: 'edit'; drop: number; id?: string }
   | { type: 'travel'; branch: number }
   | { type: 'choose'; index: number }
@@ -155,38 +183,74 @@ export type JourneyAction =
 
 // Derive a separate deterministic stream for each scroll. Uncovering a route
 // must never advance a pending hand or change the result of a spin.
-function survey(seed: number, act: number, tutorial = false, seen: number[] = []) {
+function survey(seed: number, act: number, tutorial = false, seen: number[] = [], echoes: number[] = []) {
   const rng = { seed: (seed ^ Math.imul(act, 0x9e3779b9)) >>> 0 }
   const chapter = chapters[act - 1]
   const boss = tutorial ? chapter.bosses[0] : pick(rng, chapter.bosses)
   const encounters = shuffle(
     rng,
-    stories.map((_, i) => i).filter((i) => !seen.includes(i)),
+    originalStories.filter((i) => !seen.includes(i)),
   )
-  // A common column must avoid the last encounter of *either* path.
-  const previous = { fire: '', water: '' }
-  const map = chapter.layers.map((layer) =>
-    layer.map((entry, i): RouteNode => {
-      const path = layer.length === 1 ? null : i === 0 ? 'fire' : 'water'
-      if (entry === 'event') return { kind: entry, path, story: encounters.pop() }
-      if (entry === 'altar' || entry === 'forge' || entry === 'blessing') return { kind: entry, path }
+  const pending = echoes.filter((i) => !seen.includes(i))
+  const takeStory = (common: boolean) => {
+    if (pending.length && (common || pending.length > 1)) return pending.shift()!
+    // Introduce at least one of the four travellers on the first scroll.
+    if (act === 1 && encounters.length === originalStories.length) {
+      const at = encounters.findIndex((id) => id in returningStories)
+      if (at >= 0) return encounters.splice(at, 1)[0]
+    }
+    return encounters.pop()
+  }
+  let stretch = 0
+  // Keep track of all possible previous enemies per incoming edge, including
+  // noncombat stops between fights. Neighbouring routes must really differ.
+  let prior: Set<string>[] = []
+  let exits: number[][] = []
+  const map = chapter.layers.map((layer, step) => {
+    stretch = layer.length === 3 ? stretch + 1 : 0
+    const following = chapter.layers[step + 1] ?? []
+    const split = layer.length === 3 && following.length === 3
+    const crossing = split && stretch % 2 === 0
+    const last: Set<string>[] = []
+    const incoming = layer.map(
+      (_, i) => new Set(prior.flatMap((ids, k) => (exits[k].includes(i) ? [...ids] : []))),
+    )
+    const row = layer.map((entry, i): RouteNode => {
+      const lane = layer.length === 3 ? i : undefined
+      const path = lane === 0 ? 'fire' : lane === 2 ? 'water' : null
+      const next = following.flatMap((_, k) =>
+        !split || k === i || (crossing && Math.abs(k - i) === 1) ? [k] : [],
+      )
+      const route = { path, next, ...(lane == null ? {} : { lane }) } as const
+      const avoid = incoming[i]
+      last[i] = avoid
+      if (entry === 'event') return { ...route, kind: entry, story: takeStory(lane == null) }
+      if (entry === 'altar' || entry === 'forge' || entry === 'blessing') return { ...route, kind: entry }
       let enemyId = entry === 'boss' ? boss : entry
       if (entry === 'normal' || entry === 'elite') {
         const pool = wildlife[act - 1][entry]
-        const avoid = path ? [previous[path]] : Object.values(previous)
-        const legal = pool.filter((id) => !avoid.includes(id))
-        enemyId = pick(rng, legal.length ? legal : pool)
+        const legal = pool.filter((id) => !avoid.has(id))
+        const unique = legal.filter((id) => !last.slice(0, i).some((prev) => prev.size === 1 && prev.has(id)))
+        // A later lane with a single remaining legal foe has priority for it.
+        const reserved = layer.flatMap((kind, k) => {
+          if (kind !== entry || k <= i) return []
+          const possible = new Set(pool.filter((id) => !incoming[k].has(id)))
+          return possible.size === 1 ? [...possible] : []
+        })
+        const choices = unique.filter((id) => !reserved.includes(id))
+        enemyId = pick(rng, choices.length ? choices : unique.length ? unique : legal.length ? legal : pool)
       }
-      if (path) previous[path] = enemyId
-      else previous.fire = previous.water = enemyId
+      last[i] = new Set([enemyId])
       const sigil = entry === 'elite' && layer.every((id) => id === 'elite')
-      return { kind: enemies[enemyId].rank, enemyId, path, ...(sigil ? { sigil } : {}) }
-    }),
-  )
+      return { ...route, kind: enemies[enemyId].rank, enemyId, ...(sigil ? { sigil } : {}) }
+    })
+    prior = last
+    exits = row.map((n) => n.next!)
+    return row
+  })
   const secretStep = map.length > 3 ? 3 + randInt(rng, map.length - 3) : 1
-  return { map, secretStep }
+  return { map, secretStep, trail: [0] }
 }
-
 export function createJourney(config: JourneyConfig): JourneyState {
   const { seed, mode = 'campaign', machineId, trial, autoBless } = config
   const c = mode === 'challenge' ? (challenges[(config.level ?? 1) - 1] ?? challenges[0]) : undefined
@@ -204,6 +268,8 @@ export function createJourney(config: JourneyConfig): JourneyState {
         charm: gear?.charm,
         reels: gear && (['head', 'body', 'tail'] as const).map((a) => startReel(a, gear.axes[a])),
         campaign: mode === 'campaign',
+        tower: mode === 'tower',
+        machineArts: mode === 'campaign' || mode === 'tower',
         trial: mode === 'tower' ? 0 : trial,
         enemyId: gauntlet[0],
       })
@@ -226,6 +292,7 @@ export function createJourney(config: JourneyConfig): JourneyState {
     seals: 0,
     marks: [],
     seenEventIds: [],
+    echoes: [],
     secretStep: -1,
     notice: '',
   }
@@ -243,6 +310,7 @@ export function createJourney(config: JourneyConfig): JourneyState {
   if (autoBless) {
     j.gold += blessings[0].amount
     j.step = 2
+    j.trail = [0, 0]
   } else j.scene = 'blessing'
   return j
 }
@@ -251,6 +319,7 @@ export function createJourney(config: JourneyConfig): JourneyState {
 export function restoreJourney(j: JourneyState): JourneyState {
   const restored: JourneyState = {
     ...j,
+    ...(j.mode === 'tower' ? { battle: { ...j.battle, tower: true, arts: j.battle.arts ?? [] } } : {}),
     marks: j.marks ?? marks.slice(0, j.seals),
     seenEventIds:
       j.seenEventIds ??
@@ -304,17 +373,30 @@ function partPool(j: JourneyState) {
   )
 }
 
+// Independent fortune rolls keep extra reward slots and rarity upgrades
+// from altering the seed of future hands.
+export function fortune(trial: number) {
+  const step = Math.min(4, Math.floor(trial / 3))
+  return { rare: 12 + 16 * step, inlay: 22 + 8 * step, high: 25 + 15 * step }
+}
+const primeEnchants: Enchant[] = ['taichu_ink', 'azure_plume', 'thunder_seal']
+const baseEnchants: Enchant[] = ['crimson_gold', 'soul_jade', 'omni_pattern']
+
 function rollStock(j: JourneyState, rare: boolean, count = 3): Stock {
+  const draw = { seed: j.battle.seed ^ 0x49a92e16 }
+  const odds = fortune(j.battle.trial)
   const pool = shuffle(j.battle, partPool(j))
-  if (rare) pool.sort((a, b) => Number(b.tier === 'rare') - Number(a.tier === 'rare'))
+  if (rare || (j.mode === 'campaign' && randInt(draw, 100) < odds.rare))
+    pool.sort((a, b) => Number(b.tier === 'rare') - Number(a.tier === 'rare'))
   // Keep draft odds meaningful when a very small pack would otherwise turn
   // every future hand into a collection of direct slot selectors.
   const spells = Object.values(cards).filter(
     (c) =>
+      !c.upgraded &&
       (!needs[c.id] || (!!j.legacy && !reason(c.id, j.legacy))) &&
       (c.rarity === 'common' ||
         (c.rarity === 'rare' &&
-          j.battle.deck.filter((id) => id === c.id).length <
+          j.battle.deck.filter((id) => baseCardId(id) === c.id).length <
             (j.legacy && c.id === 'wild' ? 1 : offerings.rareCardLimit))),
   )
   return {
@@ -325,24 +407,56 @@ function rollStock(j: JourneyState, rare: boolean, count = 3): Stock {
   }
 }
 
-function mutate(j: JourneyState) {
-  const { battle } = j
-  if (battle.machineId !== 'sky') return
-  const pool = partPool(j)
-  const choices = battle.reels.flatMap((r) =>
-    r.slots.filter(
-      (s) => parts[s.partId].tier !== 'junk' && pool.some((p) => p.axis === r.axis && p.id !== s.partId),
-    ),
+type Mutation = { uid: string; partId?: string; enchant?: Enchant }
+
+function offerMutations(j: JourneyState) {
+  const b = j.battle
+  if (b.machineId !== 'sky' || j.scene === 'ending') return
+  const rng = { seed: b.seed ^ Math.imul(j.wins, 0x89f45be9) }
+  const pool = partPool(j).filter((p) => p.tier === 'rare')
+  const slots = shuffle(
+    rng,
+    b.reels.flatMap((r) => r.slots.filter((s) => !junk(s))),
   )
-  if (!choices.length) return
-  const slot = pick(battle, choices)
-  const from = parts[slot.partId]
-  const to = pick(
-    battle,
-    pool.filter((p) => p.axis === from.axis && p.id !== from.id),
-  )
-  changePart(battle, slot.uid, to.id)
-  return from.name + ' → ' + to.name
+  const options: Mutation[] = []
+  const partsSeen = new Set<string>()
+  for (const slot of slots) {
+    const current = parts[slot.partId]
+    if (current.tier !== 'common' && current.tier !== 'cursed') continue
+    const upgrades = pool.filter((p) => p.axis === current.axis && !partsSeen.has(p.id))
+    if (!upgrades.length) continue
+    const to = pick(rng, upgrades)
+    options.push({ uid: slot.uid, partId: to.id })
+    partsSeen.add(to.id)
+    if (options.length === 2) break
+  }
+  const marks = shuffle(rng, [...primeEnchants, ...baseEnchants])
+  for (const slot of slots.sort((a, b) => Number(a.enchant !== 'none') - Number(b.enchant !== 'none'))) {
+    if (options.some((o) => o.uid === slot.uid)) continue
+    const enchant = marks.find((id) => id !== slot.enchant && !options.some((o) => o.enchant === id))
+    if (enchant) options.push({ uid: slot.uid, enchant })
+    if (options.length === 3) break
+  }
+  if (options.length === 3) j.mutations = options
+}
+
+function applyMutation(j: JourneyState, index: number) {
+  const choice = j.mutations?.[index]
+  if (!choice || !Number.isInteger(index)) return false
+  const slot = j.battle.reels.flatMap((r) => r.slots).find((s) => s.uid === choice.uid)
+  if (!slot || junk(slot)) return false
+  const from = parts[slot.partId].name
+  if (choice.partId) {
+    if (parts[choice.partId]?.tier !== 'rare' || !changePart(j.battle, slot.uid, choice.partId)) return false
+  } else if (choice.enchant && enchants[choice.enchant]) {
+    slot.enchant = choice.enchant
+  } else return false
+  const label = from + ' → ' + (choice.partId ? parts[choice.partId].name : enchants[choice.enchant!].name)
+  if (j.loot) j.loot.mutation = label
+  else j.notice = [j.notice, label].filter(Boolean).join('　·　')
+  delete j.mutations
+  collectOwned(j)
+  return true
 }
 
 // Called once the visual queue and any naming prompt have finished.
@@ -370,9 +484,8 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   const b = j.battle
   j.wins++
   if (j.mode === 'tower') {
-    const mutation = mutate(j)
     towerReward(j)
-    if (mutation) j.notice = [j.notice, mutation].filter(Boolean).join('　·　')
+    offerMutations(j)
     return j
   }
   if (j.legacy) {
@@ -380,16 +493,20 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   }
   const rank = enemies[b.enemyId].rank
   if (j.mode === 'campaign' && rank === 'elite' && currentNode(j).sigil) claimMark(j, 'war')
-  const { relics: pool } = spoils[rank]
-  const gold = j.mode === 'campaign' ? Math.floor(spoils[rank].gold * 0.7) : spoils[rank].gold
+  // Optional elites hide their relic behind a feat. Sigil guardians and bosses
+  // always pay out, so a failed feat cannot block the three-seal route.
+  const earnsRelic = j.mode !== 'campaign' || rank !== 'elite' || currentNode(j).sigil || featEarned(j)
+  const pool = earnsRelic ? spoils[rank].relics : []
+  const gold =
+    j.mode === 'campaign'
+      ? Math.floor(spoils[rank].gold * 0.7) + (currentNode(j).lane === 1 ? pathRules.ridge.gold : 0)
+      : spoils[rank].gold
   const relic = pool.find((id) => !b.relics.includes(id)) ?? pool[0]
   const reforged = !!relic && b.relics.includes(relic)
   if (reforged) b.bonusMult += offerings.duplicateRelicMult
   else if (relic) b.relics.push(relic)
   j.gold += gold
   if (b.path === 'water') b.hp = Math.min(b.maxHp, b.hp + pathRules.water.heal)
-  const mutation = mutate(j)
-  if (mutation) collectOwned(j)
   if (rank === 'boss') {
     j.scene = 'ending'
     if (j.mode === 'campaign' && j.act < 3) {
@@ -400,7 +517,6 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
         '妖丹 +' + gold,
         relic && relics[relic].name,
         reforged && '重铸倍率 +' + offerings.duplicateRelicMult,
-        mutation,
       ]
         .filter(Boolean)
         .join('　·　')
@@ -408,6 +524,7 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
       j.scene = 'expand'
       j.notice = '三印归一。北山尽处，混沌之门已开。'
     }
+    offerMutations(j)
     return j
   }
   if (j.mode === 'sandbox') b.hp = Math.min(b.maxHp, b.hp + offerings.sandboxHeal)
@@ -419,7 +536,6 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
     stage: 'part',
     gold,
     relic,
-    mutation,
     reforged,
   }
   // A newly earned discipline is offered immediately without another random draw.
@@ -433,7 +549,14 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   }
   j.loot.cards = offer(j.loot.cards, (id) => !!cards[id])
   j.loot.parts = offer(j.loot.parts, (id) => partPool(j).some((p) => p.id === id))
+  if (j.mode === 'campaign') {
+    const draw = { seed: b.seed ^ 0x5cb7f832 }
+    const odds = fortune(b.trial)
+    if (randInt(draw, 100) < odds.inlay + (rank === 'elite' ? 18 : 0))
+      j.loot.inlay = pick(draw, randInt(draw, 100) < odds.high ? primeEnchants : baseEnchants)
+  }
   j.scene = 'reward'
+  offerMutations(j)
   return j
 }
 
@@ -443,6 +566,10 @@ function claim(j: JourneyState, action: Extract<JourneyAction, { type: 'reward' 
   if (!loot) return false
   if (loot.stage === 'part') {
     if (id !== undefined && (!loot.parts.includes(id) || !changePart(j.battle, uid, id))) return false
+    if (id && loot.inlay) {
+      const slot = j.battle.reels.flatMap((r) => r.slots).find((s) => s.uid === uid)
+      if (slot?.enchant === 'none') slot.enchant = loot.inlay
+    }
     loot.stage = 'card'
   } else {
     if (id !== undefined) {
@@ -468,11 +595,16 @@ function finish(j: JourneyState, notice = '') {
 
 export function currentNode(j: JourneyState) {
   const steps = j.map[j.step - 1]
-  return steps.find((node) => node.path === j.battle.path) ?? steps[0]
+  return steps[j.trail?.[j.step - 1] ?? -1] ?? steps.find((node) => node.path === j.battle.path) ?? steps[0]
 }
 
 export function options(j: JourneyState) {
-  return (j.map[j.step] ?? []).filter((node) => !node.path || !j.battle.path || j.battle.path === node.path)
+  const next = j.map[j.step] ?? []
+  if (!next.length) return []
+  const open = currentNode(j).next
+  return next.filter((node, index) =>
+    open ? open.includes(index) : !node.path || !j.battle.path || j.battle.path === node.path,
+  )
 }
 
 function wares(j: JourneyState) {
@@ -488,6 +620,15 @@ function stockForge(j: JourneyState) {
   stock.cards = stock.cards.slice(0, 2)
   stock.parts = stock.parts.slice(0, 2)
   stock.relic = sell(j, j.stock?.relic)
+  const draw = { seed: j.battle.seed ^ 0x7c00ae01 }
+  const high = shuffle(draw, primeEnchants)
+  const minor = shuffle(draw, baseEnchants.slice(1))
+  stock.enchants = [
+    'crimson_gold',
+    minor[0],
+    high[0],
+    randInt(draw, 100) < fortune(j.battle.trial).high ? high[1] : minor[1],
+  ]
   j.stock = stock
 }
 
@@ -495,9 +636,10 @@ function travel(j: JourneyState, branch: number) {
   const node = options(j)[branch]
   if (!node) return false
   delete j.growth
+  if (j.trail) j.trail[j.step] = j.map[j.step].indexOf(node)
   j.step++
   j.notice = ''
-  if (node.path) j.battle.path = node.path
+  if (node.lane != null || node.path) j.battle.path = node.path
   switch (node.kind) {
     case 'blessing':
     case 'altar':
@@ -661,6 +803,40 @@ function omen(j: JourneyState, e: Effect): string {
       b.hp -= 8
       rewrite(tail.slots[0], 'phoenix')
       return '日落于尾 · 凤凰真羽'
+    case 'forest':
+    case 'jadeWing':
+    case 'bolt': {
+      const [row, enchant, attack, shield] =
+        e === 'forest'
+          ? ([head, 'taichu_ink', 9, 0] as const)
+          : e === 'jadeWing'
+            ? ([tail, 'azure_plume', 0, 8] as const)
+            : ([body, 'thunder_seal', 8, 0] as const)
+      const slot = row.slots.find((item) => !junk(item))
+      if (!slot) {
+        j.gold += 90
+        return '无可用槽 · 妖丹 +90'
+      }
+      slot.permAttackBonus += attack
+      slot.permShieldBonus += shield
+      const vacant = slot.enchant === 'none'
+      if (vacant) slot.enchant = enchant
+      return (
+        parts[slot.partId].name +
+        ' · ' +
+        (attack ? '攻 +' + attack : '盾 +' + shield) +
+        (vacant ? ' · ' + enchants[enchant].name : ' · 保留原附魔')
+      )
+    }
+    case 'elixir': {
+      const index = b.deck.findIndex((id) => isUpgradeable(id))
+      if (index < 0) {
+        j.gold += 80
+        return '丹成 · 妖丹 +80'
+      }
+      b.deck[index] = upgradeId(b.deck[index])
+      return '丹成 · ' + cards[b.deck[index]].name
+    }
     case 'fish':
       j.gold += 48
       return '放流' + cards[b.deck.pop()!].name + ' · 妖丹 +48'
@@ -682,6 +858,13 @@ function choose(j: JourneyState, index: number) {
   const b = j.battle
   const boon = (j.scene === 'blessing' ? boonsFor(j.act) : stories[currentNode(j).story!].choices)[index]
   if (!boon || !canChoose(j, boon)) return false
+  if (j.scene === 'event') {
+    const story = currentNode(j).story!
+    const sequel = returningStories[story]
+    if (sequel != null && index === 0 && j.act < 3 && !j.echoes?.includes(sequel))
+      (j.echoes ??= []).push(sequel)
+    if (j.echoes?.includes(story)) j.echoes = j.echoes.filter((id) => id !== story)
+  }
   if ('price' in boon && typeof boon.price === 'number') j.gold -= boon.price
   switch (boon.id) {
     case 'omen':
@@ -721,12 +904,28 @@ function choose(j: JourneyState, index: number) {
   return true
 }
 
-export function restAmount(b: BattleState) {
-  return Math.min(b.maxHp - b.hp, Math.ceil(b.maxHp * offerings.restRatio))
+export function restAmount(b: BattleState, rested = false) {
+  return Math.min(b.maxHp - b.hp, Math.ceil((b.maxHp * offerings.restRatio) / (rested ? 2 : 1)))
+}
+
+export const advancedProgress = (count: number, goal: number) =>
+  count * 2 >= goal ? goal : Math.min(goal, count + 2)
+
+function temper(j: JourneyState, index: number) {
+  const card = j.battle.deck[index]
+  const price = j.scene === 'forge' ? prices.temper : 0
+  if (!card || !Number.isInteger(index) || !isUpgradeable(card) || j.gold < price) return false
+  j.gold -= price
+  const target = upgradeId(card)
+  j.battle.deck[index] = target
+  j.notice = '淬炼 · ' + cards[target].name + (price ? ' · 妖丹 −' + price : '')
+  if (j.scene === 'altar') finish(j, j.notice)
+  return true
 }
 
 function altar(j: JourneyState, a: JourneyAction) {
   const b = j.battle
+  if (a.type === 'temper') return temper(j, a.index)
   if (a.type === 'continue') {
     finish(j)
     return true
@@ -738,8 +937,9 @@ function altar(j: JourneyState, a: JourneyAction) {
     return true
   }
   if (a.type === 'rest') {
-    const amount = restAmount(b)
+    const amount = restAmount(b, j.rested)
     if (!amount) return false
+    j.rested = true
     b.hp += amount
     finish(j, '休整 · 气运 +' + amount)
     return true
@@ -762,8 +962,8 @@ function altar(j: JourneyState, a: JourneyAction) {
   } else {
     const branch = part.evolutions?.find((e) => e.targetPartId === a.target)
     if (!branch) return false
-    const count = (slot.evolutionProgress[a.target] ?? 0) + 1
     const goal = evolutionGoal(b, branch)
+    const count = advancedProgress(slot.evolutionProgress[a.target] ?? 0, goal)
     slot.evolutionProgress[a.target] = count
     if (count >= goal) {
       changePart(b, slot.uid, a.target)
@@ -774,13 +974,34 @@ function altar(j: JourneyState, a: JourneyAction) {
 }
 
 export function priceOf(item: Purchase, id: string, j?: JourneyState) {
-  if (item === 'relic' && j) return prices.relic + Math.max(0, j.battle.relics.length - 2) * 15
+  if (item === 'relic' && j) {
+    const count = j.battle.relics.length
+    return prices.relic + Math.max(0, count - 2) * 15 + Math.max(0, count - 3) * 20
+  }
   return item === 'part' && parts[id].tier === 'rare' ? prices.rare : prices[item]
+}
+
+export function salePrice(s: ReelSlotInstance) {
+  const tier = parts[s.partId].tier
+  return (tier === 'rare' || tier === 'evolved' ? 24 : 14) + (s.enchant !== 'none' ? 8 : 0)
 }
 
 function forge(j: JourneyState, a: JourneyAction) {
   const b = j.battle
   const stock = j.stock!
+  if (a.type === 'temper') return temper(j, a.index)
+  if (a.type === 'sell') {
+    if (stock.sold) return false
+    const reel = b.reels.find((r) => r.slots.some((s) => s.uid === a.uid))
+    const slot = reel?.slots.find((s) => s.uid === a.uid)
+    if (!reel || !slot || junk(slot) || reel.slots.length <= rules.minSlots) return false
+    removeSlot(reel, slot)
+    stock.sold = true
+    b.severed = (b.severed ?? 0) + 1
+    j.gold += salePrice(slot)
+    j.notice = '售出' + parts[slot.partId].name + ' · 妖丹 +' + salePrice(slot)
+    return true
+  }
   if (a.type === 'craft') {
     if (owns(j, 'craft')) return false
     if (a.sacrifice !== undefined) {
@@ -800,10 +1021,12 @@ function forge(j: JourneyState, a: JourneyAction) {
   if (a.type === 'reroll' && j.gold >= prices.reroll) {
     j.gold -= prices.reroll
     stockForge(j)
+    if (stock.sold) j.stock!.sold = true
     j.notice = '炉火重燃，宝物已更替。'
     return true
   }
   if (a.type === 'enchant') {
+    if (stock.enchants && !stock.enchants.includes(a.id)) return false
     const ench = enchants[a.id]
     const slot = b.reels.flatMap((r) => r.slots).find((s) => s.uid === a.uid)
     if (!ench || !slot || parts[slot.partId].tier === 'junk' || slot.enchant === a.id || j.gold < ench.price)
@@ -886,6 +1109,15 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
   }
   const j = structuredClone(state)
   if (j.legacy && j.scene !== 'battle' && j.scene !== 'ending') {
+    if (action.type === 'retrain') {
+      const learned = nodes.filter(([id]) => j.battle.arts?.includes(id))
+      if (j.retrained || !learned.length || j.gold < 40) return state
+      j.retrained = true
+      j.points = (j.points ?? 0) + learned.reduce((total, n) => total + n[3], 0)
+      j.gold -= 40
+      j.battle.arts = []
+      return j
+    }
     if (action.type === 'learn') {
       const i = action.index,
         arts = (j.battle.arts ??= [])
@@ -903,9 +1135,10 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
         if (
           !cards[id] ||
           reason(id, j.legacy) ||
-          id === 'repair' ||
-          d[action.drop] === id ||
-          d.filter((x) => x === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
+          cards[id].rarity === 'special' ||
+          cards[id].upgraded ||
+          baseCardId(d[action.drop]) === id ||
+          d.filter((x) => baseCardId(x) === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
         )
           return state
         d[action.drop] = id
@@ -918,10 +1151,14 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       return j
     }
   }
+  if (j.mutations?.length) return action.type === 'mutate' && applyMutation(j, action.index) ? j : state
   let accepted = false
   switch (j.scene) {
     case 'tower':
-      accepted = action.type === 'choose' && enterGate(j, action.index)
+      accepted =
+        action.type === 'towerStar'
+          ? learnStar(j, action.index)
+          : action.type === 'choose' && enterGate(j, action.index)
       break
     case 'map':
       accepted = action.type === 'travel' && travel(j, action.branch)
@@ -946,9 +1183,10 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       if (action.type !== 'continue') break
       if (action.uid !== undefined && (j.act !== 3 || !changePart(j.battle, action.uid, 'genesis'))) break
       j.act++
+      delete j.rested
       j.step = 1
       j.battle.path = null
-      Object.assign(j, survey(j.initialSeed, j.act, false, j.seenEventIds))
+      Object.assign(j, survey(j.initialSeed, j.act, false, j.seenEventIds, j.echoes))
       j.scene = j.act === 4 ? 'altar' : 'blessing'
       j.notice = ''
       accepted = true

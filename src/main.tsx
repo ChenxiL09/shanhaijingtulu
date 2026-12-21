@@ -17,7 +17,7 @@ import {
   type JourneyConfig,
 } from './engine/journey'
 import { combatReducer, preview, type BattleAction, type BattleState } from './engine/combatReducer'
-import { enemies, relics, trials, recipes } from './data'
+import { enchants, parts, enemies, relics, trials, recipes } from './data'
 import { volumeNames } from './data/journey'
 import { Battle, type Panel } from './ui/Battle'
 import { Motes, Corners, SpriteFilter } from './ui/Art'
@@ -414,7 +414,35 @@ function App() {
           if (next.wins > j.wins && !old.slain.includes(s.enemyId)) copy.slain = [...old.slain, s.enemyId]
           if (ended && j.mode === 'challenge')
             copy.stars = { ...old.stars, [j.level]: Math.max(old.stars[j.level] || 0, next.stars) }
-          if (j.mode === 'tower') copy.tower = Math.max(old.tower, next.wins)
+          const machine = after.machineId
+          if (j.mode === 'tower') {
+            copy.tower = Math.max(old.tower, next.wins)
+            const history = old.ladders?.[machine]
+            const damage = Math.max(history?.damage ?? 0, strike?.result.hpDamage ?? 0)
+            const snapshot =
+              history && history.floor >= next.wins
+                ? history
+                : {
+                    floor: next.wins,
+                    seed: j.initialSeed,
+                    deck: after.deck,
+                    relics: after.relics,
+                    stars: after.arts ?? [],
+                    axes: after.reels.map((r) =>
+                      r.slots.map(
+                        (t) =>
+                          parts[t.partId].name +
+                          (t.enchant === 'none' ? '' : '·' + enchants[t.enchant].name) +
+                          (t.permAttackBonus || t.permShieldBonus
+                            ? '［' + t.permAttackBonus + '/' + t.permShieldBonus + '］'
+                            : ''),
+                      ),
+                    ),
+                  }
+            copy.ladders = { ...old.ladders, [machine]: { ...snapshot, damage } }
+          }
+          if (ended && active === 'campaign' && j.act === 4)
+            copy.trials = { ...old.trials, [machine]: Math.max(after.trial, old.trials?.[machine] ?? 0) }
           if (ended && active === 'campaign') copy.clears++
           if (ended && active === 'daily') copy.daily++
           return copy

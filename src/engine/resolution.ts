@@ -45,7 +45,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   if (!shadow && spell.bank) {
     for (const key of ['energy', 'draws', 'spins', 'locks'] as const) next[key] += spell.bank[key] ?? 0
   }
-  if (state.reversed) axes.reverse()
+  if (state.reversed !== !!spell.invert) axes.reverse()
   const devoured = recipeId === 'taotie' ? state.enemyShield : 0
   let baseAttack = spell.attack + devoured
   let baseShield = spell.shield
@@ -79,6 +79,24 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   if (has('inkPot') && !spell.casts) {
     next.energy++
     next.draws += 2
+  }
+  if (spell.bellAxis) {
+    counts[spell.bellAxis] = (counts[spell.bellAxis] ?? 0) + 1
+    trace?.attack.push('铜钟回响 · 重演一轴')
+  }
+  if (spell.invert) trace?.attack.push('逆转星图 · 部位倒序')
+  if (
+    !shadow &&
+    kind === 'custom' &&
+    state.machineId === 'abyss' &&
+    (state.campaign || state.tower || state.machineArts)
+  ) {
+    const legacy = axes.filter(valid).reduce((total, r) => {
+      const slot = r.slots[r.currentIndex]
+      return total + (slot.permAttackBonus + slot.permShieldBonus) * 0.04 + slot.permMultBonus
+    }, 0)
+    mult += legacy
+    if (legacy) trace?.attack.push('归墟 · 永久攻盾入契　倍率 +' + brief(legacy))
   }
   if (spell.triple) counts.head = (counts.head ?? 0) + Number(cards.triple.params!.extra)
   const repeats = (r: (typeof axes)[number]) => (r.slots[r.currentIndex].enchant === 'crimson_gold' ? 2 : 1)
@@ -285,6 +303,12 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     const burn = Math.floor(baseAttack * 0.8)
     extraDamage += burn
     trace?.attack.push('纯火 · 穿盾灼烧 +' + burn)
+  }
+  const thunder =
+    20 * axes.filter((r) => valid(r) && r.slots[r.currentIndex].enchant === 'thunder_seal').length
+  if (thunder) {
+    extraDamage += thunder
+    trace?.attack.push('玄雷印 · 穿盾雷伤 +' + thunder)
   }
   const spirit = kind === 'spirit' || kind === 'custom'
   for (const id of state.relics) {

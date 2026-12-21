@@ -97,3 +97,78 @@
 .game .grip:enabled:hover > .card:after {
   opacity: 1;
 }
+
+/* 淬炼印只包裹卡面，不改变相邻手牌的悬停和触摸区域。 */
+.card:has(.tempered-title) {
+  outline: 2px solid #e6ac53;
+  outline-offset: -2px;
+  box-shadow:
+    0 0 0 1px #5c340c,
+    0 2px 13px #e79e426b,
+    inset 0 0 10px #f8c359af;
+}
+.card .tempered-title em {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: 4px;
+  margin-left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 2px;
+  background: linear-gradient(140deg, #4e200c, #934214 70%, #331107);
+  border: 1px solid #ecb659;
+  box-shadow: 0 0 0 1px #672707;
+  color: #ffdf87;
+  font:
+    bold 22px/18px Georgia,
+    serif;
+  text-shadow: 0 1px 1px #301003;
+}
+/* 拥挤时将印记移至牌名左侧，避免下一张牌盖住强化状态。 */
+.hand:has(.grip:nth-child(5)) .grip:not(:hover, :focus-visible) .tempered-title {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  justify-content: center;
+}
+.hand:has(.grip:nth-child(5)) .grip:not(:hover, :focus-visible) .tempered-title em {
+  order: -1;
+  margin-left: 0;
+}
+.pins .pin-gift {
+  font: 16px var(--serif);
+  letter-spacing: 0;
+  color: var(--gold);
+}
+.game .target .tempered-nudge {
+  grid-template-rows: 30px repeat(4, 100px);
+}
+.game .target .tempered-nudge button {
+  grid-template-columns: 50px 1fr 95px;
+  grid-template-rows: repeat(2, 1fr);
+  padding: 4px 6px;
+  min-height: 0;
+  width: 252px;
+  font-size: 15px;
+}
+.game .target .tempered-nudge button img {
+  width: 48px;
+  height: 46px;
+  grid-row: 1 / 3;
+}
+.game .target .tempered-nudge button strong {
+  font-size: 21px;
+  align-self: end;
+}
+.game .target .tempered-nudge button > span {
+  align-self: start;
+}
+.game .target .tempered-nudge button p {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  line-height: 1.32;
+  font-size: 14px;
+}
+.game .target .tempered-nudge button p span {
+  font-size: 13px;
+}

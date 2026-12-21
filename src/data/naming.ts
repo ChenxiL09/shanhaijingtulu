@@ -1,3 +1,4 @@
+import { moltNames } from './transformations'
 import { ascendedEpithets } from './ascended'
 // A creature's name is made of a distinguishing mark, a body and a species.
 // Repeated part IDs at different reel positions therefore share one name.
@@ -41,6 +42,7 @@ export const epithets: Record<string, string> = {
   windClaw: '狰',
   torrent: '鲸',
   ...ascendedEpithets,
+  ...moltNames,
 }
 export const gazetteer = {
   directions: ['东', '西南', '北', '东南', '西', '东北', '南', '西北'],

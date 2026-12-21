@@ -1,9 +1,10 @@
+import { stars } from '../engine/tower'
 import { useEscape } from './escape'
 import { useState, useEffect } from 'react'
 import { cards, parts, machines, enemies, relics, recipes, enchants } from '../data'
 import { stories } from '../data/journey'
 import { talents } from '../data/naming'
-import { axes, goals, type Legacy, gearError } from '../engine/legacy'
+import { axes, goals, presetKey, type Schemes, type Legacy, gearError } from '../engine/legacy'
 import type { SpeciesRecord } from '../engine/battleTypes'
 import { restoreJourney, type JourneyState } from '../engine/journey'
 import type { Archive } from './Home'
@@ -18,6 +19,7 @@ const keys = [
   'shanhai.settings',
   'shanhai.tutorial',
   'shanhai.v3.equip',
+  presetKey,
   legacyKey,
   ...modes.map((m) => 'shanhai.slot.' + m),
 ]
@@ -146,6 +148,25 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
         (!j.stock.relic || known([j.stock.relic], relics)),
     )
   if (j.scene === 'event') requireValid(j.map[j.step - 1]?.some((n) => n.story != null))
+  if (j.starOffer)
+    requireValid(
+      j.mode === 'tower' &&
+        j.scene === 'tower' &&
+        j.starOffer.length === 3 &&
+        j.starOffer.every((id) => stars.some((n) => n.id === id)),
+    )
+  if (j.trail)
+    requireValid(Array.isArray(j.trail) && j.trail.every((i) => Number.isInteger(i) && i >= 0 && i <= 2))
+  if (j.mutations)
+    requireValid(
+      Array.isArray(j.mutations) &&
+        j.mutations.every(
+          (x) =>
+            b.reels.some((row) => row.slots.some((t) => t.uid === x.uid)) &&
+            (!x.partId || known([x.partId], parts)) &&
+            (!x.enchant || known([x.enchant], enchants)),
+        ),
+    )
   restoreJourney({ ...j, legacy: j.legacy ?? legacy })
 }
 function validate(input: string) {
@@ -184,6 +205,25 @@ function validate(input: string) {
   if ('shanhai.active' in data) requireValid(modes.includes(String(data['shanhai.active'])))
   for (const [id, g] of Object.entries(data['shanhai.v3.equip'] ?? {}))
     requireValid(Object.hasOwn(machines, id) && !gearError(g, id, legacy))
+  for (const [machine, row] of Object.entries((data[presetKey] ?? {}) as Schemes)) {
+    requireValid(Object.hasOwn(machines, machine) && Array.isArray(row) && row.length === 3)
+    for (const plan of row)
+      if (plan !== null)
+        requireValid(
+          typeof plan.name === 'string' && plan.name.length <= 10 && !gearError(plan.gear, machine, legacy),
+        )
+  }
+  for (const [machine, row] of Object.entries(stats?.ladders ?? {}))
+    requireValid(
+      Object.hasOwn(machines, machine) &&
+        Number.isInteger(row.floor) &&
+        Number.isFinite(row.damage) &&
+        known(row.deck, cards) &&
+        known(row.relics, relics) &&
+        Array.isArray(row.stars) &&
+        Array.isArray(row.axes) &&
+        row.axes.every((axis) => Array.isArray(axis) && axis.every((id) => typeof id === 'string')),
+    )
   for (const [k, j] of Object.entries(data))
     if (k.startsWith('shanhai.slot.') || k === 'shanhai.v1.run') verifyRun(j as JourneyState, legacy)
   return data

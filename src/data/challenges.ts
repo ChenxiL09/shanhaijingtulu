@@ -684,5 +684,8 @@ export const feats: Record<string, { objective: Objective; target: number }> = {
   dijiang: { objective: 'variety', target: 2 },
   xuanwu: { objective: 'guard', target: 100 },
   zhuyan: { objective: 'seal', target: 1 },
+  zhujian: { objective: 'break', target: 1 },
+  fei: { objective: 'counter', target: 2 },
+  qitu: { objective: 'guard', target: 74 },
   xiangliu: { objective: 'damage', target: 1300 },
 }

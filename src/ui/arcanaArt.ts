@@ -109,10 +109,54 @@ const engravings: Record<string, [string, string, string]> = {
     <path d="M-30 26Q-17 24 3-10Q-1 10 18 12M-15 29Q8 13 14 20M-35 0-50-9M-24-19-32-27" fill="none"/>
     <circle cx="-34" cy="-9" r="4"/><circle cx="40" cy="-12" r="4"/>`,
   ],
+  bellCast: [
+    '#d59243',
+    '#503221',
+    `
+    <path d="M-8-28Q-18-51 0-51T8-28M-25-22Q0-39 25-22L30 20 38 34Q0 19-38 34L-30 20Z"/>
+    <path d="M-14 29Q0 51 14 29M-25-13Q0-25 25-13M-30 19Q0 7 30 19M-8-18V14M8-18V14M0-12 5-2 0 7-5-2Z"/>
+    <path d="M-17-5H-22V1H-17ZM17-5H22V1H17ZM-39-8Q-48 0-42 13M39-8Q48 0 42 13M-48-16Q-61 0-50 21M48-16Q61 0 50 21" fill="none"/>`,
+  ],
+  foxGuide: [
+    '#8cbaa4',
+    '#143d3a',
+    `
+    <path d="M-8 38Q-59 37-51-17Q-44 10-20 11M8 38Q59 37 51-17Q44 10 20 11M-16 30Q-55-6-35-41Q-36-14-9-17M16 30Q55-6 35-41Q36-14 9-17M0-5Q-21-23 4-52Q-1-34 13-31Z"/>
+    <path d="M0 45 -25 23-18 22-30 11-25 8-31-28-9-10Q0-13 9-10L31-28 25 8 30 11 18 22 25 23Z" fill="#fff5d2"/>
+    <path d="M-19 3 -6 10-4 16-14 13ZM19 3 6 10 4 16 14 13ZM0-6 4 2 0 11-4 2ZM-4 31H4L0 36Z" fill="#a62d21"/>`,
+  ],
+  etch: [
+    '#a7b59a',
+    '#244c4d',
+    `
+    <path d="M-54 15-24-23-16-16 4-49 19-7 32-20 52 15Z M-54 20H51M-39 27H43M-32 34H11M22 34H37"/>
+    <path d="M-22 11 4-49 2-27 10-9 0-15-7 0Z M-44 10-24-23-29-5Z"/>
+    <path d="M-10 9H29V46H-10Z" fill="#9f2219"/>
+    <path d="M-4 15H8L1 21V38H7V29H-5M14 14H23V39H13V27H20M17 19V24" fill="none"/>`,
+  ],
+  kinVow: [
+    '#be5644',
+    '#381722',
+    `
+    <path d="M0 44Q-17 36-29 15Q-56-7-38-47Q-39-17-22-10L-17-26-14-1-5-9-7 16L0 25 7 16 5-9 14-1 17-26 22-10Q39-17 38-47Q56-7 29 15Q17 36 0 44Z"/>
+    <path d="M-37-23-35-5-21 13-14 14-9 27M37-23 35-5 21 13 14 14 9 27M-51 19Q-29 37-9 35M51 19Q29 37 9 35" fill="none"/>
+    <path d="M0-46Q-24-12 0-12Q24-12 0-46Z" fill="#db4429"/>`,
+  ],
+  starMap: [
+    '#a5baca',
+    '#193550',
+    `
+    <circle r="37"/><path d="M-32-19A38 38 0 0 1 32-19M-41-26-33-18-20-21M32 19A38 38 0 0 1-32 19M41 26 33 18 20 21" fill="none"/>
+    <ellipse rx="55" ry="15" transform="rotate(-28)" fill="none"/>
+    <ellipse rx="15" ry="48" transform="rotate(-28)" fill="none"/>
+    <path d="M0-24 5-5 19 0 5 5 0 24-5 5-19 0-5-5ZM27-28 30-34 33-28 39-25 33-22 30-16 27-22 21-25Z" fill="#f6c065"/>
+    <path d="M-38 22-30 17-23 20-19 14-11 18" fill="none"/>`,
+  ],
 }
 
 const cache = new Map<string, string>()
 export function arcanaArt(id: string): string | undefined {
+  if (id.endsWith('+')) id = id.slice(0, -1)
   const symbol = engravings[id]
   if (!symbol) return
   const cached = cache.get(id)

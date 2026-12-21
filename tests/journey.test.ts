@@ -9,7 +9,7 @@ test('卷章配置保留南山经的分合顺序，终卷无普通兽', () => {
   )
   assert.deepEqual(
     chapters[0].layers.map((l) => l.length),
-    [1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1],
+    [1, 1, 1, 3, 3, 3, 1, 3, 3, 1, 1],
   )
   assert.deepEqual(chapters[0].layers.slice(0, 3), [['blessing'], ['xingxing'], ['normal']])
   assert.deepEqual(chapters[0].layers.slice(-2), [['altar'], ['boss']])
@@ -18,7 +18,7 @@ test('卷章配置保留南山经的分合顺序，终卷无普通兽', () => {
   for (const chapter of chapters) {
     assert.ok(chapter.bosses.length)
     assert.equal(chapter.layers.at(-1)?.[0], 'boss')
-    assert.ok(chapter.layers.every((l) => l.length === 1 || l.length === 2))
+    assert.ok(chapter.layers.every((l) => l.length === 1 || l.length === 3))
   }
 })
 
@@ -29,7 +29,7 @@ test('每次起卦与奇遇均有无损选项', () => {
 })
 
 import { enemies, cards, parts, initialSlots, relics } from '../src/data'
-import { prices, spoils, trailNames } from '../src/data/journey'
+import { prices, spoils, trailNames, returningStories, pathRules } from '../src/data/journey'
 
 test('敌人、奇遇、商品和扩轴配置引用完整', () => {
   for (const c of chapters) {
@@ -113,10 +113,18 @@ test('无效替换不消耗奖励，正确替换保留槽位附魔和成长', ()
 })
 
 import { createBattle } from '../src/engine/combatReducer'
-import { currentNode, options, type JourneyAction, type JourneyState } from '../src/engine/journey'
-import { rules, enchants } from '../src/data'
+import {
+  currentNode,
+  options,
+  fortune,
+  advancedProgress,
+  salePrice,
+  type JourneyAction,
+  type JourneyState,
+} from '../src/engine/journey'
+import { rules, enchants, upgradeId, isUpgradeable } from '../src/data'
 
-test('教程保留 2026 原始牌序，地图分流后不允许换道，合流后仍有地脉效力', () => {
+test('教程保留 2026 职业牌序，三道第二站后换邻道，合流后仍有地脉效力', () => {
   const intro = createJourney({ seed: 2026, autoBless: true })
   assert.deepEqual(intro.battle, createBattle({ seed: 2026, enemyId: 'xingxing', campaign: true }))
   assert.equal(intro.gold, rules.coins + 30)
@@ -128,28 +136,46 @@ test('教程保留 2026 原始牌序，地图分流后不允许换道，合流�
     branch: 0,
   })
   assert.deepEqual(manual.battle, intro.battle)
-  for (const [branch, path] of ['fire', 'water'].entries()) {
-    let j: JourneyState = { ...intro, scene: 'map', step: 3 }
-    assert.equal(options(j).length, 2)
-    for (const step of [4, 5, 6]) {
-      j = journeyReducer(j, { type: 'travel', branch: step === 4 ? branch : 0 })
-      assert.equal(currentNode(j).path, path)
-      assert.equal(j.step, step)
-      assert.equal(options(j).length, 1)
-      if (step === 6) {
-        assert.equal(j.battle.energy, 2)
-        j.battle.hp = 50
-        j.battle.phase = 'won'
-        j = afterBattle(j)
-        assert.equal(j.battle.hp, path === 'water' ? 51 : 50)
-        assert.ok(j.loot?.parts.every((id) => parts[id].tier === 'rare'))
-      }
-      j.scene = 'map'
-      assert.equal(journeyReducer(j, { type: 'travel', branch: 1 }), j)
-    }
+  for (const [branch, path] of ['fire', null, 'water'].entries()) {
+    let j: JourneyState = { ...intro, scene: 'map', step: 3, trail: [0, 0, 0] }
+    assert.equal(options(j).length, 3)
+    j = journeyReducer(j, { type: 'travel', branch })
+    assert.equal(currentNode(j).path, path)
+    assert.equal(options(j).length, 1)
+    j.scene = 'map'
+    assert.equal(journeyReducer(j, { type: 'travel', branch: 1 }), j)
+    j = journeyReducer(j, { type: 'travel', branch: 0 })
+    assert.equal(currentNode(j).path, path)
+    assert.deepEqual(
+      options(j).map((n) => n.lane),
+      [0, 1, 2].filter((k) => Math.abs(k - branch) <= 1),
+    )
+    j.scene = 'map'
+    const nextLane = branch === 1 ? 2 : 1
+    const crossed = journeyReducer(j, {
+      type: 'travel',
+      branch: options(j).findIndex((n) => n.lane === nextLane),
+    })
+    assert.equal(currentNode(crossed).lane, nextLane)
+    assert.deepEqual(crossed.trail, [0, 0, 0, branch, branch, nextLane])
+    j = journeyReducer(j, { type: 'travel', branch: options(j).findIndex((n) => n.lane === branch) })
+    assert.equal(j.step, 6)
+    assert.equal(j.battle.energy, 2)
+    j.battle.hp = 50
+    j.battle.phase = 'won'
+    j = afterBattle(j)
+    assert.equal(j.battle.hp, path === 'water' ? 51 : 50)
+    assert.equal(
+      j.loot?.gold,
+      Math.floor(spoils.elite.gold * 0.7) + (branch === 1 ? pathRules.ridge.gold : 0),
+    )
+    assert.ok(j.loot?.parts.every((id) => parts[id].tier === 'rare'))
+    j.scene = 'map'
+    assert.equal(options(j).length, 1)
     j = journeyReducer(j, { type: 'travel', branch: 0 })
     assert.equal(j.scene, 'forge')
     assert.equal(j.battle.path, path)
+    assert.equal(options(j).length, 3)
   }
 })
 
@@ -180,7 +206,10 @@ test('铸炉刷新可重现，附魔和购物不超支，不允许重复领取�
   assert.deepEqual(journeyReducer(forge, roll), journeyReducer(structuredClone(forge), roll))
   let j = forge
   const uid = j.battle.reels[0].slots[0].uid
-  for (const ench of Object.values(enchants)) {
+  const absent = Object.values(enchants).find((e) => !forge.stock!.enchants!.includes(e.id))!
+  assert.equal(journeyReducer(j, { type: 'enchant', uid, id: absent.id }), j)
+  for (const id of forge.stock!.enchants!) {
+    const ench = enchants[id]
     const cost = j.gold - ench.price
     j = journeyReducer(j, { type: 'enchant', uid, id: ench.id })
     assert.equal(j.gold, cost)
@@ -274,13 +303,10 @@ test('西山闭卷解锁天象，集齐三印才进入终卷，辟地可选且�
   assert.equal(j.battle.reels[4].slots[0].enchant, 'crimson_gold')
 })
 
-test('有无天赋均能以真实动作覆盖两条地脉与轮换首领，混沌二阶后通关', () => {
-  for (const [talents, fire, water] of [
-    [false, 7, 11],
-    [true, 8, 7],
-  ] as const) {
+test('有无天赋均能以真实动作覆盖三条地脉、北山新怪与轮换首领，混沌二阶后通关', () => {
+  for (const talents of [false, true]) {
     const seen = new Set<string>()
-    for (const [branch, seed] of [fire, water].entries()) {
+    for (const [branch, seed] of [11, 7, 7].entries()) {
       const { j, encounters, stages, actions } = expedition({ seed }, branch, true, talents)
       encounters.forEach((id) => seen.add(id))
       assert.equal(
@@ -299,7 +325,7 @@ test('有无天赋均能以真实动作覆盖两条地脉与轮换首领，混�
 })
 
 test('第十二劫有可行的三阶段通关路径', () => {
-  const { j, stages, actions } = expedition({ seed: 44, trial: 12 }, 0, true, true)
+  const { j, stages, actions } = expedition({ seed: 3, trial: 12 }, 2, true, true)
   assert.ok(actions.some((a) => a.type === 'learn'))
   assert.equal(j.battle.phase, 'won')
   assert.equal(j.battle.enemyId, 'chaos')
@@ -345,4 +371,160 @@ test('两张同名稀有牌后，战利品与铸炉牌池不再提供该牌', ()
     const forge = journeyReducer({ ...j, step: 6, scene: 'map' }, { type: 'travel', branch: 0 })
     for (const id of [...j.loot!.cards, ...forge.stock!.cards]) assert.ok(!['wild', 'pick'].includes(id))
   }
+})
+
+test('四段跨卷因果由真实选择触发，可存档恢复，领过不再出现', () => {
+  assert.equal(stories.length, 18)
+  assert.equal(Object.keys(returningStories).length, 4)
+  for (const [source, sequel] of Object.entries(returningStories)) {
+    const start = createJourney({ seed: Number(source) + 2 })
+    assert.ok(!start.map.flat().some((n) => n.story === sequel))
+    start.map[1] = [{ kind: 'event', story: Number(source), path: null, next: [0] }]
+    const first = journeyReducer({ ...start, scene: 'map' }, { type: 'travel', branch: 0 })
+    const declined = journeyReducer(first, { type: 'choose', index: 1 })
+    assert.deepEqual(declined.echoes, [])
+    const aided = journeyReducer(first, { type: 'choose', index: 0 })
+    assert.deepEqual(aided.echoes, [sequel])
+    const restored = restoreJourney(JSON.parse(JSON.stringify(aided)))
+    const west = journeyReducer({ ...restored, scene: 'expand' }, { type: 'continue' })
+    assert.equal(west.map[2][0].story, sequel)
+    const meeting = journeyReducer({ ...west, step: 2, scene: 'map' }, { type: 'travel', branch: 0 })
+    assert.equal(currentNode(meeting).story, sequel)
+    const result = journeyReducer(meeting, { type: 'choose', index: 0 })
+    assert.deepEqual(result.echoes, [])
+    assert.notDeepEqual(result.battle, meeting.battle)
+    const north = journeyReducer({ ...result, scene: 'expand' }, { type: 'continue' })
+    assert.ok(!north.map.flat().some((n) => n.story === sequel))
+  }
+})
+
+test('无字天盘每战三择一，忽略无效异变，保底升阶或附魔，旧状态不受污染', () => {
+  const source = createJourney({ seed: 66, machineId: 'sky', autoBless: true })
+  source.battle.phase = 'won'
+  const reward = afterBattle(source)
+  assert.equal(reward.mutations?.length, 3)
+  assert.equal(new Set(reward.mutations!.map((m) => m.uid)).size, 3)
+  assert.equal(journeyReducer(reward, { type: 'reward' }), reward)
+  assert.equal(journeyReducer(reward, { type: 'mutate', index: 3 }), reward)
+  for (const [index, m] of reward.mutations!.entries()) {
+    const find = (j: JourneyState) => j.battle.reels.flatMap((r) => r.slots).find((s) => s.uid === m.uid)!
+    const before = find(reward)
+    const next = journeyReducer(reward, { type: 'mutate', index })
+    assert.equal(next.mutations, undefined)
+    assert.ok(next.loot?.mutation)
+    assert.equal(journeyReducer(next, { type: 'mutate', index }), next)
+    const slot = find(next)
+    assert.notDeepEqual(before, slot)
+    if (m.partId) {
+      assert.equal(parts[slot.partId].tier, 'rare')
+      assert.equal(parts[slot.partId].axis, parts[before.partId].axis)
+      assert.equal(before.enchant, slot.enchant)
+    } else {
+      assert.equal(slot.enchant, m.enchant)
+      assert.equal(slot.partId, before.partId)
+    }
+  }
+})
+
+test('祭坛单张淬炼耗行动，铸炉单张收费，不重复升级或影响同名牌', () => {
+  const j = createJourney({ seed: 31 })
+  const card = j.battle.deck.find(isUpgradeable)!
+  j.battle.deck = [card, card]
+  const action = { type: 'temper', index: 1 } as const
+  const altar = journeyReducer({ ...j, scene: 'altar' }, action)
+  assert.equal(altar.scene, 'map')
+  assert.equal(altar.gold, j.gold)
+  assert.deepEqual(altar.battle.deck, [card, upgradeId(card)])
+  const forge = journeyReducer(
+    { ...j, scene: 'map', step: 6, gold: prices.temper },
+    { type: 'travel', branch: 0 },
+  )
+  const bought = journeyReducer(forge, action)
+  assert.equal(bought.gold, 0)
+  assert.equal(bought.scene, 'forge')
+  assert.deepEqual(bought.battle.deck, altar.battle.deck)
+  assert.equal(journeyReducer(bought, { type: 'temper', index: 0 }), bought)
+  bought.gold = 999
+  assert.equal(journeyReducer(bought, action), bought)
+  assert.equal(journeyReducer(bought, { type: 'temper', index: -1 }), bought)
+  assert.equal(journeyReducer(bought, { type: 'temper', index: 0 }).gold, 999 - prices.temper)
+  assert.equal(advancedProgress(1, 7), 3)
+  assert.equal(advancedProgress(4, 7), 7)
+  assert.equal(advancedProgress(3, 6), 6)
+})
+
+test('铸炉售槽返还妖丹与附魔溢价，废槽与最低三槽不可售', () => {
+  const source = createJourney({ seed: 112 })
+  let forge = journeyReducer({ ...source, scene: 'map', step: 6 }, { type: 'travel', branch: 0 })
+  const [slot, waste] = forge.battle.reels[0].slots
+  waste.partId = 'rot'
+  const reject = { type: 'sell', uid: waste.uid } as const
+  assert.equal(journeyReducer(forge, reject), forge)
+  const normalPrice = salePrice(slot)
+  slot.enchant = 'taichu_ink'
+  assert.equal(salePrice(slot), normalPrice + 8)
+  const initial = forge.gold
+  forge = journeyReducer(forge, { type: 'sell', uid: slot.uid })
+  assert.equal(forge.gold, initial + salePrice(slot))
+  assert.equal(forge.battle.severed, 1)
+  assert.equal(journeyReducer(forge, { type: 'sell', uid: slot.uid }), forge)
+  const another = { type: 'sell', uid: forge.battle.reels[0].slots.at(-1)!.uid } as const
+  assert.equal(journeyReducer(forge, another), forge)
+  forge = journeyReducer(forge, { type: 'reroll' })
+  assert.equal(journeyReducer(forge, another), forge)
+  for (let i = 0; i < 2; i++) {
+    forge = journeyReducer({ ...forge, step: 6, scene: 'map' }, { type: 'travel', branch: 0 })
+    forge = journeyReducer(forge, { type: 'sell', uid: forge.battle.reels[0].slots.at(-1)!.uid })
+  }
+  forge = journeyReducer({ ...forge, step: 6, scene: 'map' }, { type: 'travel', branch: 0 })
+  assert.equal(forge.battle.reels[0].slots.length, rules.minSlots)
+  assert.equal(journeyReducer(forge, { type: 'sell', uid: forge.battle.reels[0].slots.at(-1)!.uid }), forge)
+})
+
+test('三重天劫一阶奖励，六类附魔均能上架，高劫更易附高阶词条', () => {
+  const affixes = new Set<string>()
+  let promoted = 0
+  for (const trial of [0, 3, 6, 9, 12]) {
+    if (trial) {
+      const prev = fortune(trial - 1),
+        now = fortune(trial)
+      assert.ok(now.rare > prev.rare && now.inlay > prev.inlay && now.high > prev.high)
+    }
+    for (let seed = 0; seed < 32; seed++) {
+      const j = createJourney({ seed, trial, autoBless: true })
+      const f = journeyReducer({ ...j, step: 6, scene: 'map' }, { type: 'travel', branch: 0 })
+      assert.equal(new Set(f.stock!.enchants).size, 4)
+      f.stock!.enchants!.forEach((id) => affixes.add(id))
+      j.battle.phase = 'won'
+      const after = afterBattle(j)
+      const mark = after.loot!.inlay
+      if (!mark) continue
+      const id = after.loot!.parts[0]
+      const uid = after.battle.reels
+        .find((r) => r.axis === parts[id].axis)!
+        .slots.find((s) => s.partId !== id)!.uid
+      const taken = journeyReducer(after, { type: 'reward', id, uid })
+      assert.equal(taken.battle.reels.flatMap((r) => r.slots).find((s) => s.uid === uid)?.enchant, mark)
+      promoted++
+    }
+  }
+  assert.ok(promoted > 0)
+  assert.deepEqual(affixes, new Set(Object.keys(enchants)))
+})
+
+test('重复休整同卷减半、换卷恢复，非劫印精英需战功方能额外领取法宝', () => {
+  const start = createJourney({ seed: 9 })
+  start.battle.hp = 1
+  const first = journeyReducer({ ...start, scene: 'altar' }, { type: 'rest' })
+  const second = journeyReducer({ ...first, scene: 'altar' }, { type: 'rest' })
+  assert.equal(first.battle.hp - 1, Math.ceil(first.battle.maxHp * 0.24))
+  assert.equal(second.battle.hp - first.battle.hp, Math.ceil(second.battle.maxHp * 0.12))
+  const west = journeyReducer({ ...second, scene: 'expand' }, { type: 'continue' })
+  const restored = journeyReducer({ ...west, scene: 'altar' }, { type: 'rest' })
+  assert.equal(restored.battle.hp - west.battle.hp, first.battle.hp - 1)
+  const fight = journeyReducer({ ...start, step: 3, scene: 'map' }, { type: 'travel', branch: 2 })
+  assert.equal(currentNode(fight).kind, 'elite')
+  fight.battle.phase = 'won'
+  assert.equal(afterBattle(fight).loot?.relic, undefined)
+  assert.ok(afterBattle({ ...fight, metrics: { break: 1, damage: 230 } }).loot?.relic)
 })

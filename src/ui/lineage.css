@@ -1,0 +1,187 @@
+.game .workshop .artisan {
+  gap: 24px;
+}
+.schemes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  margin-right: 48px;
+}
+.schemes button,
+.schemes input,
+.redistribute {
+  padding: 7px 13px;
+  background: #081a1cbb;
+  border: 1px solid #ad936269;
+  font: 18px var(--serif);
+  color: #d9cea7;
+}
+.schemes button.written {
+  color: var(--jade);
+}
+.schemes button[aria-pressed='true'] {
+  background: #97362088;
+  color: #fff1c1;
+  border-color: var(--gold);
+}
+.schemes input {
+  width: 178px;
+}
+.workshop footer {
+  gap: 18px;
+}
+.workshop footer > span {
+  max-width: 330px;
+  font-size: 16px;
+}
+.recipe-scan {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.6;
+  font-size: 17px;
+  letter-spacing: 0.5px;
+  color: #c7b798;
+}
+.recipe-scan span {
+  display: block;
+  max-height: 52px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.recipe-scan b,
+.vow .gain {
+  color: var(--jade);
+}
+.game .vow span {
+  max-width: 620px;
+}
+.vow .gain {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+}
+.vow .redistribute {
+  margin-left: auto;
+}
+.vow .redistribute:disabled {
+  opacity: 0.55;
+}
+.vow .redistribute + button.confirm {
+  margin-left: 2px;
+}
+.calling {
+  font-size: 17px;
+  line-height: 1.4;
+  padding: 7px 0;
+  color: #e2d2b4;
+  background: linear-gradient(90deg, transparent, #153831c9 25% 75%, transparent);
+  margin: 6px 0;
+}
+.calling b {
+  color: var(--jade);
+  margin-right: 7px;
+}
+.game .ladder-book {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 28px;
+  text-align: left;
+  color: #e3d4b5;
+}
+.ladder-book aside button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #fae0a8;
+  text-align: left;
+  font-size: 22px;
+  border-bottom: 1px solid #b993542e;
+  padding: 9px 12px;
+}
+.ladder-book aside button[aria-pressed='true'] {
+  background: linear-gradient(90deg, #7d2a16a6, transparent);
+}
+.ladder-book aside img {
+  width: 74px;
+  height: 74px;
+}
+.ladder-book small {
+  display: block;
+  font-size: 15px;
+  color: var(--jade);
+  margin-top: 4px;
+}
+.ladder-book em {
+  color: var(--gold);
+  font: 20px var(--brush);
+  border: 1px solid #dc9c50;
+  padding: 4px;
+}
+.game .gilt {
+  box-shadow:
+    inset 0 0 30px #f8b74450,
+    inset 0 0 0 2px #d5b271;
+}
+.ladder-book article {
+  height: 470px;
+  overflow: auto;
+  padding: 10px 24px;
+  background: #0002;
+}
+.game .ladder-book h3 {
+  font: 34px var(--brush);
+  color: var(--gold);
+  margin: 0 0 12px;
+}
+.game .ladder-book p {
+  font-size: 17px;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+.ladder-book article > div {
+  margin-top: 15px;
+  border-top: 1px solid #b68f4d47;
+  line-height: 1.45;
+  font-size: 18px;
+  padding: 8px;
+}
+.ladder-book article b {
+  color: var(--jade);
+  margin-right: 14px;
+}
+.game .tower-stars .j-gate {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-direction: column;
+}
+.game .tower-stars .j-details {
+  height: auto;
+  white-space: normal;
+  max-width: 270px;
+  line-height: 1.6;
+  min-height: 76px;
+}
+.tower-dial {
+  border-radius: 50%;
+  width: 145px;
+  height: 145px;
+  display: grid;
+  place-items: center;
+  color: #ffefb9;
+  box-shadow:
+    inset 0 0 0 5px #13262b,
+    inset 0 0 0 6px #aa8a50,
+    inset 0 0 55px #158d7645;
+  outline: 1px solid #e1bd78;
+  background:
+    radial-gradient(circle, #18423a 44%, transparent 45%),
+    repeating-conic-gradient(#dfaa58 0deg 1deg, #0b2124 1deg 9deg);
+}
+.tower-dial svg {
+  fill: #eabe7744;
+  filter: drop-shadow(0 0 7px #ce792f);
+}

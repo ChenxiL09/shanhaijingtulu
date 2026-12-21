@@ -34,7 +34,7 @@ export function part(
     tier: options.parentId ? 'evolved' : 'common',
     effects: [],
     assetKey: id,
-    ...(options.tier === 'rare' && !options.effects?.length && !options.xMult && !options.description
+    ...(!options.effects?.length && !options.xMult && !options.description
       ? { description: '高额基础攻防，无额外词条。' }
       : {}),
     ...options,

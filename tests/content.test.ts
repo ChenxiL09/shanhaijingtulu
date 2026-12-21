@@ -37,12 +37,13 @@ test('青铜古轮起手、卡池及局外配置与首卷规格相符', () => {
   assert.deepEqual(initialSlots.tail, ['claw', 'claw', 'fish', 'brush', 'feather', 'bone'])
   assert.deepEqual(initialDeck, ['nudge', 'nudge', 'nudge', 'lock', 'lock', 'gather', 'gather', 'respin'])
   for (const id of initialDeck) assert.equal(cards[id].rarity, 'starter')
-  assert.equal(Object.keys(cards).length, 12 + arcanaIds.length)
+  assert.equal(Object.values(cards).filter((c) => !c.upgraded).length, 12 + arcanaIds.length + 5)
+  assert.equal(Object.values(cards).filter((c) => c.upgraded).length, 11 + arcanaIds.length + 5)
   assert.ok(arcanaIds.length >= 12)
   assert.equal(new Set(arcanaIds).size, arcanaIds.length)
   assert.deepEqual(
     Object.values(enchants).map((e) => e.price),
-    [80, 65, 75],
+    [80, 65, 75, 100, 95, 110],
   )
   assert.equal(Object.keys(relics).length, 17)
   assert.equal(Object.keys(machines).length, 5)
@@ -76,7 +77,7 @@ test('每条蜕变路线引用唯一同轴子代，全部真灵配方均可达',
       children.add(child.id)
     }
   }
-  assert.equal(children.size, 10)
+  assert.equal(children.size, 30)
   assert.equal(Object.keys(recipes).length, 10)
   for (const recipe of Object.values(recipes)) {
     for (const [axis, ids] of Object.entries(recipe.requiredPartIds)) {
@@ -216,9 +217,14 @@ for (const [folder, table] of Object.entries(artSheets)) {
     const files = new Set(readdirSync(dir))
     const checked = new Set<string>()
     for (const entry of Object.values(table)) {
-      if (folder === 'cards' || folder === 'spirits') assert.equal(entry.assetKey, entry.id)
-      if (folder === 'cards' && arcanaIds.includes(entry.id)) {
-        const url = arcanaArt(entry.id)
+      if (folder === 'cards') assert.equal(entry.assetKey, entry.id.replace(/\+$/, ''))
+      if (folder === 'spirits') assert.equal(entry.assetKey, entry.id)
+      if (
+        folder === 'cards' &&
+        (arcanaIds.includes(entry.assetKey) ||
+          (cards[entry.id].rarity === 'special' && entry.id !== 'repair'))
+      ) {
+        const url = arcanaArt(entry.assetKey)
         assert.ok(url?.startsWith('data:image/svg+xml,'))
         const svg = decodeURIComponent(url!.slice(url!.indexOf(',') + 1))
         const { info } = await sharp(Buffer.from(svg)).raw().toBuffer({ resolveWithObject: true })
