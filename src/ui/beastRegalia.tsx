@@ -537,7 +537,17 @@ function BladePlumage({ id }: { id: string }) {
   )
 }
 
-export function EnemyBeast({ id, tier = 0, intent }: { id: string; tier?: number; intent?: string }) {
+export function EnemyBeast({
+  id,
+  tier = 0,
+  intent,
+  moodState,
+}: {
+  moodState?: string
+  id: string
+  tier?: number
+  intent?: string
+}) {
   const prefix = useId()
   const enemy = enemies[id]
   const power = Math.max(0, Math.min(4, Math.floor(tier)))
@@ -551,6 +561,7 @@ export function EnemyBeast({ id, tier = 0, intent }: { id: string; tier?: number
       aria-label={enemy.name}
       className={'enemy-effigy beast-rank-' + power + ' effigy-' + id}
       data-intent={intent}
+      data-mood={moodState}
       viewBox="0 0 434 315"
       overflow="visible"
       style={{ color }}
@@ -577,6 +588,22 @@ export function EnemyBeast({ id, tier = 0, intent }: { id: string; tier?: number
             height="315"
             preserveAspectRatio="xMidYMax meet"
           />
+          {moodState && (
+            <>
+              <clipPath id={prefix + 'crack'}>
+                <ellipse cx="222" cy="171" rx="130" ry="115" />
+              </clipPath>
+              <path
+                clipPath={'url(#' + prefix + 'crack)'}
+                d="M168 40L216 117 182 122 235 177 230 212 272 236 306 345 M230 212L165 201 137 245M182 122L138 126 89 169M235 177L296 123 270 81"
+                fill="none"
+                stroke="#161412"
+                strokeWidth="3"
+                opacity=".8"
+              />
+              <InkVapour />
+            </>
+          )}
           {id === 'yulu' && <JadeCrown id={prefix} />}
           {id === 'cangfeng' && <BladePlumage id={prefix} />}
           {power > 1 && (
@@ -645,6 +672,50 @@ export function Filigree({ id, x, y, carved }: { id: string; x: number; y: numbe
           />
         </g>
       )}
+    </g>
+  )
+}
+
+const seals: Record<string, [string, string, string]> = {
+  fenghuang: ['鳳', '#b83423', 'M0 0 Q-48 -45 -16 -103 Q-8 -63 19 -88 Q11 -21 0 0'],
+  bifang: ['方', '#c94932', 'M0 0 L-32 -40 -8 -38 -18 -100 24 -54 7 -62Z'],
+  xuanwu: ['玄', '#497696', 'M0 0 L-23 -21 -19 -63 0 -77 19 -63 23 -21Z'],
+  qiongqi: ['窮', '#9e6338', 'M0 0 Q-60 -41 -34 -96 L-23 -50 30 -61Z'],
+  baize: ['澤', '#4e7a6b', 'M0 0 Q-15 -38 -50 -30 C-75 -76 18 -102 24 -50 Q40 -24 0 0'],
+  qilin: ['麟', '#c99e52', 'M0 0 Q-25 -14 -33 -61 L-13 -48 0 -102 12 -48 31 -61 Q17 -14 0 0'],
+}
+export function SpiritHalo({ id }: { id: string }) {
+  const [seal, pigment, mark] = seals[id]
+  return (
+    <g transform="translate(296 174)" className="spirit-halo">
+      <circle r="153" stroke="#c99e52" strokeWidth="4" fill="none" strokeDasharray="39 2 3 1" />
+      {Array.from({ length: 16 }, (_, i) => (
+        <g key={i} transform={'rotate(' + 22.5 * i + ') translate(0 -117) scale(.68)'}>
+          <path d={mark} stroke="#1a1714" strokeWidth={4} fill={pigment} />
+          <path d="M0 0V-54L-10 -36" fill="none" stroke="#e8dec6" strokeWidth={3} />
+        </g>
+      ))}
+      <g transform="translate(212 -144) rotate(9)">
+        <path d="M-27 -29H27V29H-26Z" fill="#b83423" stroke="#e8dec6" strokeWidth="3" />
+        <text y="14" fill="#e8dec6" fontSize="40" fontFamily="STKaiti,serif" textAnchor="middle">
+          {seal}
+        </text>
+      </g>
+    </g>
+  )
+}
+export function InkVapour() {
+  return (
+    <g className="ink-vapour" fill="none">
+      {Array.from({ length: 7 }, (_, i) => (
+        <path
+          key={i}
+          transform={'translate(' + (75 + 50 * i) + ' 313)'}
+          d="M-14 1Q20 -30 -8 -50T9 -126Q-6 -82 9 -62T-14 1"
+          fill={i % 2 ? '#161412' : '#482524'}
+          style={{ animationDelay: -i * 0.31 + 's' }}
+        />
+      ))}
     </g>
   )
 }

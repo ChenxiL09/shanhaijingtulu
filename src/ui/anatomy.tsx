@@ -155,3 +155,12 @@ export function Coverts({ id, spirit, ink }: { id: string; spirit?: string; ink:
     </g>
   )
 }
+
+export function WatchEye({ long }: { long: boolean }) {
+  return (
+    <g className="watch-eye" transform={'translate(34 ' + (long ? -13 : -21) + ') rotate(15)'}>
+      <path d="M-25 -1L-3 -5 31 0 2 5Z" fill="#c99e52" />
+      <circle r="4" fill="#b83423" />
+    </g>
+  )
+}

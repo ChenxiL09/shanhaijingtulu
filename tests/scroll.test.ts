@@ -117,7 +117,7 @@ test('工印可献祭或购买；战印只从带印精英取得；同种印不�
   assert.equal(journeyReducer(altar, { type: 'seal' }), altar)
 })
 test('法宝图形与自创异种快照保留跨局峰值', () => {
-  for (const id of Object.keys(relics).slice(5))
+  for (const id of Object.keys(relics))
     assert.ok(treasureIcon(id)?.startsWith('data:image/svg+xml,'))
   const s = createBattle({ seed: 1, enemyId: 'lushu' })
   const entry = {

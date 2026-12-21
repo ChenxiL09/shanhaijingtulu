@@ -2,7 +2,17 @@ import { partEngraving } from './beastInlay'
 import { art } from './artSource'
 import { arcanaArt } from './arcanaArt'
 import { memo, useId } from 'react'
-import { Barb, Aegis, Metalwork, Heaven, jewel, EchoNeck, Filigree } from './beastRegalia'
+import {
+  InkVapour,
+  SpiritHalo,
+  Barb,
+  Aegis,
+  Metalwork,
+  Heaven,
+  jewel,
+  EchoNeck,
+  Filigree,
+} from './beastRegalia'
 export { EnemyBeast } from './beastRegalia'
 import { parts, inlays, recipes, baseCardId } from '../data'
 import { currentPart } from '../engine/evaluator'
@@ -115,7 +125,7 @@ export const Zodiac = memo(function Zodiac() {
   )
 })
 
-import { skeletons, Socket, Ground, Ruff, Coverts } from './anatomy'
+import { WatchEye, skeletons, Socket, Ground, Ruff, Coverts } from './anatomy'
 const feet: Record<string, [number, number, number, number]> = {
   sheep: [153, 332, 342, 334],
   horse: [154, 339, 353, 340],
@@ -135,11 +145,13 @@ export function Creature({
   ids,
   broken = false,
   spirit,
+  moodState,
   tier = 0,
 }: {
   ids: string[]
   broken?: boolean
   spirit?: string
+  moodState?: string
   tier?: number
 }) {
   const prefix = useId()
@@ -196,6 +208,7 @@ export function Creature({
   const whole = spirit && ['taotie', 'fuzhu', 'yinglong', 'fox'].includes(spirit)
   return (
     <svg
+      data-mood={moodState}
       className={'creature beast-rank-' + rank}
       role="img"
       aria-label={ids.map((id) => parts[id].name).join('、')}
@@ -204,6 +217,12 @@ export function Creature({
       style={{ color }}
     >
       <Metalwork id={prefix} color={color} />
+      {spirit && !whole && <SpiritHalo id={spirit} />}
+      {moodState?.includes('danger') && (
+        <g transform="translate(22 -15) scale(1.22 1.14)">
+          <InkVapour />
+        </g>
+      )}
       {(aura || rank >= 3) && <Heaven id={prefix} x={307} y={173} r={rank === 4 ? 159 : 138} tier={rank} />}
       {aura && <g opacity=".65">{img(aura, 149, 6, 227, 230)}</g>}
       <Ground size={scale} />
@@ -279,7 +298,10 @@ export function Creature({
                     {!echo && (rank >= 2 || inlays[head]) && (
                       <Barb id={prefix} transform="translate(-15 -52) rotate(-39) scale(1.49)" />
                     )}
-                    <g transform={cub ? 'translate(-6 8) scale(1.035)' : undefined}>{headPiece}</g>
+                    <g transform={cub ? 'translate(-6 8) scale(1.035)' : undefined}>
+                      {headPiece}
+                      {moodState?.includes('watch') && <WatchEye long={long} />}
+                    </g>
                   </Socket>
                 )}
                 {(rank > 1 || inlays[body]) && (
@@ -314,11 +336,22 @@ export function Totem({ id }: { id: string }) {
   const recipe = recipes[id]
   return <Creature spirit={id} ids={Object.values(recipe.requiredPartIds).map((row) => row[0])} tier={3} />
 }
-export function Beast({ reels, spirit, tier }: { reels: ReelState[]; spirit?: string; tier?: number }) {
+export function Beast({
+  reels,
+  spirit,
+  tier,
+  moodState,
+}: {
+  moodState?: string
+  reels: ReelState[]
+  spirit?: string
+  tier?: number
+}) {
   if (reels[0].blinded) return <div className="blind-beast">无相</div>
   return (
     <Creature
       spirit={spirit}
+      moodState={moodState}
       tier={tier}
       ids={reels.map((r) => currentPart(r).id)}
       broken={reels[0].brokenTurns > 0}
@@ -379,6 +412,7 @@ export function SpriteFilter() {
         <feComposite in="carved" operator="over" />
       </filter>
       <filter id="ink-cut" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="saturate" values=".91" />
         <feComponentTransfer>
           <feFuncA type="table" tableValues="0 0 0 .12 .40 .62 .8 .94 1" />
         </feComponentTransfer>

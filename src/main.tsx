@@ -41,6 +41,7 @@ import {
 } from './data'
 import { volumeNames } from './data/journey'
 import { Battle, type Panel } from './ui/Battle'
+import { preloadEdition } from './ui/artSource'
 import { Motes, Corners, SpriteFilter } from './ui/Art'
 import { musicFor } from './ui/audioScore'
 import { mix, sound, unlockAudio, setMusic } from './ui/audio'
@@ -372,6 +373,7 @@ function App() {
   const timer = useRef(0)
   const running = useRef(false)
   const s = j.battle
+  useEffect(() => preloadEdition(onTitle ? 'title' : j.scene === 'map' ? 'map' : 'none'), [onTitle, j.scene])
   const theme = lesson
     ? 'battle'
     : onTitle || j.scene !== 'battle'
@@ -609,7 +611,7 @@ function App() {
           />
         ) : (
           <>
-            <Motes />
+            {j.scene !== 'battle' && <Motes />}
             <Header
               j={action ? { ...j, battle: action.state } : j}
               home={home}
@@ -644,6 +646,7 @@ function App() {
               )}
               {j.scene === 'battle' ? (
                 <Battle
+                  act={j.act}
                   state={action?.state ?? s}
                   play={play}
                   open={ask}

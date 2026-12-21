@@ -9,7 +9,7 @@ const read = (path) => readFileSync(path, 'utf8')
 const data = (file, mime) => 'data:' + mime + ';base64,' + readFileSync(file).toString('base64')
 const assets = Object.fromEntries(
   readdirSync('dist/art', { recursive: true })
-    .filter((f) => f.endsWith('.webp') && !f.startsWith('cards/'))
+    .filter((f) => f.endsWith('.webp') && !f.startsWith('cards/') && !f.startsWith('items/'))
     .map((f) => [f.replaceAll('\\', '/').slice(0, -5), data(join('dist/art', f), 'image/webp')]),
 )
 const entry = read('dist/index.html')

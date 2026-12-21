@@ -1,3 +1,4 @@
+import { Atmosphere } from './Atmosphere'
 import { Drama } from './Drama'
 import { taxed, cardSurcharge, lawGuard, mirrored, offBeat, pressureHint } from '../engine/pressure'
 import { freeFirstLock } from '../engine/controls'
@@ -77,6 +78,7 @@ export type Panel =
   | 'reels'
   | 'draw'
 type Controls = {
+  act?: number
   state: BattleState
   play: (action: BattleAction) => void
   open: (panel: Panel) => void
@@ -266,6 +268,14 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
       <div className="foe" data-inspect={description}>
         <EnemyBeast
           id={s.enemyId}
+          moodState={
+            foeHP <= s.enemyMaxHp * 0.35 ||
+            s.stage > 1 ||
+            motion.stage ||
+            (motion.result && s.enemyShield > 0 && motion.result.enemyShieldAfter === 0)
+              ? 'cracked'
+              : undefined
+          }
           intent={s.intent.name}
           tier={
             e.rank === 'boss'
@@ -977,12 +987,24 @@ export function Battle(props: Controls) {
       }
     >
       <Drama key={s.enemyId} state={s} motion={motion} simple={props.simple} />
+      <Atmosphere act={props.act ?? 1} quiet={!!props.simple} attack={s.intent.attack} />
       <div className="arena">
         <Zodiac />
         <FiveButton />
         <div className="dais" />
         <div className="animal">
-          <Beast reels={s.reels} spirit={spirit} tier={props.tier} />
+          <Beast
+            reels={s.reels}
+            spirit={spirit}
+            tier={props.tier}
+            moodState={
+              (s.hp <= s.maxHp * 0.3 ? 'danger ' : '') +
+              (motion.suspense !== null ||
+              (s.reels.filter((r) => r.locked).length >= 2 && suspenseKind(s) === 'recipe')
+                ? 'watch'
+                : '')
+            }
+          />
         </div>
         <Receipt {...props} inspect={inspect} />
         <Enemy {...props} />
