@@ -173,6 +173,27 @@ export function gearError(g: Gear, machine: string, l: Legacy): string {
   }
   return ''
 }
+// Only the permanent deck and fitted slots count. Shop stock, offered prizes,
+// temporary spells and cursed debris must never unlock a loadout option.
+export function collectOwned(j: JourneyState, restoring = false) {
+  const l = j.legacy
+  if (!l || j.mode !== 'campaign') return
+  const { deck, reels } = j.battle
+  const held = new Set([...deck, ...reels.flatMap((r) => r.slots.map((s) => s.partId))])
+  const ids = catalog().filter((id) => held.has(id) && !l.found.includes(id))
+  const fresh = ids.filter((id) => reason(id, l))
+  // A load must stay idempotent even before the first battle, where the
+  // starting set is already available without an entry in found.
+  const additions = restoring ? fresh : ids
+  if (!additions.length) return
+  j.legacy = { ...l, found: [...l.found, ...additions] }
+  if (!restoring && fresh.length)
+    j.growth = {
+      gained: j.growth?.gained ?? 0,
+      unlocks: Array.from(new Set([...(j.growth?.unlocks ?? []), ...fresh])),
+    }
+}
+
 export function award(j: JourneyState, feat = false) {
   const b = j.battle,
     l = j.legacy!
@@ -188,10 +209,10 @@ export function award(j: JourneyState, feat = false) {
   l.spirits += j.metrics.seal ?? 0
   l.counters += j.metrics.break ?? 0
   l.evolutions += j.metrics.evolve ?? 0
-  const items = [...b.deck, ...b.reels.flatMap((r) => r.slots.map((s) => s.partId))]
-  l.found = Array.from(new Set([...l.found, ...items.filter((id) => !needs[id] && pool.includes(id))]))
   j.points = (j.points ?? 0) + gained
-  j.growth = { gained, unlocks: locked.filter((id) => !reason(id, l)) }
+  const evolved = j.growth?.gained === 0 ? j.growth.unlocks : []
+  j.growth = { gained, unlocks: [...evolved, ...locked.filter((id) => !reason(id, l))] }
+  collectOwned(j)
 }
 
 import type { SpeciesRecord } from './battleTypes'

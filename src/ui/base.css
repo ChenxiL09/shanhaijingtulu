@@ -427,13 +427,16 @@ header .tip {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: 19px;
+  bottom: 155px;
+  border-radius: 32px;
+  border: 1px solid #cca363bb;
+  box-shadow: 0 6px 24px #0008;
   white-space: nowrap;
   padding: 14px 54px;
   font-size: 21px;
   letter-spacing: 1px;
   color: #ffe4b0;
-  background: linear-gradient(90deg, transparent, #0b1518 10% 90%, transparent);
+  background: linear-gradient(#1e302f, #0b1518);
   pointer-events: none;
   animation: ink 0.2s;
 }

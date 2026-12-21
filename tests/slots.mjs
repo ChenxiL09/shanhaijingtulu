@@ -47,7 +47,8 @@ try {
     await click('.option-row button', target)
     await settled()
   }
-  await click('.attack-btn')
+  assert.equal(await p.locator('.combat button:focus').count(), 0)
+  await p.keyboard.press('Enter')
   await p.locator('.j-prize').first().waitFor()
   const first = await slot('sandbox')
   assert.equal(first.lastStrike.formation, '饕餮')

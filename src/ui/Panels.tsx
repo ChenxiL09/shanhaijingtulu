@@ -1,9 +1,10 @@
+import { useEscape } from './escape'
 import { Workshop, Talents } from './Roots'
 import type { Legacy, Gear } from '../engine/legacy'
 import type { JourneyAction } from '../engine/journey'
 import { art, wheelKey } from './artSource'
 import { createPortal } from 'react-dom'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   CircleCheck,
   Clock3,
@@ -205,18 +206,7 @@ function Guide({ open, journey: j, tutorial }: Props) {
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
   const [studio, enter] = useState(false)
-  useEffect(() => {
-    if (!studio) return
-    function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        e.stopPropagation()
-        enter(false)
-      }
-    }
-    window.addEventListener('keydown', escape, true)
-    return () => window.removeEventListener('keydown', escape, true)
-  }, [studio])
+  useEscape(80, !!studio, () => enter(false))
   const [machineId, choose] = useState('bronze')
   const [trial, level] = useState(0)
   const [seed, setSeed] = useState(() => String(randomSeed()))
@@ -434,18 +424,7 @@ export function Panels(props: Props) {
   const [page, browse] = useState(0)
   const [confirm, ask] = useState<JourneyConfig>()
   const start = (cfg: JourneyConfig) => (props.resume && previous ? ask(cfg) : props.restart(cfg))
-  useEffect(() => {
-    if (!confirm) return
-    const cancel = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        e.stopPropagation()
-        ask(undefined)
-      }
-    }
-    window.addEventListener('keydown', cancel, true)
-    return () => window.removeEventListener('keydown', cancel, true)
-  }, [confirm])
+  useEscape(70, !!confirm, () => ask(undefined))
   if (confirm && previous)
     return (
       <div className="veil confirm-replace">
@@ -466,7 +445,9 @@ export function Panels(props: Props) {
             <button autoFocus onClick={() => ask(undefined)}>
               返回
             </button>
-            <button onClick={() => props.restart(confirm)}>确认覆盖</button>
+            <button className="destructive" onClick={() => props.restart(confirm)}>
+              确认覆盖
+            </button>
           </div>
         </div>
       </div>

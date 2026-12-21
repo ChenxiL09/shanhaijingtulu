@@ -1,6 +1,7 @@
 import {
   award,
   blankLegacy,
+  collectOwned,
   gearError,
   heirloomPoints,
   needs,
@@ -248,7 +249,7 @@ export function createJourney(config: JourneyConfig): JourneyState {
 
 // Retain the current hand, RNG position and route in pre-mode browser saves.
 export function restoreJourney(j: JourneyState): JourneyState {
-  return {
+  const restored: JourneyState = {
     ...j,
     marks: j.marks ?? marks.slice(0, j.seals),
     seenEventIds:
@@ -267,9 +268,6 @@ export function restoreJourney(j: JourneyState): JourneyState {
             ...blankLegacy(),
             wins: j.wins,
             feats: j.feats ?? 0,
-            found: j.battle.reels
-              .flatMap((r) => r.slots.map((t) => t.partId))
-              .filter((id) => parts[id]?.tier === 'evolved'),
           },
           points: j.wins,
           battle: { ...j.battle, campaign: true, arts: [] },
@@ -281,6 +279,8 @@ export function restoreJourney(j: JourneyState): JourneyState {
     metrics: j.metrics ?? {},
     feats: j.feats ?? 0,
   }
+  collectOwned(restored, true)
+  return restored
 }
 
 function changePart(battle: BattleState, uid: string | undefined, id: string) {
@@ -350,6 +350,7 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   if (state.scene !== 'battle') return state
   if (events.length) {
     state = { ...state, metrics: track(state.battle, state.metrics, events) }
+    if (events.some((e) => e.type === 'evolve')) collectOwned(state)
     const hit = events.find((e) => e.type === 'strike')?.result
     if (hit)
       state.lastStrike = {
@@ -388,6 +389,7 @@ export function afterBattle(state: JourneyState, events: VisualEvent[] = []): Jo
   j.gold += gold
   if (b.path === 'water') b.hp = Math.min(b.maxHp, b.hp + pathRules.water.heal)
   const mutation = mutate(j)
+  if (mutation) collectOwned(j)
   if (rank === 'boss') {
     j.scene = 'ending'
     if (j.mode === 'campaign' && j.act < 3) {
@@ -912,6 +914,7 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
         d.splice(action.drop, 1)
       }
       j.gold -= 25
+      collectOwned(j)
       return j
     }
   }
@@ -951,5 +954,7 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       accepted = true
       break
   }
-  return accepted ? j : state
+  if (!accepted) return state
+  collectOwned(j)
+  return j
 }

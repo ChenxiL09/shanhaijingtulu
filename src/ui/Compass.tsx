@@ -1,3 +1,4 @@
+import { useEscape } from './escape'
 import { useId, useState } from 'react'
 import { elementNames } from '../data'
 import { jewel } from './beastRegalia'
@@ -62,14 +63,25 @@ export function Compass() {
   )
 }
 export function FiveButton() {
-  const [active, toggle] = useState(false)
+  const [fixed, toggle] = useState(false)
+  const [hover, show] = useState(false)
+  const active = fixed || hover
+  function close() {
+    toggle(false)
+    show(false)
+  }
+  useEscape(60, active, close)
   return (
     <button
       className="five"
       aria-label="五行生克罗盘"
       aria-expanded={active}
-      onClick={() => toggle(!active)}
-      onBlur={() => toggle(false)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') show(true)
+      }}
+      onPointerLeave={() => show(false)}
+      onClick={() => (fixed ? close() : toggle(true))}
+      onBlur={close}
     >
       <span>五行</span>
       <div className="diagram">

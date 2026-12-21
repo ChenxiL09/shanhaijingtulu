@@ -3,6 +3,7 @@ import { CardFace } from './Battle'
 import { EnemyPortrait } from './beastRegalia'
 import { art as itemSource, wheelKey } from './artSource'
 import { useState, type ReactNode } from 'react'
+import { useEscape } from './escape'
 import {
   ArrowRight,
   Bird,
@@ -676,8 +677,28 @@ export function RouteMap({
   journey: j,
   dispatch,
 }: Pick<Props, 'journey'> & Partial<Pick<Props, 'dispatch'>>) {
+  const [hover, inspect] = useState<RouteNode>()
+  const [pinned, pin] = useState<RouteNode>()
+  const spot = hover ?? pinned
+  useEscape(dispatch ? 5 : 60, !!pinned, () => {
+    inspect(undefined)
+    pin(undefined)
+  })
   if (j.mode === 'challenge') return <GoalSheet journey={j} />
   if (j.mode === 'tower') return <TowerRecord journey={j} />
+  const describe = (n: RouteNode) => {
+    if (!n.enemyId) return n.story != null ? stories[n.story].text : trailNames[n.kind]
+    const feat = feats[n.enemyId]
+    return (
+      (n.sigil ? '劫印 · 首回转尽失 8 气运，双克可免。胜得战印。' : '') +
+      enemies[n.enemyId].description +
+      (j.mode === 'campaign'
+        ? feat
+          ? ' 战功 · ' + targetText(feat.objective, feat.target)
+          : ' 本战无额外战功。'
+        : '')
+    )
+  }
   const next = options(j)
   const span = j.map.length > 3 ? 1160 : 560
   const point = (i: number, n: RouteNode) => ({
@@ -732,24 +753,37 @@ export function RouteMap({
             .filter(Boolean)
             .join(' ')
           const label = stopName(n)
-          const feat = n.enemyId && feats[n.enemyId]
-          const tooltip = n.enemyId
-            ? (n.sigil ? '劫印 · 首回转尽失 8 气运，双克可免。胜得战印。' : '') +
-              enemies[n.enemyId].description +
-              (feat && j.mode === 'campaign' ? ' 战功 · ' + targetText(feat.objective, feat.target) : '')
-            : n.story != null
-              ? stories[n.story].text
-              : trailNames[n.kind]
+          const tooltip = describe(n)
           return (
             <button
               key={i + '-' + n.path}
               className={classes}
               style={{ left: x, top: y }}
-              disabled={!active}
-              title={tooltip}
-              data-inspect={tooltip}
-              aria-label={'第' + (i + 1) + '站 ' + (n.path ? pathRules[n.path].name : '') + label}
-              onClick={() => dispatch?.({ type: 'travel', branch: next.indexOf(n) })}
+              data-inspect={label + '　' + tooltip}
+              aria-pressed={active ? undefined : pinned === n}
+              aria-label={
+                (active ? '前往' : '检视') +
+                '第' +
+                (i + 1) +
+                '站 ' +
+                (n.path ? pathRules[n.path].name : '') +
+                label
+              }
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') inspect(n)
+              }}
+              onPointerLeave={() => inspect(undefined)}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) inspect(n)
+              }}
+              onBlur={() => inspect(undefined)}
+              onClick={() => {
+                if (active) dispatch({ type: 'travel', branch: next.indexOf(n) })
+                else {
+                  inspect(undefined)
+                  pin(pinned === n ? undefined : n)
+                }
+              }}
             >
               <span className="j-stone">
                 <Icon size={28} />
@@ -760,32 +794,40 @@ export function RouteMap({
           )
         }),
       )}
-      <div className="j-legend">
-        {j.mode === 'campaign' && j.map.length > 3 && (
-          <>
-            <span style={{ color: pathInk.fire }}>
-              <Flame size={21} />
-              火脉道
-            </span>
-            <span style={{ color: pathInk.water }}>
-              <Droplets size={21} />
-              水脉道
-            </span>
-            <span>
-              <Stamp size={19} />
-              {markLine(j, true)}
-            </span>
-            <span>
-              <Sword size={19} />
-              战功　{j.feats}
-            </span>
-          </>
-        )}
-        <span>
-          <Compass size={22} />
-          {j.step} / {j.map.length}　{volumeNames[j.act - 1]}
-        </span>
-      </div>
+      {spot ? (
+        <div className="j-legend j-forecast" aria-live="polite">
+          <strong>{stopName(spot)}</strong>
+          {spot.enemyId && <EnemyNote id={spot.enemyId} />}
+          <span>{describe(spot)}</span>
+        </div>
+      ) : (
+        <div className="j-legend">
+          {j.mode === 'campaign' && j.map.length > 3 && (
+            <>
+              <span style={{ color: pathInk.fire }}>
+                <Flame size={21} />
+                火脉道
+              </span>
+              <span style={{ color: pathInk.water }}>
+                <Droplets size={21} />
+                水脉道
+              </span>
+              <span>
+                <Stamp size={19} />
+                {markLine(j, true)}
+              </span>
+              <span>
+                <Sword size={19} />
+                战功　{j.feats}
+              </span>
+            </>
+          )}
+          <span>
+            <Compass size={22} />
+            {j.step} / {j.map.length}　{volumeNames[j.act - 1]}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -880,6 +922,8 @@ function Encounter({ journey: j, dispatch }: Props) {
   const event = j.scene === 'event' ? stories[currentNode(j).story!] : undefined
   const choices = event ? event.choices : boonsFor(j.act)
   const [seen, look] = useState('')
+  // This preview lives in the page. Any open panel sits above it.
+  useEscape(5, !!seen, () => look(''))
   const icons = {
     omen: Stamp,
     coin: Coins,
@@ -898,20 +942,10 @@ function Encounter({ journey: j, dispatch }: Props) {
           <button
             key={i}
             className="j-text study-boon"
-            onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse') look(c.cardId)
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType === 'mouse') look('')
-            }}
+            aria-expanded={seen === c.cardId}
             onClick={() => look(seen === c.cardId ? '' : c.cardId)}
           >
-            检视 · {cards[c.cardId].name}
-            {seen === c.cardId && (
-              <span className="card">
-                <CardFace id={seen} cost={cards[seen].cost} />
-              </span>
-            )}
+            {seen === c.cardId ? '收起' : '检视'} · {cards[c.cardId].name}
           </button>
         ) : null,
       )}
@@ -967,6 +1001,13 @@ function Encounter({ journey: j, dispatch }: Props) {
             />
           )
         })}
+        {seen && (
+          <aside className="j-study-face">
+            <div className="card">
+              <CardFace id={seen} cost={cards[seen].cost} />
+            </div>
+          </aside>
+        )}
       </div>
     </Stage>
   )
@@ -1331,8 +1372,8 @@ function Forge({ journey: j, dispatch }: Props) {
                 <span className="j-info">{itemData.description ?? p?.loreFragment}</span>
                 <span className="j-call">
                   <ItemArt id="pearl" size={26} />
-                  {price}　
-                  {j.gold < price ? '妖丹不足' : item === 'card' || item === 'relic' ? '购买' : '选择槽位'}
+                  {price} 妖丹 ·{' '}
+                  {j.gold < price ? '不足' : item === 'card' || item === 'relic' ? '购买' : '选择槽位'}
                 </span>
               </button>
             )

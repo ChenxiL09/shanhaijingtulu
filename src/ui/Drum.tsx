@@ -72,6 +72,15 @@ export const Drum = memo(function Drum({
   )
 })
 
+export function FoxOmen({ id, direction }: { id: string; direction: number }) {
+  return (
+    <span className="fox-omen">
+      <img alt="" src={partArt(id)} />
+      将偏 <b>{direction === 1 ? '→' : '←'}</b> {parts[id].name}
+    </span>
+  )
+}
+
 export const Rail = memo(function Rail() {
   return (
     <svg className="cast-bronze" aria-hidden viewBox="0 0 1050 174" fill="none">
@@ -192,7 +201,14 @@ export function usePull<T extends HTMLElement>(
     onPointerUp(e) {
       if (grip.current?.pointer !== e.pointerId) return
       release(e.currentTarget)
-      if (!blocked && dragged.current && !document.querySelector('.inspection')) spin()
+      if (!blocked && dragged.current && !document.querySelector('.inspection')) {
+        if (
+          document.activeElement instanceof HTMLButtonElement &&
+          e.currentTarget.contains(document.activeElement)
+        )
+          document.activeElement.blur()
+        spin()
+      }
     },
     onLostPointerCapture(e) {
       if (e.currentTarget === e.target) release(e.currentTarget)

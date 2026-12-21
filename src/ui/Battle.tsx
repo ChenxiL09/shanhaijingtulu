@@ -26,7 +26,8 @@ import {
   machines,
   rules,
 } from '../data'
-import { Drum, Rail, Crank, usePull } from './Drum'
+import { Drum, Rail, Crank, FoxOmen, usePull } from './Drum'
+import { useEscape } from './escape'
 import { matchup, foxMove } from '../engine/clash'
 import './relic.css'
 import { arcanaHint } from './arcanaPreview'
@@ -192,6 +193,7 @@ const traits: Record<string, string> = {
 }
 function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
   const e = enemies[s.enemyId]
+  const description = e.name + '　' + e.description + '　' + pressureHint(s)
   const p = motion.result ?? preview(s)
   const c = p.clash
   const isBlind = s.reels[0].blinded && !motion.result
@@ -232,7 +234,7 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
           </div>
         </div>
       )}
-      <div className="foe">
+      <div className="foe" data-inspect={description}>
         <EnemyBeast
           id={s.enemyId}
           intent={s.intent.name}
@@ -246,7 +248,7 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
         />
       </div>
       <button
-        data-inspect={e.name + '　' + e.description + '　' + pressureHint(s)}
+        data-inspect={description}
         className="villain"
         onClick={() => open('log')}
         aria-label="敌方意图与交战记录"
@@ -361,6 +363,8 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
   const suspense = suspenseAxis(s)
   const now = preview(s)
   const duel = matchup(s)
+  // Charm checks 白泽 before moving the face. It may itself complete 白泽.
+  const omen = s.enemyId === 'fox' && evaluateFormation(s).recipeId !== 'baize' ? foxMove(s) : null
   const hint = () => {
     if (motion.rolling.length) return motion.suspense !== null ? '静候真灵' : '造化流转'
     if (starter)
@@ -369,8 +373,8 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
         : '迎战' + s.intent.name + '　·　留意' + elementNames[duel.weakTo] + '系部位'
     if (s.reels[0].blinded) return '帝江盲转 · 听声辨形'
     if (warning) return warning
-    if (s.enemyId === 'fox' && now.formation.recipeId !== 'baize' && !foxMove(s).prevented)
-      return '锁住' + axisNames[s.reels[foxMove(s).reel].axis] + '轴可防魅惑　·　预览已计入干扰'
+    if (omen && !omen.prevented)
+      return '锁住' + axisNames[s.reels[omen.reel].axis] + '轴可防魅惑　·　预览已计入干扰'
     if (now.clash.lethal) return '此击后气运将尽　·　可用双克破招或补盾'
     if (now.formation.kind === 'spirit' || now.formation.kind === 'custom')
       return '真灵已成 · ' + now.formation.name
@@ -426,11 +430,16 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
           const rolling = motion.rolling.includes(i)
           const broken = r.brokenTurns > 0
           const hidden = broken || r.blinded
+          const shift =
+            !starter && !hidden && !busy && omen?.reel === i && !omen.prevented
+              ? r.slots[omen.slot].partId
+              : null
           const special = r.tempWildThisTurn || slot.enchant === 'omni_pattern'
           return (
             <button
               className={[
                 'reel',
+                shift ? 'charmed' : '',
                 motion.contact === i ? 'seated' : '',
                 !starter && !hidden && !rolling && duel.advantage.includes(i) ? 'counter-axis' : '',
                 !starter && !hidden && !rolling && !duel.advantage.length && duel.disadvantage.includes(i)
@@ -459,11 +468,17 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                     format(p.addMult + slot.permMultBonus) +
                     '　' +
                     (p.description ?? p.loreFragment) +
+                    (shift ? '　魅惑将偏至' + parts[shift].name + '，锁此轴可免' : '') +
                     (slot.enchant !== 'none' ? '　' + enchants[slot.enchant].description : '')
               }
               disabled={(!starter && !available(r)) || busy}
               onClick={() => lock(i)}
-              aria-label={axisNames[r.axis] + '轴' + (r.locked ? '解锁' : '锁定')}
+              aria-label={
+                axisNames[r.axis] +
+                '轴' +
+                (r.locked ? '解锁' : '锁定') +
+                (shift ? '，魅惑将偏至' + parts[shift].name : '')
+              }
               aria-pressed={r.locked}
             >
               {motion.contact === i && (
@@ -528,6 +543,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                   </div>
                 )}
               </div>
+              {shift && omen && <FoxOmen id={shift} direction={omen.direction} />}
               <div className="lock-row">
                 {!hidden && !starter && !busy && duel.advantage.includes(i) && (
                   <b className="counter-tag">克</b>
@@ -672,15 +688,33 @@ function Target({
   const card = cards[id]
   const note = arcanaHint(s, index)
   const [tab, select] = useState(s.reels.findIndex(available))
+  function status(r: ReelState) {
+    if (r.brokenTurns > 0)
+      return (
+        <em className="axis-state severed">
+          {r.axis === 'head' && s.enemyId === 'xingtian' ? '已断首' : '已封'}
+        </em>
+      )
+    if (r.locked) return <em className="axis-state">已锁</em>
+    if (!available(r)) return <em className="axis-state severed">已吞</em>
+  }
   function option(opts: Partial<CardAction>, label: string, partId?: string) {
     const a: CardAction = { type: 'card', index, ...opts }
     const [after] = combatReducer(s, a)
     const res = preview(after)
     const blind = s.reels[0].blinded
+    const axis = opts.reel == null ? null : s.reels[opts.reel]
     return (
-      <button disabled={after === s} key={JSON.stringify(opts)} onClick={() => play(a)}>
+      <button
+        disabled={after === s || (!!axis && !available(axis))}
+        key={JSON.stringify(opts)}
+        onClick={() => play(a)}
+      >
         {partId && !blind && <img className={'art-' + partId} alt="" src={partArt(partId)} />}
-        <strong>{label}</strong>
+        <strong>
+          {label}
+          {axis && id !== 'nudge' && id !== 'pick' && status(axis)}
+        </strong>
         <span>{partId && !blind ? parts[partId].name : blind ? '无相' : null}</span>
         {!blind && id === 'almanac' && after !== s && (
           <span className="arcana-roll">
@@ -732,7 +766,7 @@ function Target({
                 onClick={() => select(i)}
                 disabled={!available(r)}
               >
-                {axisNames[r.axis]}轴
+                {axisNames[r.axis]}轴{status(r)}
               </button>
             ))}
           </div>
@@ -753,6 +787,7 @@ function Target({
                     <div className="nudge-col" key={i}>
                       <div>
                         {label} · {r.blinded ? '无相' : currentPart(r).name}
+                        {status(r)}
                       </div>
                       {([-1, 1] as const).map((direction) =>
                         option(
@@ -775,21 +810,41 @@ export function Battle(props: Controls) {
   const [ledger, peek] = useState<'cost' | 'attack' | null>(null)
   const [pinned, pin] = useState<'cost' | 'attack' | null>(null)
   const [hover, over] = useState(-1)
+  const [target, setTarget] = useState<number | null>(null)
+  function closeLedger() {
+    pin(null)
+    peek(null)
+  }
+  useEscape(90, target !== null, () => setTarget(null))
+  useEscape(60, !!pinned || !!ledger, closeLedger)
   function inspect(type: 'cost' | 'attack' | null, stay = false) {
-    if (props.lesson != null) return
+    if (props.lesson != null || busy || target !== null) return
     if (stay) {
       pin(type === pinned ? null : type)
       peek(null)
     } else peek(type)
   }
   useEffect(() => {
-    if (busy) {
-      pin(null)
+    if (busy || target !== null || motion.highlights) {
+      closeLedger()
       over(-1)
-      peek(null)
     }
-  }, [busy])
-  const [target, setTarget] = useState<number | null>(null)
+  }, [busy, target, motion.highlights])
+  useEffect(() => {
+    if (!pinned && !ledger) return
+    function outside(e: Event) {
+      if (e.target instanceof Element && e.target.closest('.receipt,.check-hp')) return
+      closeLedger()
+    }
+    // Capture keyboard-triggered button clicks, touches (including long press)
+    // and clicks outside the combat stage, e.g. inventory in the header.
+    window.addEventListener('pointerdown', outside, true)
+    document.addEventListener('click', outside, true)
+    return () => {
+      window.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('click', outside, true)
+    }
+  }, [pinned, ledger])
   const initial = s.phase === 'initial'
   function cast(index: number) {
     const id = s.hand[index]
@@ -804,11 +859,6 @@ export function Battle(props: Controls) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (busy || e.repeat || e.ctrlKey || e.altKey || e.metaKey || s.pendingSpecies) return
-      if (e.key === 'Escape') {
-        setTarget(null)
-        pin(null)
-        peek(null)
-      }
       if (target !== null || document.querySelector('.veil')) return
       if (e.code === 'Space') {
         e.preventDefault()
@@ -836,6 +886,18 @@ export function Battle(props: Controls) {
   const targetDead = readout.hpDamage >= s.enemyHp
   return (
     <div
+      onClickCapture={(e) => {
+        // Pointer focus becomes :focus-visible as soon as Enter is pressed.
+        // Preserve native Tab/Enter activation for keyboard-only navigation.
+        const focused = document.activeElement
+        if (
+          e.detail &&
+          focused instanceof HTMLButtonElement &&
+          e.currentTarget.contains(focused) &&
+          !focused.matches('.five')
+        )
+          focused.blur()
+      }}
       style={{ '--pace': props.speed } as CSSProperties}
       className={
         'combat ' +

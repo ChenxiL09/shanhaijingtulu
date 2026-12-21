@@ -181,11 +181,6 @@
 .five[aria-expanded='true'] .diagram {
   display: block;
 }
-@media (hover: hover) {
-  .five:hover .diagram {
-    display: block;
-  }
-}
 .diagram b {
   color: var(--jade);
 }

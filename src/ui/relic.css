@@ -405,9 +405,14 @@
   text-align: center;
   color: #f2d29b;
   letter-spacing: 2px;
-  z-index: 17;
+  z-index: 16;
   background: linear-gradient(90deg, transparent, #0a1113ec 12% 88%, transparent);
   pointer-events: none;
+}
+/* The combat veil starts below the header. Hide the strip that projects
+   above its top edge, including during a translucent fade-in. */
+.game:has(.veil) .combat .battle-goal {
+  visibility: hidden;
 }
 .game:has(.battle-goal) header .turn {
   top: -8px;

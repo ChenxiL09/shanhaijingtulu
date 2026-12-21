@@ -1,3 +1,4 @@
+import { useEscape } from './escape'
 import { useState, useEffect } from 'react'
 import { cards, parts, machines, enemies, relics, recipes, enchants } from '../data'
 import { stories } from '../data/journey'
@@ -193,6 +194,24 @@ function write(data: Snapshot) {
     else localStorage.removeItem(k)
 }
 export function SaveTools() {
+  const [warning, warn] = useState(false)
+  useEscape(70, warning, () => warn(false))
+  function reset() {
+    try {
+      const original = new Map(keys.map((k) => [k, localStorage.getItem(k)]))
+      try {
+        write({})
+      } catch (error) {
+        original.forEach((v, k) => {
+          if (v !== null) localStorage.setItem(k, v)
+        })
+        throw error
+      }
+      location.reload()
+    } catch {
+      report('浏览器禁止修改本机存档，未重置。')
+    }
+  }
   const [message, report] = useState('自动保存在此浏览器，换设备前请导出。')
   function save() {
     try {
@@ -232,6 +251,9 @@ export function SaveTools() {
       <div className="tabs">
         <button onClick={save}>导出存档 JSON</button>
         <button onClick={() => document.getElementById('import-save')?.click()}>导入存档 JSON</button>
+        <button className="destructive" onClick={() => warn(true)}>
+          重置本机进度
+        </button>
         <input
           id="import-save"
           type="file"
@@ -245,12 +267,34 @@ export function SaveTools() {
         />
       </div>
       <small role="status">{message}</small>
+      {warning && (
+        <section
+          className="veil confirm-replace"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="重置本机进度"
+        >
+          <section className="modal">
+            <h2>清空山海记录？</h2>
+            <p>所有模式进度、传承、战绩、机匣方案和设置将被清空。请先导出存档。</p>
+            <div className="tabs">
+              <button autoFocus onClick={() => warn(false)}>
+                保留进度
+              </button>
+              <button className="destructive" onClick={reset}>
+                确认清空
+              </button>
+            </div>
+          </section>
+        </section>
+      )}
     </>
   )
 }
 
 export function Inspection() {
   const [note, display] = useState('')
+  useEscape(100, !!note, () => display(''))
   useEffect(() => {
     let id = 0,
       block = false,
@@ -265,6 +309,13 @@ export function Inspection() {
       if (e.pointerType === 'mouse' || !e.isPrimary) return
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-inspect]')
       if (!el?.dataset.inspect || el.closest('.teaching,.animating')) return
+      if (document.documentElement.dataset.inspectMode === 'true') {
+        block = true
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        display(el.dataset.inspect)
+        return
+      }
       x = e.clientX
       y = e.clientY
       id = window.setTimeout(() => {
@@ -298,10 +349,12 @@ export function Inspection() {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (document.querySelector('.inspection')) {
+        if (
+          e.key !== 'Escape' &&
+          document.querySelector('.inspection') &&
+          !['Enter', 'Tab', ' '].includes(e.key)
+        )
           e.stopImmediatePropagation()
-          if (e.key === 'Escape') display('')
-        }
       },
       opt,
     )

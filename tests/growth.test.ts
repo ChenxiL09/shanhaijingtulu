@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ascendedIds, initialDeck, initialSlots, machines, parts } from '../src/data'
 import { arcanaIds } from '../src/data/arcana'
+import { stories } from '../src/data/journey'
 import { combatReducer, createBattle, nextBattle, preview, startReel } from '../src/engine/combatReducer'
 import {
   afterBattle,
@@ -81,6 +82,85 @@ test('图鉴目录无重名，新增天命、造物、信物在各自条件达�
     [0, 1, 2, 4, 6, 8, 20].map((bosses) => heirloomPoints({ ...blankLegacy(), bosses })),
     [0, 0, 1, 2, 3, 4, 4],
   )
+})
+
+test('战利品实际装盘或入手即点亮图鉴，未选中、跳过、非法槽位均不收录', () => {
+  const j = victory(createJourney({ seed: 12, autoBless: true }), 'xingxing')
+  j.loot = { stage: 'part', gold: 22, cards: ['triple', 'pick'], parts: ['dragonHead', 'ghost'] }
+  const initial = structuredClone(j)
+  assert.equal(journeyReducer(j, { type: 'reward', id: 'dragonHead', uid: 'body-0' }), j)
+  const part = journeyReducer(j, { type: 'reward', id: 'dragonHead', uid: 'head-0' })
+  assert.equal(reason('dragonHead', part.legacy!), '')
+  assert.ok(reason('triple', part.legacy!))
+  const skip = journeyReducer(part, { type: 'reward' })
+  assert.ok(reason('triple', skip.legacy!))
+  const card = journeyReducer(part, { type: 'reward', id: 'triple' })
+  assert.equal(reason('triple', card.legacy!), '')
+  assert.ok(reason('ghost', card.legacy!))
+  assert.ok(reason('pick', card.legacy!))
+  assert.deepEqual(card.growth?.unlocks, [...j.growth!.unlocks, 'dragonHead', 'triple'])
+  assert.equal(card.growth?.gained, j.growth?.gained)
+  assert.equal(card.points, j.points)
+  assert.deepEqual(j, initial)
+})
+
+test('购买、赐福、奇遇直接收录，移除后保留且不重复奖励', () => {
+  const j = createJourney({ seed: 12 })
+  const gift = journeyReducer(j, { type: 'choose', index: 2 })
+  assert.equal(reason('wild', gift.legacy!), '')
+  assert.equal(gift.points, 0)
+  const forge: JourneyState = {
+    ...j,
+    scene: 'forge',
+    gold: 200,
+    stock: { cards: ['triple'], parts: ['iron'] },
+  }
+  const buy = { type: 'buy', item: 'card', id: 'triple' } as const
+  const poor = { ...forge, gold: 0 }
+  assert.equal(journeyReducer(poor, buy), poor)
+  const card = journeyReducer(forge, buy)
+  assert.equal(reason('triple', card.legacy!), '')
+  assert.ok(reason('iron', card.legacy!))
+  const part = journeyReducer(card, { type: 'buy', item: 'part', id: 'iron', uid: 'body-0' })
+  assert.equal(reason('iron', part.legacy!), '')
+  assert.deepEqual(part.growth, { gained: 0, unlocks: ['triple', 'iron'] })
+  const drop = journeyReducer(part, { type: 'edit', drop: part.battle.deck.length - 1 })
+  assert.equal(reason('triple', drop.legacy!), '')
+  assert.ok(!drop.battle.deck.includes('triple'))
+  for (const [name, item] of [
+    ['羿射九日', 'triple'],
+    ['精卫填海', 'pick'],
+    ['扶桑神木', 'phoenix'],
+  ]) {
+    const story = stories.findIndex((s) => s.name === name)
+    const encounter: JourneyState = { ...j, scene: 'event', map: [[{ kind: 'event', path: null, story }]] }
+    const gained = journeyReducer(encounter, { type: 'choose', index: 0 })
+    assert.equal(reason(item, gained.legacy!), '')
+    assert.deepEqual(gained.growth, { gained: 0, unlocks: [item] })
+    const same = journeyReducer({ ...gained, scene: 'event' }, { type: 'choose', index: 0 })
+    assert.equal(same.legacy!.found.filter((id) => id === item).length, 1)
+    assert.deepEqual(same.growth, gained.growth)
+    assert.ok(reason(item, j.legacy!))
+  }
+})
+
+test('战中蜕变与旧档漏记可直接补录，不读取临时手牌、库存或废槽', () => {
+  const j = createJourney({ seed: 10, autoBless: true })
+  j.battle.reels[0].slots[0].partId = 'zouwu'
+  const evolved = afterBattle(j, [{ type: 'evolve', reel: 0, partId: 'zouwu' }])
+  assert.equal(reason('zouwu', evolved.legacy!), '')
+  assert.ok(reason('zouwu', j.legacy!))
+  const win = victory(evolved, 'xingxing')
+  assert.equal(win.growth?.unlocks.filter((id) => id === 'zouwu').length, 1)
+  j.battle.deck.push('triple')
+  j.battle.hand.push('pick', 'repair')
+  j.battle.reels[2].slots[0].partId = 'rock'
+  j.stock = { cards: ['wild'], parts: ['ghost'] }
+  const old = structuredClone(j)
+  const repaired = restoreJourney(j)
+  assert.deepEqual(j, old)
+  assert.deepEqual(repaired.legacy?.found.sort(), ['triple', 'zouwu'])
+  assert.deepEqual(restoreJourney(repaired), repaired)
 })
 
 test('五机匣初始配置独立，整备约束区分天命稀有度与各轴槽数', () => {

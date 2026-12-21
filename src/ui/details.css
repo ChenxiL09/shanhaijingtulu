@@ -167,7 +167,6 @@
   translate: 0 calc(var(--pressure, 0) * 8px);
 }
 .game:has(.battle-goal) .toast {
-  top: 4px;
   padding: 9px 41px;
   font-size: 19px;
   line-height: 1.45;
@@ -506,4 +505,55 @@
 
 .game .teaching .check-hp {
   display: none;
+}
+
+.game .tabs button.destructive {
+  background: linear-gradient(#a03e28, #742014);
+  border: 1px solid #ef915f;
+  color: #fff2d5;
+}
+.game .confirm-replace .modal {
+  max-width: 1050px;
+}
+.game .topbar .quick-look,
+.rotate-tip {
+  display: none;
+}
+@media (pointer: coarse) {
+  .game .topbar .quick-look {
+    display: flex;
+    width: 54px;
+    height: 54px;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #958267;
+  }
+  .game header .topbar .quick-look[aria-pressed='true'] {
+    color: #c8fff1;
+    background: #205659;
+    border-color: #9ff3d1;
+    box-shadow: 0 0 20px #69ffc966;
+  }
+  .game header .topbar .quick-look[aria-pressed='true'] svg {
+    color: inherit;
+  }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .rotate-tip {
+    display: flex;
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top));
+    padding: 9px 14px;
+    gap: 10px;
+    align-items: center;
+    z-index: 15;
+    color: #f6da9d;
+    border: 1px solid #b99b6099;
+    font: 14px var(--serif);
+    background: #0b1819e8;
+    border-radius: 40px;
+  }
+  .rotate-tip svg:first-child {
+    transform: rotate(65deg);
+  }
 }

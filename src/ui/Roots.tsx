@@ -331,6 +331,7 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
     ready = canLearn(arts, at)
   const news = j.growth?.unlocks ?? []
   const bank = catalog().filter((id) => !reason(id, l))
+  const reading = focus || (mode === 1 ? b.deck[drop] : '')
   return (
     <section className="constellations">
       <div className="root-tabs gear-tabs">
@@ -484,8 +485,14 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
       ) : (
         <div className="register">
           <p>
-            已收录 {bank.length} / {catalog().length}　·　{l.wins} 胜　·　精英 {l.elites}　·　首领 {l.bosses}
-            　·　战功 {l.feats}　·　信物 {getLabel(b.charm || '无')}
+            {[
+              `已收录 ${bank.length} / ${catalog().length}`,
+              `${l.wins} 胜`,
+              `精英 ${l.elites}`,
+              `首领 ${l.bosses}`,
+              `战功 ${l.feats}`,
+              `信物 ${getLabel(b.charm || '无')}`,
+            ].join(' · ')}
           </p>
           <div className="engrams">
             {catalog()
@@ -500,6 +507,7 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
                   onClick={() => view(id)}
                   onMouseEnter={() => view(id)}
                   onFocus={() => view(id)}
+                  aria-pressed={focus === id}
                   className={reason(id, l) ? 'sealed' : ''}
                 >
                   {mark(id)}
@@ -511,8 +519,15 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
         </div>
       )}
       {mode > 0 && (
-        <div className="reading">
-          {getLabel(focus || b.deck[drop])}　·　{info(focus || b.deck[drop])}
+        <div className="reading" aria-live="polite">
+          {reading ? (
+            <>
+              {getLabel(reading)}　·　{info(reading)}
+              {mode === 2 && '　·　' + (reason(reading, l) || '已收录')}
+            </>
+          ) : (
+            '点选上方条目查看详情与解锁条件'
+          )}
         </div>
       )}
       <div className="root-caption">

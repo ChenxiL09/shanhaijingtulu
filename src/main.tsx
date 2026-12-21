@@ -1,6 +1,7 @@
+import { useEscape } from './ui/escape'
 import { memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
 import { Tutorial } from './ui/Tutorial'
-import { Orbit } from 'lucide-react'
+import { Orbit, ScanEye, Smartphone, X } from 'lucide-react'
 import { Home, emptyArchive, type Archive, type Path } from './ui/Home'
 import { challenges } from './data/challenges'
 import { markLine, challengeGoal, restoreJourney } from './engine/journey'
@@ -37,12 +38,16 @@ function Header({
   toggle,
   home,
   daily,
+  inspect,
+  toggleInspect,
 }: {
   j: JourneyState
   open: (t: Panel) => void
   mute: boolean
   toggle: () => void
   home: () => void
+  inspect: boolean
+  toggleInspect: () => void
   daily: boolean
 }) {
   const s = j.battle
@@ -115,6 +120,9 @@ function Header({
           {j.gold}
           <div className="tip">妖丹 · 可在天工铸炉购买宝物</div>
         </span>
+        <button className="quick-look" aria-label="鉴物模式" aria-pressed={inspect} onClick={toggleInspect}>
+          <ScanEye size={32} />
+        </button>
         <button onClick={() => open('deck')}>
           <ScrollText />
           牌库
@@ -155,7 +163,7 @@ function library() {
     if (value?.battle?.reels?.length && value.map)
       slots[name] = restoreJourney(name === 'campaign' && saved ? { ...value, legacy: saved } : value)
   }
-  const legacy = saved ?? slots.campaign?.legacy ?? blankLegacy()
+  const legacy = slots.campaign?.legacy ?? saved ?? blankLegacy()
   legacy.treasures = Array.from(
     new Set([...(legacy.treasures ?? []), ...Object.values(slots).flatMap((j) => j.battle.relics)]),
   )
@@ -242,6 +250,7 @@ function App() {
   function home() {
     if (running.current) return
     toast('')
+    inspectMode(false)
     open(null)
     showTitle(true)
   }
@@ -322,23 +331,23 @@ function App() {
       notify('浏览器未能保存进度')
     }
   }, [j, active, onTitle, stats])
+  const [inspect, inspectMode] = useState(false)
+  const [rotateTip, hint] = useState(() => !read('shanhai.rotateDismissed', false))
+  const quick = inspect && !onTitle && !lesson
+  useEffect(() => {
+    document.documentElement.dataset.inspectMode = String(quick)
+  }, [quick])
+  useEscape(50, lesson, () => teach(false))
+  useEscape(panel === 'settings' ? 10 : 40, !!panel, () => open(null))
+  useEscape(20, quick, () => inspectMode(false))
+  useEscape(0, !onTitle && !lesson && !s.pendingSpecies && !action, () => open('settings'))
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (lesson) {
-        if (e.key === 'Escape') teach(false)
-        return
-      }
-      if (e.key === 'Escape') {
-        if (e.defaultPrevented || document.querySelector('.workshop,.confirm-replace,.inspection')) return
-        if (panel) open(null)
-        else if (!onTitle && !running.current && !s.pendingSpecies && !document.querySelector('.target'))
-          open('settings')
-      }
       if ([' ', 'Enter'].includes(e.key) || /^[1-9]$/.test(e.key)) unlockAudio(prefs)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [prefs, panel, onTitle, s, lesson])
+  }, [prefs])
   function notify(message: string) {
     toast(message)
     clearTimeout(timer.current)
@@ -391,7 +400,7 @@ function App() {
           '悟点 +' +
             next.growth.gained +
             (next.growth.unlocks.length
-              ? '　收录 ' +
+              ? ' · 新收录 ' +
                 next.growth.unlocks.slice(0, 3).map(getLabel).join(' · ') +
                 (next.growth.unlocks.length > 3 ? ' 等' + next.growth.unlocks.length + '件' : '')
               : ''),
@@ -448,6 +457,19 @@ function App() {
             <Header
               j={j}
               home={home}
+              inspect={quick}
+              toggleInspect={() => {
+                inspectMode(!quick)
+                const first = !read('shanhai.inspected', false)
+                notify(
+                  quick
+                    ? '鉴物已收起'
+                    : '鉴物中 · 轻触查看，点亮的眼睛可退出' + (first ? ' · 平时也可长按 430 ms' : ''),
+                )
+                try {
+                  localStorage.setItem('shanhai.inspected', 'true')
+                } catch {}
+              }}
               daily={active === 'daily'}
               open={ask}
               mute={mute}
@@ -459,7 +481,7 @@ function App() {
               )}
               {j.scene !== 'battle' && j.scene !== 'ending' && j.growth && (
                 <button className="harvest" onClick={() => ask('roots')}>
-                  悟点 +{j.growth.gained}　
+                  {j.growth.gained ? '悟点 +' + j.growth.gained + ' · ' : ''}
                   {j.growth.unlocks.length ? '新收录 ' + j.growth.unlocks.length + ' 件　·　' : ''}前往参悟　›
                 </button>
               )}
@@ -590,6 +612,22 @@ function App() {
           </div>
         )}
       </div>
+      {rotateTip && (
+        <button
+          className="rotate-tip"
+          aria-label="关闭横屏提示"
+          onClick={() => {
+            hint(false)
+            try {
+              localStorage.setItem('shanhai.rotateDismissed', 'true')
+            } catch {}
+          }}
+        >
+          <Smartphone size={18} />
+          建议横屏游玩以获最佳视野
+          <X size={18} />
+        </button>
+      )}
     </div>
   )
 }
