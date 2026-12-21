@@ -468,6 +468,16 @@ export class Instruments {
         )
         break
       }
+      case 'gear':
+        this.bronze(490, 0, 0.36)
+        this.wood(312, 0.045)
+        this.bronze(735, 0.078, 0.25)
+        break
+      case 'slip':
+        this.breath(4100, 0.55, 0.2)
+        this.tone(1420, 0.13, 0.16, 0, 290)
+        this.wood(140, 0.11)
+        break
       case 'land': {
         const p = parts[id!]
         const hz = { metal: 330, wood: 196, fire: 294, earth: 146, water: 220, wild: 392 }[p.element]

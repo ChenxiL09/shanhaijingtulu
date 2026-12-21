@@ -57,9 +57,9 @@ function use(s: BattleState, opts: Partial<Extract<BattleAction, { type: 'card' 
   assert.equal(events.find((x) => x.type === 'card')?.cardId, s.hand[0], s.hand[0])
   return next
 }
-test('三十张淬炼牌各自沿用原画与结算脚本，实际施放并按强化实例进弃牌或耗尽区', () => {
+test('三十四张淬炼牌各自沿用原画与结算脚本，实际施放并按强化实例进弃牌或耗尽区', () => {
   const upgrades = Object.values(cards).filter((c) => c.upgraded)
-  assert.equal(upgrades.length, 30)
+  assert.equal(upgrades.length, 34)
   assert.equal(isUpgradeable('repair'), false)
   for (const card of upgrades) {
     const id = card.id
@@ -73,6 +73,8 @@ test('三十张淬炼牌各自沿用原画与结算脚本，实际施放并按�
     assert.equal(card.scriptKey, original.scriptKey)
     assert.notEqual(card.description, original.description)
     const s = fixture(id)
+    if (card.scriptKey === 'unseal') s.crossTurn.storedMult = 2
+    if (card.scriptKey === 'alchemy') s.reels[1].slots[0].partId = 'rock'
     if (['tide', 'bellCast'].includes(card.scriptKey)) s.reels[0].locked = true
     if (card.scriptKey === 'gamble') s.spinsLeft = 0
     const hint = arcanaHint(s, 0)

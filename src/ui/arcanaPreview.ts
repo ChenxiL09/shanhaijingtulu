@@ -19,6 +19,16 @@ export function arcanaHint(s: BattleState, index: number) {
     (r) => r.unlocked && !r.brokenTurns && !r.locked && r.slots.some((slot) => !slot.tempDisabledTurns),
   )
   switch (id) {
+    case 'unseal':
+      return s.crossTurn?.storedMult ? allow(card.description) : deny('须先封气')
+    case 'hibernate':
+      return s.spell.hold ? deny('已经蛰伏') : allow(card.description)
+    case 'alchemy':
+      return s.reels.some((r) => available(r) && parts[r.slots[r.currentIndex].partId].tier === 'junk')
+        ? allow(card.description)
+        : deny('没有正面废槽')
+    case 'pebble':
+      return allow(card.description)
     case 'bellCast':
       if (s.spell.bellAxis) return deny('本回合已敲钟')
       return s.reels.some((r) => valid(r) && r.locked)

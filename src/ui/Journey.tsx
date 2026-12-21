@@ -1024,6 +1024,81 @@ function Reunion({
     </Stage>
   )
 }
+import { costReason, offers } from '../engine/trades'
+function Bargain({
+  journey: j,
+  dispatch,
+  deal,
+}: {
+  journey: JourneyState
+  dispatch: Props['dispatch']
+  deal: Extract<(typeof stories)[number], { trade: string }>
+}) {
+  const b = j.battle
+  const [marked, set] = useState<number[]>([])
+  const opts = offers(b, deal.trade)
+  const selected = marked.map((i) => opts[i])
+  const reason = costReason(b, deal.trade)
+  const required = deal.trade === 'pin' ? 1 : deal.trade === 'melt' ? 0 : 2
+  return (
+    <Stage
+      title={deal.name}
+      overline="鬼市 · 一诺千金"
+      subtitle={deal.text}
+      footer={
+        <div className="j-row">
+          <button
+            className="j-tablet j-confirm"
+            disabled={!!reason || selected.length !== required}
+            onClick={() =>
+              dispatch({
+                type: 'trade',
+                slots: selected.map((x) => x.slot.uid),
+                targets: selected.map((x) => x.target),
+              })
+            }
+          >
+            {reason || '立契 ' + (required ? marked.length + ' / ' + required : '')}
+          </button>
+          <button className="j-tablet j-text" onClick={() => dispatch({ type: 'choose', index: 1 })}>
+            推辞 · 得25妖丹
+          </button>
+        </div>
+      }
+    >
+      <div className="deal-list">
+        {deal.trade === 'melt' ? (
+          <>
+            <ItemArt id="reliquary" size={105} />
+            <p>
+              {b.relics.map((id) => relics[id].name).join(' · ')}　伤害 ×
+              {(1.22 ** b.relics.length).toFixed(2)}
+            </p>
+          </>
+        ) : (
+          opts.map(({ slot, i, target, axis }, index) => (
+            <button
+              key={index}
+              aria-pressed={marked.includes(index)}
+              onClick={() => {
+                if (marked.includes(index)) return set(marked.filter((n) => n !== index))
+                const rest = marked.filter(
+                  (n) => opts[n].slot !== slot && (deal.trade !== 'blood' || opts[n].axis === axis),
+                )
+                set([...rest, index].slice(-required))
+              }}
+            >
+              {axisNames[axis]}
+              {i + 1} · {parts[slot.partId].name}
+              {target ? ' → ' + parts[target].name : ''}
+              {slot.enchant !== 'none' ? ' · ' + enchants[slot.enchant].name : ''}
+            </button>
+          ))
+        )}
+      </div>
+    </Stage>
+  )
+}
 function Encounter({ journey: j, dispatch }: Props) {
   const story = j.scene === 'event' ? currentNode(j).story : undefined
   const event = story != null ? stories[story] : undefined
@@ -1034,6 +1109,7 @@ function Encounter({ journey: j, dispatch }: Props) {
   useEscape(5, !!seen, () => look(''))
   const visitor = j.scene === 'event' && meeting(currentNode(j), j.visitor)
   if (visitor) return <Reunion journey={j} dispatch={dispatch} visitor={visitor} />
+  if (event && 'trade' in event) return <Bargain journey={j} dispatch={dispatch} deal={event} />
   const icons = {
     omen: Stamp,
     coin: Coins,
@@ -1580,7 +1656,7 @@ function Forge({ journey: j, dispatch }: Props) {
     (stock.enchants ?? Object.values(enchants).map((e) => e.id)).map((id) => ({ item: 'enchant', id })),
     stock.parts.map((id) => ({ item: 'part', id })),
     stock.cards.map((id) => ({ item: 'card', id })),
-    stock.relic ? [{ item: 'relic', id: stock.relic }] : [],
+    [stock.relic, stock.secondRelic].flatMap((id) => (id ? [{ item: 'relic' as const, id }] : [])),
   ]
   const buy = (o: Offer) => {
     if (o.item === 'part' || o.item === 'enchant') setOffer(o)

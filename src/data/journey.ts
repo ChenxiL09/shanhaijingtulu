@@ -137,6 +137,18 @@ export const boonsFor = (act: number) => [
     : { ...blessings[1], price: 90, description: '献 90 妖丹，气运上限与当前气运各增加 10。' },
   chapterBlessings[act - 1] ?? blessings[2],
 ]
+export type Trade = 'pin' | 'blood' | 'life' | 'melt'
+function contract(trade: Trade, name: string, text: string) {
+  return {
+    trade,
+    name,
+    text,
+    choices: [
+      { id: 'coin', name: '立契', description: text, amount: 0 },
+      { id: 'coin', name: '推辞', description: '留取妖丹 25，改日再会。', amount: 25 },
+    ],
+  } as const
+}
 export const stories = [
   {
     name: '夸父逐日',
@@ -357,6 +369,10 @@ export const stories = [
       { id: 'coin', name: '铸日为金', description: '熔得 90 妖丹。', amount: 90 },
     ],
   },
+  contract('pin', '断钉铸双金', '每回合永久少一钉，为所选槽补齐双印，优先太初墨与赤金漆。'),
+  contract('blood', '血祭极简轴', '同一轴仅留选定的两槽。此后每战开局失 8 气运。'),
+  contract('life', '借寿催神', '气运上限永久 −15，任选两个部位立即分支蜕变，另得一件稀有法宝。'),
+  contract('melt', '熔宝为尊', '献尽法宝，熔铸混沌百宝鉴。至少两件，每件使伤害独立 ×1.22。'),
 ] as const
 // First-choice favours point at the corresponding return encounter. The
 // latter can appear only after crossing the chapter boundary.

@@ -106,9 +106,9 @@ test('偷天换日、拨云见日及聚灵诀的总伤害、护盾、气运与�
 
 import { cards } from '../src/data'
 import { arcanaArt } from '../src/ui/arcanaArt'
-test('31 种符牌独立木刻，淬炼共版，无渐变光或外链', () => {
+test('35 种符牌独立木刻，淬炼共版，无渐变光或外链', () => {
   const ids = Object.keys(cards).filter((k) => !k.endsWith('+'))
-  assert.equal(ids.length, 31)
+  assert.equal(ids.length, 35)
   assert.equal(new Set(ids.map(arcanaArt)).size, ids.length)
   for (const id of ids) {
     const svg = decodeURIComponent(arcanaArt(id)!)

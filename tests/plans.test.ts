@@ -26,7 +26,7 @@ test('每台机匣三个独立方案，快照不可变，拒绝预装淬炼、�
       assert.notEqual(book[id][i]!.gear.deck[0], 'nudge+')
     }
   assert.equal(Object.values(book).flat().length, 15)
-  assert.equal(catalog().filter((id) => cards[id]).length, 25)
+  assert.equal(catalog().filter((id) => cards[id]).length, 29)
   assert.ok(Object.values(needs).every(([k, n]) => (k === 'wins' ? n <= 20 : k !== 'bosses' || n <= 4)))
 })
 test('配方扫描识别进化祖系，少一件即给出对应名字', () => {

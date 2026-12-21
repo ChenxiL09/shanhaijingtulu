@@ -1106,3 +1106,31 @@
 .game .j-route .j-node.water {
   color: var(--azurite);
 }
+.deal-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 1030px;
+  max-height: 400px;
+  overflow: auto;
+  padding: 12px;
+}
+.deal-list button {
+  background: #26221c;
+  border: 1px solid #9e794d;
+  padding: 10px 15px;
+  color: #e8dec6;
+  font-size: 18px;
+}
+.deal-list button[aria-pressed='true'] {
+  background: #943429;
+  border-color: #dfb369;
+}
+.j-scene .j-foot .j-row .j-tablet {
+  height: auto;
+  min-height: 42px;
+  width: auto;
+  min-width: 190px;
+}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { circulatingRelics } from '../src/data/equipment'
 import { enchants, relics, cards, ascendedIds } from '../src/data'
 import { arcanaIds } from '../src/data/arcana'
 import { towerRules, stairways } from '../src/data/tower'
@@ -78,7 +79,7 @@ test('天梯战后选路稳定，按代价扣除资源，濒死不出献血选�
 
 test('天梯后期每四层迎战混沌，十二劫后继续成长，补给与顽石各不重复', () => {
   let j = createJourney({ mode: 'tower', seed: 5, machineId: 'fox' })
-  for (let floor = 1; floor <= 72; floor++) {
+  for (let floor = 1; floor <= 96; floor++) {
     assert.equal(j.floor, floor)
     assert.equal(j.battle.trial, towerTrial(floor))
     assert.equal(j.battle.enemyMaxHp, towerHP(floor, j.battle.enemyId))
@@ -91,7 +92,7 @@ test('天梯后期每四层迎战混沌，十二劫后继续成长，补给与�
     j = afterBattle(j)
     assert.equal(j.battle.hp, guardian(floor) ? 46 : 34)
     assert.equal(j.battle.reels.length, floor >= 8 ? 5 : floor >= 4 ? 4 : 3)
-    assert.equal(j.battle.relics.length, Math.min(17, Math.floor(floor / 4)))
+    assert.equal(j.battle.relics.length, Math.min(circulatingRelics.length, Math.floor(floor / 4)))
     if (guardian(floor)) {
       if (nextRelic) assert.equal(j.battle.relics.at(-1), nextRelic)
       assert.equal(new Set(j.starOffer).size, 3)
@@ -109,7 +110,7 @@ test('天梯后期每四层迎战混沌，十二劫后继续成长，补给与�
     j = journeyReducer(j, { type: 'choose', index: 0 })
   }
   assert.equal(j.battle.trial, 12)
-  assert.deepEqual(new Set(j.battle.relics), new Set(Object.keys(relics)))
+  assert.deepEqual(new Set(j.battle.relics), new Set(circulatingRelics))
   assert.ok(towerHP(100, 'chaos') > towerHP(52, 'chaos'))
 })
 

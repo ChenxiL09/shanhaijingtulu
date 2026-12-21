@@ -9,7 +9,7 @@ export const ascendedEpithets: Record<string, string> = {}
 // A socket is the attachment point on the artboard, independent from the
 // gameplay axis. The third reel may now put greaves on exposed paws, while the
 // fourth reel can grow a ridge or a banner from the spine.
-function carved(
+export function carved(
   id: string,
   name: string,
   mark: string,

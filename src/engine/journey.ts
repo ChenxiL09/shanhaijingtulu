@@ -93,6 +93,7 @@ interface Stock {
   parts: string[]
   cards: string[]
   relic?: string
+  secondRelic?: string
   sold?: boolean
   enchants?: Enchant[]
   inlay?: Enchant
@@ -182,6 +183,7 @@ export type JourneyAction =
   | { type: 'learn'; index: number }
   | { type: 'towerStar'; index: number }
   | { type: 'retrain' }
+  | import('./trades').Contract
   | { type: 'edit'; drop: number; id?: string }
   | { type: 'travel'; branch: number }
   | { type: 'choose'; index: number; uid?: string }
@@ -202,13 +204,15 @@ function survey(seed: number, act: number, tutorial = false, seen: number[] = []
   const boss = tutorial ? chapter.bosses[0] : pick(rng, chapter.bosses)
   const encounters = shuffle(
     rng,
-    originalStories.filter((i) => !seen.includes(i)),
+    originalStories
+      .filter((i) => !('trade' in stories[i]) && !seen.includes(i))
+      .slice(seen.filter((i) => stories[i] && 'trade' in stories[i]).length),
   )
   const pending = echoes.filter((i) => !seen.includes(i))
   const takeStory = (common: boolean) => {
     if (pending.length && (common || pending.length > 1)) return pending.shift()!
     // Introduce at least one of the four travellers on the first scroll.
-    if (act === 1 && encounters.length === originalStories.length) {
+    if (act === 1 && encounters.length === originalStories.filter((i) => !('trade' in stories[i])).length) {
       const at = encounters.findIndex((id) => id in returningStories)
       if (at >= 0) return encounters.splice(at, 1)[0]
     }
@@ -261,6 +265,22 @@ function survey(seed: number, act: number, tutorial = false, seen: number[] = []
     exits = row.map((n) => n.next!)
     return row
   })
+  // Trade placements use a separate stream, keeping the survey and its bosses stable.
+  const bazaar = { seed: seed ^ Math.imul(act, 0x6a1793) }
+  const offers = shuffle(
+    bazaar,
+    originalStories.filter((i) => 'trade' in stories[i] && !seen.includes(i)),
+  )
+  for (const node of map.flat())
+    if (
+      node.story != null &&
+      !(node.story in returningStories) &&
+      !pending.includes(node.story) &&
+      !echoes.includes(node.story) &&
+      offers.length &&
+      randInt(bazaar, 4) === 0
+    )
+      node.story = offers.pop()
   const secretStep = map.length > 3 ? 3 + randInt(rng, map.length - 3) : 1
   return { map, secretStep, trail: [0] }
 }
@@ -373,6 +393,14 @@ export function restoreJourney(j: JourneyState): JourneyState {
     feats: j.feats ?? 0,
   }
   collectOwned(restored, true)
+  if (!restored.battle.crossTurn)
+    restored.battle = {
+      ...restored.battle,
+      crossTurn: { storedMult: 0, storedShieldBonus: 0, elementChain: [] },
+      rerollsThisTurn: restored.battle.spell.respins,
+      overloadMult: 0,
+      millMult: 0,
+    }
   return restored
 }
 
@@ -409,7 +437,28 @@ const baseEnchants: Enchant[] = ['crimson_gold', 'soul_jade', 'omni_pattern']
 function rollStock(j: JourneyState, rare: boolean, count = 3): Stock {
   const draw = { seed: j.battle.seed ^ 0x49a92e16 }
   const odds = fortune(j.battle.trial)
-  const pool = shuffle(j.battle, partPool(j))
+  // Draw new schools independently, without consuming spins from existing seeds.
+  const recent = ['carrion', 'smelter', 'scorpion', 'hibernate', 'unseal', 'alchemy', 'pebble']
+  function draft<T extends { id: string }>(list: T[]) {
+    const old = shuffle(
+      j.battle,
+      list.filter((x) => !recent.includes(x.id)),
+    )
+    const extra = shuffle(
+      draw,
+      list.filter((x) => recent.includes(x.id)),
+    )
+    // Reserve one offer for a new school, preserving the original lead options.
+    if (extra.length && randInt(draw, 3) === 0) {
+      const limit = j.scene === 'forge' ? 2 : count
+      // A new common scroll may displace a common, never a rare.
+      let index = Math.min(old.length, limit) - 1
+      while (index >= 0 && cards[old[index].id]?.rarity === 'rare') index--
+      if (index >= 0 || old.length < limit) old.splice(index >= 0 ? index : old.length, 1, extra[0])
+    }
+    return old
+  }
+  const pool = draft(partPool(j))
   if (rare || (j.mode === 'campaign' && randInt(draw, 100) < odds.rare))
     pool.sort((a, b) => Number(b.tier === 'rare') - Number(a.tier === 'rare'))
   // Keep draft odds meaningful when a very small pack would otherwise turn
@@ -425,7 +474,7 @@ function rollStock(j: JourneyState, rare: boolean, count = 3): Stock {
   )
   return {
     parts: pool.slice(0, count).map((p) => p.id),
-    cards: shuffle(j.battle, spells)
+    cards: draft(spells)
       .slice(0, count)
       .map((c) => c.id),
   }
@@ -656,18 +705,27 @@ export function options(j: JourneyState) {
 }
 
 function wares(j: JourneyState) {
-  return Object.keys(relics).filter((id) => id !== 'staff' && !j.battle.relics.includes(id))
+  return Object.keys(relics).filter((id) => relics[id].rarity !== 'event' && !j.battle.relics.includes(id))
+}
+const newSchools = ['cauldron', 'hub', 'gears', 'mill', 'lotus', 'oil']
+function supplement(j: JourneyState, main?: string) {
+  const pool = wares(j).filter((id) => newSchools.includes(id) && id !== main)
+  if (pool.length) return pick({ seed: j.battle.seed ^ 0x2fd126 }, pool)
 }
 function sell(j: JourneyState, old?: string) {
   const pool = wares(j)
   const fresh = pool.filter((id) => id !== old)
-  return pool.length ? pick(j.battle, fresh.length ? fresh : pool) : undefined
+  const stock = fresh.length ? fresh : pool
+  if (!stock.length) return
+  const usual = stock.filter((id) => !newSchools.includes(id))
+  return pick(j.battle, usual.length ? usual : stock)
 }
 function stockForge(j: JourneyState) {
   const stock = rollStock(j, false)
   stock.cards = stock.cards.slice(0, 2)
   stock.parts = stock.parts.slice(0, 2)
   stock.relic = sell(j, j.stock?.relic)
+  stock.secondRelic = supplement(j, stock.relic)
   const draw = { seed: j.battle.seed ^ 0x7c00ae01 }
   const high = shuffle(draw, primeEnchants)
   const minor = shuffle(draw, baseEnchants.slice(1))
@@ -903,6 +961,7 @@ export function canChoose(j: JourneyState, boon: Boon) {
   return true
 }
 
+import { signDeal } from './trades'
 function choose(j: JourneyState, index: number, uid?: string) {
   const b = j.battle
   const visitor = j.scene === 'event' ? meeting(currentNode(j), j.visitor) : undefined
@@ -924,6 +983,7 @@ function choose(j: JourneyState, index: number, uid?: string) {
     } else return false
     return true
   }
+  if (j.scene === 'event' && 'trade' in stories[currentNode(j).story!] && index !== 1) return false
   const boon = (j.scene === 'blessing' ? boonsFor(j.act) : stories[currentNode(j).story!].choices)[index]
   if (!boon || !canChoose(j, boon)) return false
   if (j.scene === 'event') {
@@ -1135,7 +1195,8 @@ function forge(j: JourneyState, a: JourneyAction) {
   }
   if (a.type !== 'buy') return false
   const { item, id } = a
-  const goods = item === 'card' ? stock.cards : item === 'part' ? stock.parts : [stock.relic]
+  const goods =
+    item === 'card' ? stock.cards : item === 'part' ? stock.parts : [stock.relic, stock.secondRelic]
   if (!goods.includes(id)) return false
   const price = priceOf(item, id, j)
   if (j.gold < price) return false
@@ -1151,6 +1212,7 @@ function forge(j: JourneyState, a: JourneyAction) {
     if (b.relics.includes(id)) return false
     b.relics.push(id)
     stock.relic = sell(j)
+    stock.secondRelic = supplement(j, stock.relic)
     j.notice = '已获得' + relics[id].name
   }
   j.gold -= price
@@ -1271,7 +1333,16 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       break
     case 'blessing':
     case 'event':
-      accepted = action.type === 'choose' && choose(j, action.index, action.uid)
+      if (action.type === 'trade' && j.scene === 'event' && !currentNode(j).reunion) {
+        const event = stories[currentNode(j).story!]
+        if (event && 'trade' in event) {
+          const msg = signDeal(j.battle, event.trade, action)
+          if (msg) {
+            finish(j, msg)
+            accepted = true
+          }
+        }
+      } else accepted = action.type === 'choose' && choose(j, action.index, action.uid)
       break
     case 'altar':
       accepted = altar(j, action)

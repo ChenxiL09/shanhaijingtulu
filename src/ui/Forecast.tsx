@@ -22,6 +22,8 @@ export function forecast(s: BattleState, index: number) {
     const diff = (label: string, a: number, b: number) => {
       if (a !== b) lines.push(label + ' ' + a + '→' + b)
     }
+    if (id === 'hibernate' || id === 'unseal')
+      diff('封气', s.crossTurn?.storedMult ?? 0, id === 'unseal' ? after.crossTurn.storedMult : q.flow.stored)
     diff('锁魂钉', s.freeLocks, after.freeLocks)
     if (id === 'bind') lines.push('已锁轴攻防 ×' + card.params!.factor)
     diff('转数', s.spinsLeft, after.spinsLeft)

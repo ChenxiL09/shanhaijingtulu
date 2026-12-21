@@ -169,7 +169,27 @@ export const relics = byId<RelicDefinition>([
     description: '第 2 回合起，若上回合有未挡反击，手中最贵的牌减 2 费。',
     hookKey: 'bellTree',
   },
+  ...(
+    [
+      ['cauldron', '聚气青铜鼎', '蛰伏或伤害被完全格挡时，额外封气 +1.2。'],
+      ['gears', '鲁班连心轴', '首尾反向联拨，同五行或同科属伤害 ×1.2。'],
+      ['hub', '三才镇枢', '锁躯后向首尾传导半数附魔。整次效果奇回传首，偶回传尾。'],
+      ['oil', '寒铁油壶', '过载仍加倍率，免疫滑齿。'],
+      ['mill', '炼妖石磨', '废槽落定时，本战倍率永久 +0.35。'],
+      ['lotus', '秽土金莲', '废槽可百搭纯血和同源，不补古方。'],
+      ['reliquary', '混沌百宝鉴', '熔宝为尊独有。每件熔宝独立乘 ×1.22。'],
+    ] as const
+  ).map(
+    ([id, name, description]): RelicDefinition => ({
+      id,
+      name,
+      description,
+      hookKey: id,
+      rarity: id === 'reliquary' ? 'event' : 'elite',
+    }),
+  ),
 ])
+export const circulatingRelics = Object.keys(relics).filter((id) => id !== 'reliquary')
 
 const standard = {
   hp: rules.hp,

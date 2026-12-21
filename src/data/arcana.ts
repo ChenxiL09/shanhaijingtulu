@@ -75,10 +75,23 @@ export const arcana = [
   spell('tide', '万锁归潮', 0, 'common', 'none', '解开全部锁轴，不退钉。每解一轴抽1张、加6基础盾。', {
     shield: 6,
   }),
+  spell('hibernate', '蛰伏待机', 1, 'common', 'none', '本击只得护盾，封存七成倍率至下次出击。', {
+    ratio: 0.7,
+  }),
+  spell('unseal', '启匣惊雷', 1, 'rare', 'none', '封气倍率 ×1.5，抽 1 张。须有封气。', { boost: 1.5 }),
+  spell('alchemy', '化腐为奇', 1, 'common', 'none', '正面废槽本回合百搭，抽 1 张。', { draw: 1 }),
+  spell('pebble', '投石问路', 0, 'common', 'none', '躯轴本战添顽石，得 2 气、1 次免费重转。', { energy: 2 }),
 ]
 export const arcanaIds: string[] = arcana.map((c) => c.id)
 
 export const arcanaTempering = {
+  hibernate: {
+    description: '本击只得护盾，封存全部倍率，下回合起始盾 +10。',
+    params: { ratio: 1, guard: 10 },
+  },
+  unseal: { description: '封气倍率 ×2，抽 1 张。须有封气。', params: { boost: 2 } },
+  alchemy: { description: '正面废槽本回合百搭，抽 2 张。', params: { draw: 2 } },
+  pebble: { description: '躯轴本战添顽石，得 3 气、1 次免费重转。', params: { energy: 3 } },
   marrow: {
     description: '献3气运锁轴，当前槽永久加6攻3盾。本场耗尽。',
     params: { blood: 3, attack: 6, shield: 3 },

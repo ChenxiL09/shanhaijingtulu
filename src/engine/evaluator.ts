@@ -1,3 +1,4 @@
+import { relay } from './mechanics'
 import { hasEnchant } from '../data/equipment'
 import { preview } from './resolution'
 import { tactics } from '../data/duels'
@@ -7,7 +8,7 @@ import { parts, recipes } from '../data'
 import type { ElementType, GenusType, PartDefinition, ReelState } from '../types/game'
 import type { BattleState, Formation } from './battleTypes'
 
-const cycle: Exclude<ElementType, 'wild'>[] = ['wood', 'fire', 'earth', 'metal', 'water']
+export const cycle: Exclude<ElementType, 'wild'>[] = ['wood', 'fire', 'earth', 'metal', 'water']
 const genera: Exclude<GenusType, 'wild'>[] = ['beast', 'scale', 'bird', 'deity', 'eldritch']
 const core = ['head', 'body', 'tail'] as const
 
@@ -20,7 +21,7 @@ export function available(r: ReelState) {
 }
 
 export function valid(r: ReelState) {
-  return available(r) && currentPart(r).tier !== 'junk'
+  return available(r) && (currentPart(r).tier !== 'junk' || r.tempWildThisTurn)
 }
 
 export function hasElement(reel: ReelState, element: ElementType) {
@@ -52,7 +53,8 @@ export function recipePool(state: BattleState) {
 
 export function signature(reels: ReelState[]): string | undefined {
   const trio = reels.slice(0, 3)
-  if (trio.length === 3 && trio.every(valid)) return trio.map((r) => currentPart(r).id).join('|')
+  if (trio.length === 3 && trio.every((r) => valid(r) && currentPart(r).tier !== 'junk'))
+    return trio.map((r) => currentPart(r).id).join('|')
 }
 
 export function matchesRecipe(trio: ReelState[], id: string) {
@@ -112,10 +114,19 @@ export function attuned(reels: ReelState[]) {
 
 // Validate all three wildcard assignments together, never independently per edge.
 export function evaluateFormation(state: BattleState): Formation {
-  const trio = state.reels.slice(0, 3)
+  const trio = state.reels.slice(0, 3).map((r) => {
+    if (!relay(state, r, 'omni_pattern', true)) return r
+    const slots = r.slots.slice()
+    slots[r.currentIndex] = { ...slots[r.currentIndex], extraEnchant: 'omni_pattern' }
+    return { ...r, slots }
+  })
   const key = signature(trio)
   const matched = [0, 1, 2]
-  if (key) {
+  const lotus = state.relics.includes('lotus')
+  const kin = trio.map((r) =>
+    lotus && available(r) && currentPart(r).tier === 'junk' ? { ...r, tempWildThisTurn: true } : r,
+  )
+  if (trio.every(valid)) {
     const chaos = state.enemyId === 'chaos'
     const recipe = Object.values(recipes)
       .filter((recipe) => matchesRecipe(trio, recipe.id))
@@ -133,7 +144,7 @@ export function evaluateFormation(state: BattleState): Formation {
         description: (seal ? '闭窍 · 古方基础倍率减半。' : '') + recipe.description,
       }
     }
-    const species = state.customSpecies[key]
+    const species = key ? state.customSpecies[key] : undefined
     if (species?.isPromoted) {
       const gift = talents[species.bonusTalentId as TalentId]
       return {
@@ -145,10 +156,12 @@ export function evaluateFormation(state: BattleState): Formation {
         description: (chaos ? '自创破沌 ×1.3' : '自创真灵') + ' · ' + (gift?.name ?? '冠名天赋'),
       }
     }
+  }
+  if (kin.every(valid)) {
     // A dual lineage can claim one elemental and one genus trait at once.
     const pure: PureTrait[] = []
-    const element = cycle.find((e) => trio.every((reel) => hasElement(reel, e)))
-    const genus = genera.find((g) => trio.every((reel) => hasGenus(reel, g)))
+    const element = cycle.find((e) => kin.every((reel) => hasElement(reel, e)))
+    const genus = genera.find((g) => kin.every((reel) => hasGenus(reel, g)))
     if (element) pure.push(element)
     if (genus) pure.push(genus)
     if (pure.length)
@@ -161,6 +174,7 @@ export function evaluateFormation(state: BattleState): Formation {
         description: pure.map((id) => pureTraits[id].name + ' · ' + pureTraits[id].description).join('。'),
       }
     if (
+      trio.every(valid) &&
       cycle.some((_, start) => trio.every((reel, i) => hasElement(reel, cycle[(start + i) % cycle.length])))
     ) {
       return {
@@ -177,8 +191,8 @@ export function evaluateFormation(state: BattleState): Formation {
     [0, 2],
     [1, 2],
   ]) {
-    const a = trio[i],
-      b = trio[j]
+    const a = kin[i],
+      b = kin[j]
     if (!a || !b || !valid(a) || !valid(b)) continue
     if (
       cycle.some((e) => hasElement(a, e) && hasElement(b, e)) ||

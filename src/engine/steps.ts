@@ -59,6 +59,22 @@ export function finishSteps(s: BattleState, p: Preview) {
     )
       return true
     switch (id) {
+      case 'gears':
+        return p.flow.gears
+      case 'cauldron':
+        return !!p.flow.stored
+      case 'hub':
+        return !!s.reels[1]?.locked && s.reels[1].slots[s.reels[1].currentIndex].enchant !== 'none'
+      case 'oil':
+        return s.overloadMult > 0
+      case 'mill':
+        return s.millMult > 0
+      case 'lotus':
+        return (
+          s.reels.slice(0, 3).some((r) => currentPart(r).tier === 'junk') && ['pure', 'pair'].includes(f.kind)
+        )
+      case 'reliquary':
+        return !!s.melted
       case 'xuanyuan':
         return spirit || f.kind === 'pure'
       case 'scroll':

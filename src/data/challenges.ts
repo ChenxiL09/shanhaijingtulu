@@ -661,7 +661,7 @@ export const challenges: Challenge[] = [
     'damage',
     1000,
     '每转一次都会改变昼夜。先在夜里守住两次，再用白昼收尾。',
-    { relics: provisions, doubled: ['ghost', 'dragon'] },
+    { relics: [...provisions, 'oil'], doubled: ['ghost', 'dragon'] },
   ),
   test(
     29,
@@ -712,7 +712,7 @@ export const challenges: Challenge[] = [
     'changes',
     2,
     '玄甲密不透风。凤凰穿盾灼烧 45，每个火部位再添 12。先让狂轮停稳，再补缺口。',
-    { shield: 1250 },
+    { shield: 1250, relics: ['oil'] },
   ),
   test(
     32,

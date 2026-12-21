@@ -218,7 +218,14 @@ export async function animate(
         sound('land', e.partId, drum ? (final ? 1.24 : 0.84) : 0.57, {
           from: reelPan(i, visible.reels.length),
         })
-        show({ rolling, contact: i, caption: '', cue: 'seating' })
+        if (e.coupled || e.slip)
+          sound(e.slip ? 'slip' : 'gear', undefined, 1, { from: reelPan(i, visible.reels.length) })
+        show({
+          rolling,
+          contact: i,
+          caption: e.slip ? '滑齿 ' + (e.slip === 1 ? '+1' : '−1') : '',
+          cue: e.slip ? 'skidding' : e.coupled ? 'coupling' : 'seating',
+        })
         if (final) await wait(events[index + 1]?.type === 'highlight' ? 28 : drum ? 130 : 102)
         break
       }
@@ -271,6 +278,15 @@ export async function animate(
         await wait(300)
         break
       case 'strike': {
+        if (e.result.flow.storm) {
+          show({
+            cue: 'calamity',
+            stamp: '五德天劫',
+            caption: '穿盾 +' + e.result.flow.storm + ' · 护盾 +60',
+          })
+          sound('revelation')
+          await wait(690)
+        }
         const kind = attackKind(visible, false, e.result)
         const skill =
           e.result.formation.kind === 'custom'

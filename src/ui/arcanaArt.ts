@@ -1,6 +1,14 @@
 // The miniature woodcuts are vector paths. Keeping each engraving self-contained
 // lets it appear identically on a hand, in the market and in the portable build.
 const engravings: Record<string, string> = {
+  hibernate:
+    '<path d="M-48-28H48L36-17V32L22 42H-22L-36 32V-17ZM-22-31V-43H22V-31M-34-10H34M-25 3Q-31 35 9 30T23 8Q-13-9-14 13T11 15H0"/>',
+  unseal:
+    '<path d="M-48-9H-10L-28 12H-8L-21 43H-44ZM48-9H23L14 8H29L-6 43H44ZM-2-50L-21 4H2L-8 33L30-4H11L32-50ZM-51-35L-35-22M47-35L38-22"/>',
+  alchemy:
+    '<path d="M-45 31L-35 10H-12L0 37L-27 47ZM-45 2Q-45-34-8-40L-17-51L11-39L-9-17L-8-28Q-26-28-45 2ZM10 14Q-14-51 24-16Q60-36 41 14L22 36ZM9 0L33 7L22 26ZM9 45Q43 40 54 8"/>',
+  pebble:
+    '<path d="M-47 5L-25-32L4-22L20 0L-6 22L-30 19ZM-25-32L-20-9L20 0M-20-9L-30 19M-54 27Q-25 49 20 29T54 30M22 18L43-4M27-9L43-30M11-26L22-45"/>',
   nudge:
     '<path d="M-54 11Q-64-10-36-10Q-35-28-14-22Q10-59 36-25Q62-20 45 0L23 3Q39-5 27-15Q6-19 6 1L-11 11Z"/><path d="M-48 24H2V11L53 30 1 49V37H-35L-13 30ZM-35-2L-5-7M-10-22L7-29" />',
   lock: '<path d="M-20-16V-32C-20-56 22-56 22-32V-15H11V-29C11-46-9-46-9-29V-16ZM-42-17H42L36 31 0 48-36 31Z"/><path fill="none" d="M-32-7H32L27 23 0 36-27 23ZM0 0L8 9 4 14 7 26H-7L-4 14-8 9ZM-19 0V17M19 0V17"/>',

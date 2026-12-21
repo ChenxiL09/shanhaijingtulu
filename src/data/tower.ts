@@ -1,4 +1,4 @@
-import { relics } from './equipment'
+import { circulatingRelics } from './equipment'
 // Each fourth landing opens a larger arena. Beyond the twelfth, an elder
 // spirit stands guard on every fourth landing. There is no final floor.
 export const terraces = [
@@ -11,7 +11,7 @@ export const towerRules = {
   period: 4,
   guardHeal: 12,
   postPeakScale: 0.12,
-  guardRelics: Object.keys(relics),
+  guardRelics: circulatingRelics,
   gateHealing: 22,
   gateWound: 6,
   sealPrice: 55,

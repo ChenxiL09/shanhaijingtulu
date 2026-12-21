@@ -1,4 +1,4 @@
-import { ascendedParts } from './ascended'
+import { ascendedParts, carved } from './ascended'
 import { effect, part } from './partDefinition'
 
 // Keep the initial wing and aura entries first to maintain a stable order in the seeded reward pools.
@@ -121,4 +121,52 @@ export const lateParts = [
     effects: [effect('extra_lock', 1)],
   }),
   ...ascendedParts,
+  carved(
+    'carrion',
+    '食腐饕口',
+    '饕',
+    'ghost',
+    'crown',
+    18,
+    'earth',
+    'eldritch',
+    12,
+    0,
+    0,
+    '啖石如饴',
+    '吞下相邻正面废槽，永久攻 +6，本击倍率 +1.2。',
+    [],
+  ),
+  carved(
+    'smelter',
+    '炼石熔躯',
+    '熔',
+    'beast',
+    'mantle',
+    -28,
+    'fire',
+    'eldritch',
+    10,
+    14,
+    0,
+    '腹藏赤炉',
+    '全轮每有一个废槽，自身基础攻盾各 +5。',
+    [],
+  ),
+  carved(
+    'scorpion',
+    '甩秽蝎尾',
+    '螫',
+    'bone',
+    'forepaw',
+    49,
+    'wood',
+    'eldritch',
+    8,
+    0,
+    0.4,
+    '尾有秽刺',
+    '每个正面废槽使敌方本回合主攻 −10。',
+    [],
+  ),
 ]

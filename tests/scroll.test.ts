@@ -80,6 +80,10 @@ test('每个奇遇都有可结算的选择，交易只扣一次且不污染原�
     const event = journeyReducer({ ...j, scene: 'map', gold: 199 }, { type: 'travel', branch: 0 })
     assert.deepEqual(event.seenEventIds, [story])
     for (const index of [0, 1]) {
+      if ('trade' in entry && index === 0) {
+        assert.equal(journeyReducer(event, { type: 'choose', index }), event, '交易必须明确选槽并签约')
+        continue
+      }
       const a = { type: 'choose', index } as const
       const done = journeyReducer(event, a)
       assert.equal(done.scene, 'map', entry.name)
@@ -117,8 +121,7 @@ test('工印可献祭或购买；战印只从带印精英取得；同种印不�
   assert.equal(journeyReducer(altar, { type: 'seal' }), altar)
 })
 test('法宝图形与自创异种快照保留跨局峰值', () => {
-  for (const id of Object.keys(relics))
-    assert.ok(treasureIcon(id)?.startsWith('data:image/svg+xml,'))
+  for (const id of Object.keys(relics)) assert.ok(treasureIcon(id)?.startsWith('data:image/svg+xml,'))
   const s = createBattle({ seed: 1, enemyId: 'lushu' })
   const entry = {
     name: '烟霞',

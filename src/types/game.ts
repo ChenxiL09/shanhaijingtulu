@@ -68,7 +68,14 @@ export interface PartDefinition {
   loreFragment: string // 用于自动生成古籍图鉴的文言短语
 }
 
+export interface CrossTurnState {
+  storedMult: number
+  storedShieldBonus: number
+  elementChain: ElementType[]
+}
 export interface ReelSlotInstance {
+  temporary?: boolean
+  wildTurn?: number
   uid: string
   partId: string
   enchant: SlotEnchantType

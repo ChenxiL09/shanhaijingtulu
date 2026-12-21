@@ -38,7 +38,7 @@ function refuse(s: BattleState, reel?: number) {
   assert.deepEqual(e, [])
 }
 test('十四张新卡各有独立牌面与手牌提示，不借预览改动随机数', () => {
-  assert.equal(arcanaIds.length, 14)
+  assert.equal(arcanaIds.length, 18)
   assert.equal(new Set(arcanaIds.map(arcanaArt)).size, arcanaIds.length)
   for (const id of arcanaIds) {
     const b = fixture(id)

@@ -1,3 +1,4 @@
+import { commitFlow, emptyBank, relay } from './mechanics'
 import { valid } from './evaluator'
 import { reapStrike, saveHand } from './roots'
 import { finishLocks, shadowIntent } from './bosses'
@@ -104,6 +105,7 @@ function attack(s: BattleState, events: VisualEvent[]) {
     events.push({ type: 'seal', text })
   }
   recordStrike(s, result, events)
+  commitFlow(s, result.flow, events)
   if (!survive(s, events)) return
   if (s.enemyHp === 0) {
     s.captive = {}
@@ -222,6 +224,10 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
   // Keep one independent checkpoint. A new valid action discards the previous one.
   const { undo: _previous, ...before } = state
   const s: BattleState = structuredClone(before)
+  s.crossTurn ??= emptyBank()
+  s.rerollsThisTurn ??= s.spell.respins
+  s.overloadMult ??= 0
+  s.millMult ??= 0
   const events: VisualEvent[] = []
   switch (action.type) {
     case 'spin':
@@ -240,6 +246,11 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
     default:
       return unchanged
   }
+  for (const [i, r] of s.reels.entries())
+    if (!r.locked && relay(s, r, 'soul_jade', true)) {
+      r.locked = true
+      events.push({ type: 'lock', reel: i, locked: true })
+    }
   survive(s, events)
   if (
     action.type === 'card' &&

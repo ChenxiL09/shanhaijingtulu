@@ -1,6 +1,8 @@
 import { Atmosphere } from './Atmosphere'
 import { Drama } from './Drama'
 import { taxed, cardSurcharge, lawGuard, mirrored, offBeat, pressureHint } from '../engine/pressure'
+import { following } from '../engine/mechanics'
+import { cycle } from '../engine/evaluator'
 import { freeFirstLock } from '../engine/controls'
 import { art, wheelKey } from './artSource'
 import { useState, useEffect, type CSSProperties } from 'react'
@@ -402,6 +404,38 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
   )
 }
 
+function Pearls({ s }: { s: BattleState }) {
+  const chain = s.crossTurn?.elementChain ?? []
+  const next = chain.length ? following(chain.at(-1)) : null
+  const order = cycle.map((_, i) => cycle[(cycle.findIndex((e) => e === (chain[0] ?? 'wood')) + i) % 5])
+  return (
+    <div
+      className="virtues"
+      data-inspect="五德终始｜首躯尾按纯血、相生尾行、最高攻判定。连生三德下回气转各一，五德穿盾四分之一并加盾60。"
+    >
+      {order.map((e, i) => (
+        <i key={e} className={'sigil ' + e + (i < chain.length ? ' lit' : i === chain.length ? ' due' : '')}>
+          {elementNames[e]}
+        </i>
+      ))}
+      <b>{next ? '宜' + elementNames[next] : '五德'}</b>
+    </div>
+  )
+}
+function Cog({ left }: { left: number }) {
+  return (
+    <svg aria-hidden className="cog" style={{ left: left + '%' }} viewBox="-24 -24 48 48">
+      <g>
+        {Array.from({ length: 10 }, (_, i) => (
+          <path key={i} transform={'rotate(' + i * 36 + ')'} d="M-4-13L-3-22H3L4-13Z" />
+        ))}
+        <circle r="16" />
+        <circle r="10" fill="#393024" />
+        <path d="M-4-4H4V4H-4Z" />
+      </g>
+    </svg>
+  )
+}
 function Reels({ state: s, play, motion, notify, busy, simple, warning }: Controls) {
   const suspense = suspenseAxis(s)
   const listening = suspense === null ? null : suspenseKind(s)
@@ -467,11 +501,27 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     >
       <div className="instruction">
         <span />
-        <div>{hint()}</div>
+        <div>
+          {s.overloadMult > 0
+            ? '过载 +' + s.overloadMult + '　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
+            : s.rerollsThisTurn === 2 && canSpin(s)
+              ? '再转过载 +0.8　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
+              : hint()}
+        </div>
         <span />
       </div>
-      <div className="reels">
+      <div className={'reels' + (s.overloadMult > 0 ? ' overheating' : '')}>
         <Rail />
+        {s.relics.includes('gears') && [1, 2].map((i) => <Cog key={i} left={(i * 100) / s.reels.length} />)}
+        {!!(s.crossTurn?.storedMult || s.spell.hold || s.millMult) && (
+          <span className="stored">
+            {s.spell.hold
+              ? '蛰伏 · 封气 +' + format(now.flow.stored)
+              : s.crossTurn?.storedMult
+                ? '封气 +' + format(s.crossTurn.storedMult)
+                : '石磨 +' + format(s.millMult)}
+          </span>
+        )}
         {s.reels.map((r, i) => {
           const p = currentPart(r),
             slot = r.slots[r.currentIndex]
@@ -991,6 +1041,8 @@ export function Battle(props: Controls) {
       <div className="arena">
         <Zodiac />
         <FiveButton />
+        <Pearls s={s} />
+        {motion.cue === 'calamity' && <div className="storm-ring" />}
         <div className="dais" />
         <div className="animal">
           <Beast

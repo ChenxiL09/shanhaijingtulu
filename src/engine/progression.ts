@@ -1,3 +1,4 @@
+import { relay } from './mechanics'
 import { hasEnchant } from '../data/equipment'
 import { epithets, gazetteer, spiritGoal, talentBonus, talents, type TalentId } from '../data/naming'
 import { shuffle } from './rng'
@@ -133,6 +134,10 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
     if (!valid(r)) return
     const part = currentPart(r)
     const slot = r.slots[r.currentIndex]
+    if (relay(state, r, 'taichu_ink')) {
+      slot.permAttackBonus++
+      slot.permShieldBonus += 0.5
+    }
     if (hasEnchant(slot, 'taichu_ink')) {
       slot.permAttackBonus += 2
       slot.permShieldBonus += 1

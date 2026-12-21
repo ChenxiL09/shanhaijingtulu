@@ -45,7 +45,7 @@ test('青铜古轮起手、卡池及局外配置与首卷规格相符', () => {
     Object.values(enchants).map((e) => e.price),
     [80, 65, 75, 100, 95, 110],
   )
-  assert.equal(Object.keys(relics).length, 17)
+  assert.equal(Object.keys(relics).length, 24)
   assert.equal(Object.keys(machines).length, 5)
   assert.deepEqual(
     trials.map((t) => t.level),

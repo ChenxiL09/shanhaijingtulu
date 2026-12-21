@@ -1,3 +1,4 @@
+import { circulatingRelics } from '../data/equipment'
 import { cards, slotEnchants, enchants, relics, upgradeId } from '../data'
 import type { BattleState } from './battleTypes'
 import { pick, shuffle } from './rng'
@@ -18,7 +19,7 @@ export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth(
 export function dailyFor(day = dayKey()): Daily {
   return { day, rule: pick({ seed: day ^ 0x734521 }, Object.keys(conditions) as DailyRule[]) }
 }
-const legacyGift = (d: Daily) => pick({ seed: d.day ^ 0x8f3cd }, Object.keys(relics))
+const legacyGift = (d: Daily) => pick({ seed: d.day ^ 0x8f3cd }, circulatingRelics)
 export function ruleText(d: Daily) {
   const [title, text] = conditions[d.rule]
   return title + '　·　' + (d.rule === 'hoard' ? '开局携「' + relics[legacyGift(d)].name + '」入山。' : text)

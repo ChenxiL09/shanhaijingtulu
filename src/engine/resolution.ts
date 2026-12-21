@@ -1,3 +1,4 @@
+import { planFlow, relay } from './mechanics'
 import { hasEnchant, resonates } from '../data/equipment'
 import { partBeat, finishSteps } from './steps'
 import { rootFactor, rootHealing } from './roots'
@@ -31,6 +32,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   }
   const { reels, enemyId, spell } = state
   const formation = evaluateFormation(state)
+  const flow = planFlow(state, formation, shadow)
   const { kind, recipeId, pure = [] } = formation
   const steps: import('./steps').ResolutionStep[] = []
   const duel = matchup(state, kind)
@@ -43,6 +45,10 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   const has = (id: string) => !shadow && state.relics.includes(id)
   const axes = reels.filter(available)
   const next = noBonus()
+  if (flow.chain.length === 3) {
+    next.energy++
+    next.spins++
+  }
   if (!shadow && spell.bank) {
     for (const key of ['energy', 'draws', 'spins', 'locks'] as const) next[key] += spell.bank[key] ?? 0
   }
@@ -50,7 +56,9 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   const devoured = recipeId === 'taotie' ? state.enemyShield : 0
   let baseAttack = spell.attack + devoured
   let baseShield = spell.shield
-  let mult = formation.baseMult + state.bonusMult + spell.mult
+  let mult = formation.baseMult + state.bonusMult + spell.mult + flow.bonus
+  if (flow.bonus) trace?.attack.push('封气、吞污与机轴　倍率 +' + brief(flow.bonus))
+  if (flow.weaken) trace?.attack.push('蝎尾削弱　敌攻 −' + flow.weaken)
   let xMult = 1,
     shieldX = 1,
     healing = 0,
@@ -169,6 +177,9 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     const copy = axes.find((r) => r.axis === reel.copiedEffectsFrom)
     const effects = copy ? part.effects.concat(currentPart(copy).effects) : part.effects
     const prior = { baseAttack, baseShield, mult, xMult, selfDamage }
+    const fuel = part.id === 'smelter' ? flow.fuel : 0
+    if (!shadow && relay(state, reel, 'crimson_gold', true) && !hasEnchant(slot, 'crimson_gold'))
+      counts[reel.axis] = (counts[reel.axis] ?? 0) + 1
     const triggers = repeats(reel) + (counts[reel.axis] ?? 0)
     for (let n = 0; n < triggers; n++) {
       const beforeBeat = { baseAttack, baseShield, mult }
@@ -176,9 +187,9 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
       // Extra triggers replay the creature, not the whole forge.
       const slotActive = !state.campaign || n === 0
       baseAttack += Math.floor(
-        (part.baseAttack + (slotActive ? slot.permAttackBonus + taiji : 0)) * factor * pathBonus,
+        (part.baseAttack + fuel + (slotActive ? slot.permAttackBonus + taiji : 0)) * factor * pathBonus,
       )
-      baseShield += Math.floor((part.baseShield + (slotActive ? slot.permShieldBonus : 0)) * factor)
+      baseShield += Math.floor((part.baseShield + fuel + (slotActive ? slot.permShieldBonus : 0)) * factor)
       mult += part.addMult + (slotActive ? slot.permMultBonus : 0)
       if (slotActive) xMult *= part.xMult ?? 1
       for (const { action, value, trigger } of effects) {
@@ -317,6 +328,8 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   }
   if (has('mirror') && (kind === 'mixed' || kind === 'custom'))
     factor('百相鉴', 1.09 ** new Set(axes.filter(valid).map((r) => currentPart(r).genus)).size)
+  if (flow.gears) factor('鲁班连心轴', 1.2)
+  if (has('reliquary')) factor('混沌百宝鉴', 1.22 ** (state.melted ?? 0))
   if (has('thorn') && state.hp * 2 < state.maxHp) factor('荆棘冠', selfDamage ? 1.6 : 1.36)
   if (recipeId === 'fenghuang') {
     const count = axes.filter((r) => valid(r) && hasElement(r, 'fire')).length
@@ -350,7 +363,8 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     trace?.attack.push('纯火 · 穿盾灼烧 +' + burn)
   }
   const thunder =
-    20 * axes.filter((r) => valid(r) && hasEnchant(r.slots[r.currentIndex], 'thunder_seal')).length
+    20 * axes.filter((r) => valid(r) && hasEnchant(r.slots[r.currentIndex], 'thunder_seal')).length +
+    (shadow ? 0 : 10 * axes.filter((r) => relay(state, r, 'thunder_seal')).length)
   if (thunder) {
     extraDamage += thunder
     trace?.attack.push('玄雷印 · 穿盾雷伤 +' + thunder)
@@ -431,8 +445,14 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   const grounded =
     !shadow && !reflected && state.campaign && enemyId === 'chaos' && state.stage > 1 && anchored(state)
   const stunned = awake || grounded || lawMet || (!shadow && duel.interrupted)
-  const damage = hit()
-  const shield = guard(damage)
+  const full = hit()
+  // Keep armour conversion even on the turn that banks the strike.
+  const shield =
+    guard(full) + (shadow ? 0 : (state.crossTurn?.storedShieldBonus ?? 0)) + (flow.storm ? 60 : 0)
+  if (flow.hold) trueDamage = 0
+  trueDamage += flow.storm
+  const damage = (flow.hold ? 0 : full) + flow.storm
+  if (flow.storm) trace?.attack.push('五德天劫　真伤 +' + flow.storm + '　盾 +60')
   if (talent === 'armor') trace?.attack.push('铜皮铁骨 · 护盾 +' + (shield - guard(0)))
   const added =
     enemyId === 'qiongqi' && !evil && (kind === 'pure' || recipeId === 'fuzhu' || recipeId === 'yinglong')
@@ -448,6 +468,10 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     trace?.attack.push('破甲穿云 · 普通伤害中 ' + bypass + ' 转为穿盾')
   }
   const blocked = pierce ? 0 : Math.min(cover, damage - trueDamage)
+  if (flow.hold) flow.stored = (state.crossTurn?.storedMult ?? 0) + mult * spell.hold!
+  if (has('cauldron') && (flow.hold || (damage > 0 && blocked === damage))) flow.stored += 1.2
+  flow.stored = Number(flow.stored.toFixed(6))
+  if (flow.stored) trace?.attack.push('下次出击　封气 +' + brief(flow.stored))
   const pivot =
     state.campaign && enemyId === 'xingtian' && state.stage === 1 ? Math.floor(state.enemyMaxHp / 2) : 0
   const floor = shadow ? 0 : Math.max(phaseFloor(state), duel.ward, pivot)
@@ -469,6 +493,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   selfDamage += terrain.recoil
   const receipt: Omit<Preview, 'clash'> = {
     steps,
+    flow,
     attuned: harmony,
     reflected,
     formation,

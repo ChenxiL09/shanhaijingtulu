@@ -375,7 +375,7 @@ test('两张同名稀有牌后，战利品与铸炉牌池不再提供该牌', ()
 })
 
 test('四段跨卷因果由真实选择触发，可存档恢复，领过不再出现', () => {
-  assert.equal(stories.length, 18)
+  assert.equal(stories.length, 22)
   assert.equal(Object.keys(returningStories).length, 4)
   for (const [source, sequel] of Object.entries(returningStories)) {
     const start = createJourney({ seed: Number(source) + 2 })

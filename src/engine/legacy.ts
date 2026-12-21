@@ -66,6 +66,10 @@ const cardNeeds: Need[] = [
   ['wins', 14],
   ['bosses', 3],
   ['wins', 18],
+  ['wins', 3],
+  ['wins', 5],
+  ['wins', 7],
+  ['wins', 9],
 ]
 const partNeeds: Need[] = [
   ['wins', 2],

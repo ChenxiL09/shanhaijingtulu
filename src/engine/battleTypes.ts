@@ -11,7 +11,12 @@ export interface SpeciesRecord extends CustomSpeciesRecord {
   bosses?: string[]
 }
 
-export interface ExpeditionTraits {
+export interface Bargains {
+  pinDebt?: number
+  bloodPrice?: number
+  melted?: number
+}
+export interface ExpeditionTraits extends Bargains {
   lamp?: boolean
   campaign?: boolean
   tower?: boolean
@@ -37,7 +42,12 @@ export interface BattleConfig {
   spirits?: Record<string, { level: number; uses: number }>
 }
 
-export interface BattleState extends Required<BattleConfig> {
+export interface BattleState extends Required<BattleConfig>, Bargains {
+  crossTurn: import('../types/game').CrossTurnState
+  rerollsThisTurn: number
+  overloadMult: number
+  millMult: number
+  lastElement?: import('../types/game').ElementType
   undo?: Omit<BattleState, 'undo'>
   undoUsed?: boolean
   drawsMade?: number
@@ -89,6 +99,8 @@ export interface BattleState extends Required<BattleConfig> {
     crownSpin?: boolean
   }
   spell: {
+    hold?: number
+    reserveShield?: number
     fortune?: boolean
     giftedPin?: boolean
     bellAxis?: ReelState['axis']
@@ -144,6 +156,7 @@ export interface Formation {
   description: string
 }
 export interface Preview {
+  flow: import('./mechanics').Flow
   steps: import('./steps').ResolutionStep[]
   attuned: boolean
   reflected: boolean
@@ -170,7 +183,7 @@ export type VisualEvent =
   | { type: 'undo' }
   | { type: 'highlight'; items: import('./highlights').SpinHighlightEvent[] }
   | { type: 'spin'; reels: number[]; suspense: number | null }
-  | { type: 'land'; reel: number; partId: string }
+  | { type: 'land'; reel: number; partId: string; slip?: number; coupled?: boolean }
   | { type: 'lock'; reel: number; locked: boolean }
   | { type: 'card'; cardId: string }
   | { type: 'charm'; reel: number }

@@ -184,7 +184,11 @@ export function project(
   // Divide a single rounded piercing budget over the combo. A shield used
   // on the opener cannot block later hits again.
   for (let i = 0; i <= volleys; i++) {
-    const power = i ? (terrain.volleyDamage ?? campaignRules.followUp) : skip ? 0 : s.intent.attack
+    const power = i
+      ? (terrain.volleyDamage ?? campaignRules.followUp)
+      : skip
+        ? 0
+        : Math.max(0, s.intent.attack - p.flow.weaken)
     incoming += power
     const through = Math.ceil(incoming * rate) - pierce
     const absorbed = Math.min(p.shield - blocked, power - through)

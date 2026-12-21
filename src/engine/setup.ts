@@ -74,8 +74,11 @@ const noSpells = () => ({
 export function clearReels(reels: ReelState[]) {
   for (const reel of reels) {
     const slot = reel.slots[reel.currentIndex]
-    reel.slots = reel.slots.filter((s) => s.partId !== 'rot')
-    for (const s of reel.slots) delete s.tempDisabledTurns
+    reel.slots = reel.slots.filter((s) => s.partId !== 'rot' && !s.temporary)
+    for (const s of reel.slots) {
+      delete s.tempDisabledTurns
+      delete s.wildTurn
+    }
     reel.currentIndex = Math.max(0, reel.slots.indexOf(slot))
     reel.locked = reel.tempWildThisTurn = reel.blinded = false
     reel.brokenTurns = reel.consecutiveLockTurns = 0
@@ -102,6 +105,13 @@ export function createBattle(config: BattleConfig & ExpeditionTraits, opening = 
   }
   const state: BattleState = {
     seed,
+    crossTurn: { storedMult: 0, storedShieldBonus: 0, elementChain: [] },
+    rerollsThisTurn: 0,
+    overloadMult: 0,
+    millMult: 0,
+    ...(config.pinDebt ? { pinDebt: config.pinDebt } : {}),
+    ...(config.bloodPrice ? { bloodPrice: config.bloodPrice } : {}),
+    ...(config.melted ? { melted: config.melted } : {}),
     ...(machineArts ? { machineArts: true } : {}),
     ...(config.campaign || config.tower
       ? {
@@ -116,7 +126,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits, opening = 
     enemyId,
     machineId,
     trial,
-    hp: config.hp ?? maxHp,
+    hp: Math.max(1, (config.hp ?? maxHp) - (config.bloodPrice ?? 0)),
     maxHp,
     deck,
     reels,
@@ -215,11 +225,12 @@ export function beginTurn(state: BattleState) {
   state.pins = []
   state.spell = noSpells()
   if (next.crownSpin) state.spell.crownSpin = true
-  state.shield = 0
+  state.rerollsThisTurn = state.overloadMult = 0
+  state.shield = state.crossTurn.storedShieldBonus
   state.energy = rules.energy + next.energy - Number(first && trial >= 6)
   const extra = state.relics.includes('staff') ? 2 : 0
   state.spinsLeft = Math.max(1, machine.spins + next.spins + extra - Number(trial >= 11))
-  state.freeLocks = (trial >= 7 ? 0 : machine.locks) + next.locks
+  state.freeLocks = Math.max(0, (trial >= 7 ? 0 : machine.locks) - (state.pinDebt ?? 0)) + next.locks
   if (trial >= 8) state.enemyShield += 10
   for (const r of reels) {
     r.locked = false

@@ -4,9 +4,10 @@ import { foxMove } from './clash'
 import { cards, parts } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
 import { available, currentPart, suspenseAxis, evaluateFormation, valid } from './evaluator'
-import { pick } from './rng'
+import { relay, isJunk } from './mechanics'
+import { pick, random } from './rng'
 import { advanceEvolution } from './progression'
-import { draw } from './setup'
+import { draw, makeSlot } from './setup'
 
 export function cardCost(s: BattleState, index: number) {
   return (s.costs[index] ?? cards[s.hand[index]]?.cost ?? Infinity) + cardSurcharge(s)
@@ -29,11 +30,20 @@ export function canSpin(s: BattleState) {
   )
 }
 
-function land(s: BattleState, reel: number, slot: number, events: VisualEvent[]) {
+function land(s: BattleState, reel: number, slot: number, events: VisualEvent[], slip = 0, coupled = false) {
   const r = s.reels[reel]
+  if (r.slots[r.currentIndex].wildTurn) r.tempWildThisTurn = false
   r.currentIndex = slot
+  if (r.slots[slot].wildTurn === s.turn) r.tempWildThisTurn = true
   const part = currentPart(r)
-  events.push({ type: 'land', reel, partId: part.id })
+  if (part.tier === 'junk' && s.relics.includes('mill')) s.millMult = +(s.millMult + 0.35).toFixed(2)
+  events.push({
+    type: 'land',
+    reel,
+    partId: part.id,
+    ...(slip ? { slip } : {}),
+    ...(coupled ? { coupled } : {}),
+  })
   if (hasEnchant(r.slots[slot], 'soul_jade') && !r.locked) {
     r.locked = true
     events.push({ type: 'lock', reel, locked: true })
@@ -55,6 +65,7 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
   const fortune = s.phase === 'modify' && !s.fortuneUsed && resonates(s.relics, 'fortune')
   if (s.phase === 'modify') {
     s.spell.respins++
+    if (++s.rerollsThisTurn >= 3) s.overloadMult = +(s.overloadMult + 0.8).toFixed(1)
     if (fortune) {
       s.fortuneUsed = true
       s.spell.fortune = true
@@ -73,7 +84,18 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
   s.phase = 'modify'
   for (const reel of reels) {
     const options = s.reels[reel].slots.flatMap((slot, i) => (slot.tempDisabledTurns ? [] : [i]))
-    land(s, reel, pick(s, options), events)
+    const slot = pick(s, options)
+    const slip =
+      s.rerollsThisTurn >= 3 && !s.relics.includes('oil') && options.length > 1 && random(s) < 0.25
+        ? pick(s, [-1, 1])
+        : 0
+    land(
+      s,
+      reel,
+      slip ? options[(options.indexOf(slot) + slip + options.length) % options.length] : slot,
+      events,
+      slip,
+    )
   }
   // Keep spin and land/lock events contiguous for the suspense reel.
   if (fortune) events.push({ type: 'seal', text: '阴阳转运 +1 气' })
@@ -88,7 +110,9 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
     !s.spell.plumeDrawn &&
     reels.some((i) => {
       const r = s.reels[i]
-      return valid(r) && hasEnchant(r.slots[r.currentIndex], 'azure_plume')
+      return (
+        valid(r) && (hasEnchant(r.slots[r.currentIndex], 'azure_plume') || relay(s, r, 'azure_plume', true))
+      )
     })
   ) {
     s.spell.plumeDrawn = true
@@ -181,12 +205,46 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
   }
   const val = (key: string) => Number(card.params![key])
   switch (card.scriptKey) {
+    case 'hibernate':
+      if (s.spell.hold) return false
+      s.spell.hold = val('ratio')
+      s.spell.reserveShield = val('guard') || 0
+      break
+    case 'unseal':
+      if (!s.crossTurn.storedMult) return false
+      s.crossTurn.storedMult = +(s.crossTurn.storedMult * val('boost')).toFixed(6)
+      draw(s, 1)
+      break
+    case 'alchemy': {
+      const junk = s.reels.filter(isJunk)
+      if (!junk.length) return false
+      for (const rr of junk) {
+        rr.tempWildThisTurn = true
+        rr.slots[rr.currentIndex].wildTurn = s.turn
+      }
+      draw(s, val('draw'))
+      break
+    }
+    case 'pebble': {
+      const body = s.reels[1]
+      body.slots.push({ ...makeSlot('pebble-' + s.turn + '-' + body.slots.length, 'rock'), temporary: true })
+      s.energy += val('energy')
+      s.spinsLeft++
+      break
+    }
     case 'nudge': {
       if (direction !== -1 && direction !== 1 && !(card.upgraded && (direction === 2 || direction === -2)))
         return false
       const dest = (r.currentIndex + (direction % r.slots.length) + r.slots.length) % r.slots.length
       if (r.slots[dest].tempDisabledTurns) return false
       land(s, reel, dest, events)
+      if ((reel === 0 || reel === 2) && s.relics.includes('gears')) {
+        const other = s.reels[2 - reel]
+        if (available(other)) {
+          const next = (other.currentIndex - direction + other.slots.length * 2) % other.slots.length
+          if (!other.slots[next].tempDisabledTurns) land(s, 2 - reel, next, events, 0, true)
+        }
+      }
       break
     }
     case 'pick':
