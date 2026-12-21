@@ -7,6 +7,7 @@ export type StopRecord = Pick<
 > & { step?: number }
 type Volume = { act: number; stops: StopRecord[] }
 type BestStrike = {
+  marks?: import('./shareCode').Trio<import('../types/game').SlotEnchantType>
   ids: string[]
   broken: boolean
   name: string
@@ -50,6 +51,7 @@ export function inscribeStrike(j: JourneyState, hit: Extract<VisualEvent, { type
   // Capture the physical lineup *before* evolution, resurrection and cleanup.
   // An old event without the snapshot can still render the active equipment.
   const last = {
+    ...(hit.lineup?.marks ? { marks: hit.lineup.marks } : {}),
     ids: hit.lineup?.ids ?? b.reels.map((r) => r.slots[r.currentIndex].partId),
     broken: hit.lineup?.broken ?? b.reels[0].brokenTurns > 0,
     name: formation.name,

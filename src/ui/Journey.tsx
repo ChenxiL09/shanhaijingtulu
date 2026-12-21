@@ -2,7 +2,8 @@ import { slotEnchants, hasEnchant } from '../data/equipment'
 import { Creature, Zodiac } from './Art'
 import { meeting, type Visitor } from '../engine/reunion'
 import './reunion.css'
-import { markLine, owns, risk } from '../engine/journey'
+import { landTitle, climates, sacrifices, artifacts } from '../engine/ecology'
+import { askingPrice, markLine, owns, risk } from '../engine/journey'
 import { CardFace } from './Battle'
 import { EnemyPortrait } from './beastRegalia'
 import { JourneyScroll } from './Scroll'
@@ -650,13 +651,14 @@ const nodeIcons = {
   forge: Hammer,
 }
 const stopName = (n: RouteNode) =>
-  n.reunion
+  landTitle(n) ??
+  (n.reunion
     ? '旧灵重逢'
     : n.enemyId
       ? (n.sigil ? '劫印·' : '') + enemies[n.enemyId].name
       : n.story != null
         ? stories[n.story].name
-        : trailNames[n.kind]
+        : trailNames[n.kind])
 const pathInk = { fire: '#ad3e24', ridge: '#765016', water: '#105d63' }
 const laneOf = (n: RouteNode) => (n.lane === 1 ? 'ridge' : n.path)
 const connected = (from: RouteNode, to: RouteNode, index: number) =>
@@ -678,6 +680,10 @@ export function RouteMap({
   if (j.mode === 'challenge') return <GoalSheet journey={j} />
   if (j.mode === 'tower') return <TowerRecord journey={j} />
   const describe = (n: RouteNode) => {
+    if (n.friendly) return '灵兽赠礼 · 最高一击 ' + j.wanderer?.maxDamage
+    if (n.invasion) return '宿业拦路 · 降伏后必得旧我残魂'
+    if (n.hidden) return n.hidden === 'fire' ? '献祭火部位得神器，或挑战旱魃' : '随潮取宝，或回春休养'
+    if (n.climate) return climates[n.climate][1]
     if (n.reunion && j.visitor)
       return j.visitor.memory.name + ' 携「' + parts[j.visitor.gift].name + '」在此等候。'
     if (!n.enemyId)
@@ -734,7 +740,7 @@ export function RouteMap({
         : 196 + Math.sin(i * 1.69) * 36,
   })
   return (
-    <div className={mesh ? 'j-route mesh' : 'j-route'}>
+    <div className={(mesh ? 'j-route mesh' : 'j-route') + (j.ecoPulse ? ' eco-' + j.ecoPulse.type : '')}>
       <svg className="j-trails" viewBox="0 0 1360 440" aria-hidden>
         {j.map.slice(1).map((step, i) =>
           j.map[i].map((from) =>
@@ -766,7 +772,7 @@ export function RouteMap({
         )}
       </svg>
       {j.map.map((step, i) =>
-        step.map((n) => {
+        step.map((n, slotIndex) => {
           const Icon = nodeIcons[n.kind]
           const { x, y } = point(i, n)
           const blocked = !reachable.has(n)
@@ -775,6 +781,7 @@ export function RouteMap({
           const active = dispatch && next.includes(n)
           const classes = [
             'j-node',
+            n.climate ? 'vein-' + n.climate : '',
             route,
             n.kind,
             blocked ? 'blocked' : current ? 'here' : active ? 'next' : i < j.step ? 'done' : '',
@@ -785,7 +792,7 @@ export function RouteMap({
           const tooltip = describe(n)
           return (
             <button
-              key={i + '-' + route}
+              key={i + '-' + slotIndex + '-' + route}
               className={classes}
               style={{ left: x, top: y }}
               data-inspect={label + '　' + tooltip}
@@ -913,7 +920,7 @@ function Travel({ journey: j, dispatch }: Props) {
             {fork ? (
               <>
                 {pathRules[fork].name} · {stopName(n)}
-                <small>{pathRules[fork].description}</small>
+                <small>{n.climate ? climates[n.climate][1] : pathRules[fork].description}</small>
               </>
             ) : (
               <>
@@ -983,7 +990,11 @@ function Reunion({
           </button>
         ) : (
           <button className="j-text" onClick={() => dispatch({ type: 'choose', index: 1 })}>
-            {slot ? '续旧契 · ' + parts[slot.partId].name + ' 永久攻 +8、盾 +5' : '挥手作别 · 妖丹 +60'}
+            {currentNode(j).friendly
+              ? '旧灵赐福 · 回春10，下战多抽一张'
+              : slot
+                ? '续旧契 · ' + parts[slot.partId].name + ' 永久攻 +8、盾 +5'
+                : '挥手作别 · 妖丹 +60'}
           </button>
         )
       }
@@ -1005,7 +1016,8 @@ function Reunion({
           </div>
           <article>
             <span>
-              曾与你并肩 {m.strikeCount} 次　·　最强一击 {m.maxDamageDealt}
+              {currentNode(j).friendly ? '放归大荒 · ' + m.name : '曾与你并肩 ' + m.strikeCount + ' 次'}
+              　·　最强一击 {m.maxDamageDealt}
             </span>
             <p>{m.lore}</p>
             <div>
@@ -1108,6 +1120,56 @@ function Encounter({ journey: j, dispatch }: Props) {
   // This preview lives in the page. Any open panel sits above it.
   useEscape(5, !!seen, () => look(''))
   const visitor = j.scene === 'event' && meeting(currentNode(j), j.visitor)
+  const stop = j.scene === 'event' ? currentNode(j) : undefined
+  const w = j.wanderer
+  if (stop?.friendly && w) {
+    const gift = w.partIds.find((id) => ['rare', 'evolved'].includes(parts[id].tier)) ?? w.partIds[0]
+    const memory = {
+      ...w,
+      signatureHash: w.partIds.join('|'),
+      isPromoted: true,
+      maxDamageDealt: w.maxDamage,
+      strikeCount: 0,
+      lore: w.loreText,
+    }
+    return <Reunion journey={j} dispatch={dispatch} visitor={{ memory, gift, act: j.act }} />
+  }
+  if (stop?.hidden) {
+    const fire = stop.hidden === 'fire'
+    return (
+      <Stage
+        overline={chapterLabel(j) + '　·　地脉异变'}
+        title={fire ? '旱魃求雨' : '归墟潮汐'}
+        subtitle={fire ? '献出一个火系部位，换取一件神器。亦可直接挑战旱魃。' : '海水倒流，珠贝盈岸。'}
+      >
+        {fire ? (
+          <div className="deal-list">
+            {sacrifices(j).map((slot) => (
+              <button
+                key={slot.uid}
+                disabled={!artifacts(j).length}
+                onClick={() => dispatch({ type: 'choose', index: 0, uid: slot.uid })}
+              >
+                献 {parts[slot.partId].name} · 第
+                {j.battle.reels.find((r) => r.slots.includes(slot))!.slots.indexOf(slot) + 1}槽
+              </button>
+            ))}
+            <button className="j-confirm" onClick={() => dispatch({ type: 'choose', index: 1 })}>
+              迎战旱魃
+            </button>
+          </div>
+        ) : (
+          <div className="j-row">
+            {['潮生 · 回春25', '潮退 · 得40妖丹，下战多抽一张'].map((x, i) => (
+              <button className="j-confirm" key={x} onClick={() => dispatch({ type: 'choose', index: i })}>
+                {x}
+              </button>
+            ))}
+          </div>
+        )}
+      </Stage>
+    )
+  }
   if (visitor) return <Reunion journey={j} dispatch={dispatch} visitor={visitor} />
   if (event && 'trade' in event) return <Bargain journey={j} dispatch={dispatch} deal={event} />
   const icons = {
@@ -1639,9 +1701,9 @@ function Forge({ journey: j, dispatch }: Props) {
           allowed={(s) => mutable(s) && (part ? s.partId !== id : !s.extraEnchant && !hasEnchant(s, id))}
           label={(s) =>
             (part
-              ? '替换 · ' + priceOf('part', id)
+              ? '替换 · ' + priceOf('part', id, j)
               : (rareGift(j) === 'double' && s.enchant !== 'none' ? '叠印 · ' : '附魔 · ') +
-                enchants[id as EnchantId].price) + ' 妖丹'
+                askingPrice(j, enchants[id as EnchantId].price)) + ' 妖丹'
           }
           select={(s) => {
             if (offer.item === 'enchant') dispatch({ type: 'enchant', id: offer.id, uid: s.uid })
@@ -1751,7 +1813,7 @@ function Forge({ journey: j, dispatch }: Props) {
           )}
           {goods[tab]?.map((o) => {
             const { item, id } = o
-            const price = item === 'enchant' ? enchants[o.id].price : priceOf(item, id, j)
+            const price = item === 'enchant' ? askingPrice(j, enchants[o.id].price) : priceOf(item, id, j)
             const p = item === 'part' ? parts[id] : undefined
             const itemData =
               item === 'enchant'

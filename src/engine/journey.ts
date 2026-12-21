@@ -1,3 +1,15 @@
+import {
+  selectBeast,
+  populate,
+  spread,
+  artifacts,
+  sacrifices,
+  type Climate,
+  type ReleasedBeastRecord,
+} from './ecology'
+import { assignHazard } from './hazards'
+import { summon } from './duels'
+import { draw } from './setup'
 import { hasEnchant, setPrimary } from '../data/equipment'
 import { placeVisitor, meeting, type Visitor } from './reunion'
 import { dailyFor, grantDaily, type Daily } from './daily'
@@ -79,6 +91,10 @@ type Scene =
   | 'ending'
 type Stop = 'normal' | 'elite' | 'boss' | 'blessing' | 'forge' | 'altar' | 'event'
 export interface RouteNode {
+  climate?: Climate
+  friendly?: string
+  invasion?: string
+  hidden?: 'fire' | 'water'
   kind: Stop
   enemyId?: string
   path: BattleState['path']
@@ -126,6 +142,11 @@ function claimMark(j: JourneyState, mark: Mark) {
   return true
 }
 export interface JourneyState {
+  recentDominantElements?: import('../types/game').ElementType[]
+  ecoPulse?: { type: Climate; wins: number }
+  wanderer?: ReleasedBeastRecord
+  invasionAct?: number
+  drawGrace?: number
   rareSpent?: boolean
   undoMetrics?: Metrics
   daily?: Daily
@@ -351,6 +372,8 @@ export function createJourney(config: JourneyConfig): JourneyState {
     j.visitor = structuredClone(config.visitor)
     placeVisitor(j)
   }
+  selectBeast(j)
+  populate(j)
   if (autoBless) {
     j.gold += blessings[0].amount
     j.step = 2
@@ -558,6 +581,7 @@ export function afterBattle(
     const strike = events.find((e) => e.type === 'strike')
     if (strike) {
       inscribeStrike(state, strike)
+
       const spirit = strike.result.formation.recipeId
       if (spirit && !archivedSpirits.includes(spirit)) inscribeNew(state, ['spirit:' + spirit])
     }
@@ -573,12 +597,20 @@ export function afterBattle(
       }
   }
   if (state.battle.pendingSpecies) return state
+  if (state.battle.rival?.kind === 'duel')
+    return ['won', 'lost'].includes(state.battle.phase) ? { ...state, scene: 'ending' } : state
   if (state.mode === 'challenge') return settleChallenge(state)
   if (state.battle.phase === 'lost') return { ...state, scene: 'ending' }
   if (state.battle.phase !== 'won') return state
   const j = structuredClone(state)
   const b = j.battle
   j.wins++
+  spread(j, b.lastElement)
+  if (b.rival?.kind === 'invasion') {
+    b.sharedParts = [...b.rival.partIds]
+    const foe = j.legacy?.releasedBeasts?.find((x) => x.id === b.rival?.id)
+    if (foe) foe.defeatedCount++
+  }
   if (j.mode === 'tower') {
     towerReward(j)
     offerMutations(j)
@@ -597,7 +629,12 @@ export function afterBattle(
     j.mode === 'campaign'
       ? Math.floor(spoils[rank].gold * 0.7) + (currentNode(j).lane === 1 ? pathRules.ridge.gold : 0)
       : spoils[rank].gold
-  const relic = pool.find((id) => !b.relics.includes(id)) ?? pool[0]
+  const relic =
+    b.rival?.kind === 'invasion'
+      ? 'remnant'
+      : b.rival?.kind === 'drought'
+        ? (artifacts(j)[0] ?? 'xuanyuan')
+        : (pool.find((id) => !b.relics.includes(id)) ?? pool[0])
   const reforged = !!relic && b.relics.includes(relic)
   if (reforged) b.bonusMult += offerings.duplicateRelicMult
   else if (relic) b.relics.push(relic)
@@ -742,6 +779,7 @@ function travel(j: JourneyState, branch: number) {
   const node = options(j)[branch]
   if (!node) return false
   delete j.growth
+  delete j.ecoPulse
   if (j.trail) j.trail[j.step] = j.map[j.step].indexOf(node)
   j.step++
   j.notice = ''
@@ -754,12 +792,30 @@ function travel(j: JourneyState, branch: number) {
       j.scene = node.kind
       if (node.kind === 'event' && !node.reunion && node.story != null)
         (j.seenEventIds ??= []).push(node.story)
+      if (node.climate === 'wood') {
+        j.battle.hp = Math.min(j.battle.maxHp, j.battle.hp + 12)
+        j.drawGrace = 1
+      }
       if (node.kind === 'forge') stockForge(j)
       break
     default: {
       if (j.act === 1 && j.step === 2) j.battle.seed = j.initialSeed
       j.metrics = {}
       j.battle = nextBattle(j.battle, node.enemyId!)
+      if (!j.battle.hazard) assignHazard(j.battle, j.act)
+      if (node.invasion && j.wanderer) {
+        const { id, name, partIds, enchants, talentId } = j.wanderer
+        delete j.battle.hazard
+        summon(j.battle, { kind: 'invasion', id, name, partIds, enchants, talentId })
+      }
+      if (node.climate) {
+        j.battle.climate = node.climate
+        if (node.climate === 'metal') j.battle.enemyShield = 0
+      }
+      if (node.climate === 'wood' || j.drawGrace) {
+        draw(j.battle, 1)
+        delete j.drawGrace
+      }
       if (node.kind === 'elite') {
         if (node.sigil) {
           j.battle.sigil = true
@@ -964,6 +1020,56 @@ export function canChoose(j: JourneyState, boon: Boon) {
 import { signDeal } from './trades'
 function choose(j: JourneyState, index: number, uid?: string) {
   const b = j.battle
+  const stop = j.scene === 'event' ? currentNode(j) : undefined
+  if (stop?.friendly && j.wanderer) {
+    if (index === 0) {
+      const id =
+        j.wanderer.partIds.find((id) => ['rare', 'evolved'].includes(parts[id].tier)) ?? j.wanderer.partIds[0]
+      if (!changePart(b, uid, id)) return false
+      finish(j, '旧灵赠予 · ' + parts[id].name)
+    } else if (index === 1) {
+      j.drawGrace = 1
+      b.hp = Math.min(b.maxHp, b.hp + 10)
+      finish(j, '旧灵赐福 · 回春 10，下战多抽一张')
+    } else return false
+    return true
+  }
+  if (stop?.hidden) {
+    if (index !== 0 && index !== 1) return false
+    if (stop.hidden === 'water') {
+      if (index === 0) {
+        b.hp = Math.min(b.maxHp, b.hp + 25)
+        finish(j, '潮生 · 回春 25')
+      } else {
+        j.drawGrace = 1
+        j.gold += 40
+        finish(j, '潮退 · 妖丹 +40，下战多抽一张')
+      }
+    } else if (index === 0) {
+      const part = sacrifices(j).find((x) => x.uid === uid)
+      const gifts = artifacts(j)
+      if (!part || !gifts.length) return false
+      removeSlot(b.reels.find((r) => r.slots.includes(part))!, part)
+      const id = pick(b, gifts)
+      b.relics.push(id)
+      finish(j, '旱魃赠宝 · ' + relics[id].name)
+    } else {
+      stop.kind = 'elite'
+      stop.enemyId = 'gudiaoElite'
+      j.battle = nextBattle(b, 'gudiaoElite')
+      delete j.battle.hazard
+      summon(j.battle, {
+        kind: 'drought',
+        name: '旱魃',
+        partIds: ['tiger', 'smelter', 'phoenix'],
+        enchants: ['thunder_seal', 'crimson_gold', 'taichu_ink'],
+        talentId: 'blood',
+      })
+      j.scene = 'battle'
+      j.metrics = {}
+    }
+    return true
+  }
   const visitor = j.scene === 'event' ? meeting(currentNode(j), j.visitor) : undefined
   if (visitor) {
     if (index === 0) {
@@ -1117,12 +1223,14 @@ function altar(j: JourneyState, a: JourneyAction) {
   return true
 }
 
+export const askingPrice = (j: JourneyState | undefined, n: number) =>
+  j?.scene === 'forge' && currentNode(j)?.climate === 'metal' ? Math.floor(n * 0.8) : n
 export function priceOf(item: Purchase, id: string, j?: JourneyState) {
   if (item === 'relic' && j) {
     const count = j.battle.relics.length
-    return prices.relic + Math.max(0, count - 2) * 15 + Math.max(0, count - 3) * 20
+    return askingPrice(j, prices.relic + Math.max(0, count - 2) * 15 + Math.max(0, count - 3) * 20)
   }
-  return item === 'part' && parts[id].tier === 'rare' ? prices.rare : prices[item]
+  return askingPrice(j, item === 'part' && parts[id].tier === 'rare' ? prices.rare : prices[item])
 }
 
 export function salePrice(s: ReelSlotInstance) {
@@ -1179,10 +1287,10 @@ function forge(j: JourneyState, a: JourneyAction) {
       parts[slot.partId].tier === 'junk' ||
       hasEnchant(slot, a.id) ||
       slot.extraEnchant ||
-      j.gold < ench.price
+      j.gold < askingPrice(j, ench.price)
     )
       return false
-    j.gold -= ench.price
+    j.gold -= askingPrice(j, ench.price)
     if (rareGift(j) === 'double' && slot.enchant !== 'none') {
       j.rareSpent = true
       slot.extraEnchant = a.id
@@ -1333,7 +1441,13 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       break
     case 'blessing':
     case 'event':
-      if (action.type === 'trade' && j.scene === 'event' && !currentNode(j).reunion) {
+      if (
+        action.type === 'trade' &&
+        j.scene === 'event' &&
+        !currentNode(j).reunion &&
+        !currentNode(j).friendly &&
+        !currentNode(j).hidden
+      ) {
         const event = stories[currentNode(j).story!]
         if (event && 'trade' in event) {
           const msg = signDeal(j.battle, event.trade, action)
@@ -1363,6 +1477,8 @@ export function journeyReducer(state: JourneyState, action: JourneyAction): Jour
       j.battle.path = null
       Object.assign(j, survey(j.initialSeed, j.act, false, j.seenEventIds, j.echoes))
       placeVisitor(j)
+      populate(j)
+      delete j.ecoPulse
       j.scene = j.act === 4 ? 'altar' : 'blessing'
       j.notice = ''
       accepted = true

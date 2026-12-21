@@ -1,3 +1,6 @@
+import { duel } from './engine/duels'
+import { Release } from './ui/GeneBook'
+import type { Legacy } from './engine/legacy'
 import { inscribeNew } from './engine/scroll'
 import { useEscape } from './ui/escape'
 import { inviteVisitor } from './engine/reunion'
@@ -122,26 +125,30 @@ function Header({
       </button>
       <button
         className="chapter"
-        onClick={() => open(j.daily ? 'laws' : 'map')}
+        onClick={() => open(s.rival?.kind === 'duel' ? 'log' : j.daily ? 'laws' : 'map')}
         data-inspect={j.daily && ruleText(j.daily)}
       >
         <Map size={25} />
         {j.daily && <span className="tip">{ruleText(j.daily)}</span>}
-        {j.mode === 'challenge'
-          ? '问道 · ' + challenges[j.level - 1].name
-          : j.mode === 'tower'
-            ? '无尽天梯'
-            : j.mode === 'sandbox'
-              ? '三关试炼'
-              : daily && j.daily
-                ? '残卷 · ' + conditions[j.daily.rule][0]
-                : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
-        <small>
-          {j.mode === 'challenge'
-            ? j.level + ' / ' + challenges.length
+        {s.rival?.kind === 'duel'
+          ? '以兽会友 · 演武场'
+          : j.mode === 'challenge'
+            ? '问道 · ' + challenges[j.level - 1].name
             : j.mode === 'tower'
-              ? '第 ' + j.floor + ' 层'
-              : j.step + ' / ' + j.map.length}
+              ? '无尽天梯'
+              : j.mode === 'sandbox'
+                ? '三关试炼'
+                : daily && j.daily
+                  ? '残卷 · ' + conditions[j.daily.rule][0]
+                  : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
+        <small>
+          {s.rival?.kind === 'duel'
+            ? '一对一'
+            : j.mode === 'challenge'
+              ? j.level + ' / ' + challenges.length
+              : j.mode === 'tower'
+                ? '第 ' + j.floor + ' 层'
+                : j.step + ' / ' + j.map.length}
         </small>
       </button>
       {j.legacy && (
@@ -337,6 +344,7 @@ function App() {
   function home() {
     if (running.current) return
     toast('')
+    if (j.battle.rival?.kind === 'duel') set(shelf.slots[active] ?? createJourney({ seed: 2026 }))
     inspectMode(false)
     open(null)
     showTitle(true)
@@ -409,6 +417,10 @@ function App() {
   useEffect(() => {
     try {
       if (onTitle) return
+      if (s.rival?.kind === 'duel') {
+        localStorage.setItem(archiveKey, JSON.stringify(stats))
+        return
+      }
       shelf.slots[active] = j
       const l = active === 'campaign' && j.legacy ? j.legacy : legacy
       const treasures = Array.from(new Set([...(legacy.treasures ?? []), ...j.battle.relics]))
@@ -480,7 +492,13 @@ function App() {
       const next = afterBattle({ ...j, battle: after }, events, stats.seals)
       const strike = events.find((e) => e.type === 'strike')
       const ended = next.scene === 'ending' && next.battle.phase === 'won'
-      if (strike || ended || next.wins > j.wins || a.type === 'promote') {
+      if (s.rival?.kind === 'duel') {
+        if (next.scene === 'ending')
+          record((old) => ({
+            ...old,
+            duels: { played: (old.duels?.played ?? 0) + 1, won: (old.duels?.won ?? 0) + Number(ended) },
+          }))
+      } else if (strike || ended || next.wins > j.wins || a.type === 'promote') {
         const appeared = strike?.result.formation.recipeId
         if (appeared && !stats.seals.includes(appeared)) {
           notify('守卷真灵「' + recipes[appeared].name + '」已解锁　·　标题战绩中可更换')
@@ -488,7 +506,12 @@ function App() {
         record((old) => {
           const copy = {
             ...old,
-            species: memorials(old.species, after.customSpecies),
+            species: memorials(
+              old.species,
+              Object.fromEntries(
+                Object.entries(after.customSpecies).map(([k, r]) => [k, { ...r, originSeed: j.initialSeed }]),
+              ),
+            ),
             best: Math.max(old.best, strike?.result.hpDamage ?? 0),
           }
           const id = strike?.result.formation.recipeId
@@ -558,6 +581,16 @@ function App() {
       set(next)
       setAction(null)
       running.current = false
+    }
+  }
+  function updateLegacy(value: Legacy) {
+    try {
+      localStorage.setItem(legacyKey, JSON.stringify(value))
+      remember(value)
+      if (shelf.slots.campaign) shelf.slots.campaign = { ...shelf.slots.campaign, legacy: value }
+      if (j.legacy && s.rival?.kind !== 'duel') set({ ...j, legacy: value })
+    } catch {
+      notify('传承未能写入，请检查浏览器存储空间')
     }
   }
   function restart(config: JourneyConfig, path = route) {
@@ -644,7 +677,18 @@ function App() {
                   {j.growth.unlocks.length ? '新收录 ' + j.growth.unlocks.length + ' 件　·　' : ''}前往参悟　›
                 </button>
               )}
-              {j.scene === 'battle' ? (
+              <Release j={j} legacy={legacy} update={updateLegacy} />
+              {s.rival?.kind === 'duel' && j.scene === 'ending' ? (
+                <div className="duel-end">
+                  <h1>{s.phase === 'won' ? '演武告捷' : '惜败一招'}</h1>
+                  <p>
+                    {s.rival.name} · {s.turn} 回合 · 最高一击 {j.scroll?.best?.damage ?? 0}
+                  </p>
+                  <button className="j-confirm" onClick={home}>
+                    返回山海
+                  </button>
+                </div>
+              ) : j.scene === 'battle' ? (
                 <Battle
                   act={j.act}
                   state={action?.state ?? s}
@@ -741,6 +785,28 @@ function App() {
           <Panels
             journey={j}
             legacy={legacy}
+            updateLegacy={updateLegacy}
+            unfinishedCampaign={!!unfinished('campaign')}
+            acceptGene={(g, own) => {
+              acknowledge()
+              if (!own) {
+                restart(
+                  {
+                    seed: g.seed,
+                    machineId: g.casingId,
+                    legacy,
+                    gear: equipment[g.casingId],
+                    mode: 'campaign',
+                  },
+                  'campaign',
+                )
+                return
+              }
+              set(duel(g, own, equipment[own], legacy))
+              showTitle(false)
+              open(null)
+              sound('begin')
+            }}
             equipment={equipment}
             equip={(id, g) => {
               const updated = { ...equipment, [id]: g }

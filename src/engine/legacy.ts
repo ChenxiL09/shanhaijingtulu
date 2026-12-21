@@ -8,6 +8,7 @@ import { charms } from './roots'
 export const axes = ['head', 'body', 'tail', 'wing', 'aura'] as const
 export type Gear = { deck: string[]; axes: Record<ReelAxisType, string[]>; charm: string }
 export type Legacy = {
+  releasedBeasts?: import('./ecology').ReleasedBeastRecord[]
   treasures?: string[]
   wins: number
   elites: number

@@ -172,7 +172,17 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     if (reel.locked && spell.bind) factor *= Number(cards.bind.params!.factor)
     if (enemyId === 'xingtian' && reels[0].brokenTurns && reel.axis === 'body') factor *= 2
     const pathBonus =
-      state.path === 'fire' ? (part.element === 'fire' ? 1.2 : part.element === 'water' ? 0.7 : 1) : 1
+      state.climate === 'fire'
+        ? part.element === 'fire'
+          ? 1.3
+          : 1
+        : state.path === 'fire'
+          ? part.element === 'fire'
+            ? 1.2
+            : part.element === 'water'
+              ? 0.7
+              : 1
+          : 1
     const taiji = state.relics.includes('taiji') && part.tier !== 'junk' ? 5 * spell.respins : 0
     const copy = axes.find((r) => r.axis === reel.copiedEffectsFrom)
     const effects = copy ? part.effects.concat(currentPart(copy).effects) : part.effects
@@ -189,7 +199,11 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
       baseAttack += Math.floor(
         (part.baseAttack + fuel + (slotActive ? slot.permAttackBonus + taiji : 0)) * factor * pathBonus,
       )
-      baseShield += Math.floor((part.baseShield + fuel + (slotActive ? slot.permShieldBonus : 0)) * factor)
+      baseShield += Math.floor(
+        (part.baseShield + fuel + (slotActive ? slot.permShieldBonus : 0)) *
+          factor *
+          (state.climate === 'fire' && part.element === 'water' ? 0.7 : 1),
+      )
       mult += part.addMult + (slotActive ? slot.permMultBonus : 0)
       if (slotActive) xMult *= part.xMult ?? 1
       for (const { action, value, trigger } of effects) {
@@ -329,6 +343,8 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   if (has('mirror') && (kind === 'mixed' || kind === 'custom'))
     factor('百相鉴', 1.09 ** new Set(axes.filter(valid).map((r) => currentPart(r).genus)).size)
   if (flow.gears) factor('鲁班连心轴', 1.2)
+  if (has('remnant') && axes.some((r) => state.sharedParts?.includes(currentPart(r).id)))
+    factor('旧我残魂', 1.35)
   if (has('reliquary')) factor('混沌百宝鉴', 1.22 ** (state.melted ?? 0))
   if (has('thorn') && state.hp * 2 < state.maxHp) factor('荆棘冠', selfDamage ? 1.6 : 1.36)
   if (recipeId === 'fenghuang') {
@@ -517,7 +533,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
   // A stopped, interrupted or lethal response isn't a full block. Apply
   // the heal after projection so it cannot pay the cost of the attack.
   if (
-    pure.includes('water') &&
+    (pure.includes('water') || state.climate === 'water') &&
     result.clash.incoming > 0 &&
     result.clash.loss === 0 &&
     result.clash.hpAfter > 0
@@ -525,7 +541,7 @@ export function resolveAttack(state: BattleState, shadow = false, trace?: Breakd
     result.waterHealing = 3
     result.healing += result.waterHealing
     result.clash.hpAfter = Math.min(state.maxHp, result.clash.hpAfter + 3)
-    trace?.attack.push('纯水 · 全挡回春 +3')
+    trace?.attack.push((state.climate === 'water' ? '大泽' : '纯水') + ' · 全挡回春 +3')
   }
   finishSteps(state, result)
   return { result, next, curse }

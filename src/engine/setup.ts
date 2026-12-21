@@ -2,6 +2,8 @@ import { pressureTurn } from './pressure'
 import { openingArmor } from '../data/duels'
 import { awakenTurn } from './roots'
 import type { ExpeditionTraits } from './battleTypes'
+import { assignHazard } from './hazards'
+import { rivalIntent } from './duels'
 import { intentIndex, intentScale } from './clash'
 import { cards, baseCardId, machineCard, enemies, initialDeck, initialSlots, machines, rules } from '../data'
 import type { ReelAxisType, ReelSlotInstance, ReelState } from '../types/game'
@@ -109,6 +111,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits, opening = 
     rerollsThisTurn: 0,
     overloadMult: 0,
     millMult: 0,
+    ...(config.sharedParts ? { sharedParts: [...config.sharedParts] } : {}),
     ...(config.pinDebt ? { pinDebt: config.pinDebt } : {}),
     ...(config.bloodPrice ? { bloodPrice: config.bloodPrice } : {}),
     ...(config.melted ? { melted: config.melted } : {}),
@@ -173,6 +176,7 @@ export function createBattle(config: BattleConfig & ExpeditionTraits, opening = 
   }
   state.drawPile = shuffle(state, battleDeck)
   beginTurn(state)
+  assignHazard(state)
   return state
 }
 
@@ -203,6 +207,11 @@ export function draw(state: BattleState, count: number, discount = state.spell.d
 }
 
 export function setIntent(state: BattleState) {
+  if (state.rival) {
+    state.intent = rivalIntent(state.rival, state.turn)
+    if (state.next.weak) state.intent.attack = Math.floor(state.intent.attack / 2)
+    return
+  }
   const { enemyId: id, turn, stage, next } = state
   const enemy = enemies[id]
   const { intents } = enemy
@@ -231,7 +240,7 @@ export function beginTurn(state: BattleState) {
   const extra = state.relics.includes('staff') ? 2 : 0
   state.spinsLeft = Math.max(1, machine.spins + next.spins + extra - Number(trial >= 11))
   state.freeLocks = Math.max(0, (trial >= 7 ? 0 : machine.locks) - (state.pinDebt ?? 0)) + next.locks
-  if (trial >= 8) state.enemyShield += 10
+  if (trial >= 8 && state.climate !== 'metal') state.enemyShield += 10
   for (const r of reels) {
     r.locked = false
     r.tempWildThisTurn = false

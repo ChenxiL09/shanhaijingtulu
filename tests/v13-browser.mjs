@@ -1,5 +1,7 @@
 // Chrome with fresh, isolated profiles. Seeded saves jump to rare moments.
 // All decisions, hover states and file downloads go through the actual UI.
+import { encodeGene, geneFor } from '../src/engine/shareCode.ts'
+import { populate } from '../src/engine/ecology.ts'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -161,6 +163,90 @@ try {
   await shot('storm', 145)
   await settled()
   assert.deepEqual((await save()).battle.crossTurn.elementChain, [])
+  j = board('chaos')
+  j.act = 4
+  j.battle.stage = 2
+  j.battle.enemyHp = 1
+  j.battle.spell.attack = 1000
+  const pet = {
+    name: '赤羽灵狐',
+    partIds: ['fox', 'horse', 'phoenix'],
+    marks: ['none', 'crimson_gold', 'thunder_seal'],
+    signatureHash: 'fox|horse|phoenix',
+    maxDamageDealt: 2110,
+    strikeCount: 5,
+    isPromoted: true,
+    bonusTalentId: 'blood',
+  }
+  j.battle.customSpecies[pet.signatureHash] = pet
+  await fresh(j)
+  await click('.attack-btn')
+  await L('.return-wild').waitFor()
+  await shot('end', 400)
+  await click('.return-wild > button')
+  await click('.return-wild div button')
+  await delay(240)
+  const l = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v4.legacy')))
+  assert.equal(l.releasedBeasts[0].name, pet.name)
+  await click('header .logo')
+  await click('.gene-open')
+  const gene = encodeGene(geneFor(j, pet))
+  await p.locator('textarea').fill(gene)
+  await L('.challenge-gene').waitFor()
+  await shot('gene', 300)
+  const old = await save()
+  await click('.challenge-gene')
+  await L('.spin-btn').waitFor()
+  await click('.spin-btn')
+  await settled()
+  await shot('duel', 200)
+  assert.match(await L('.villain').innerText(), /1200/)
+  await click('.attack-btn')
+  await settled()
+  assert.deepEqual(await save(), old)
+  await click('header .logo')
+  await click('.gene-open')
+  await p.locator('textarea').fill(gene)
+  await click('.same-seed')
+  await delay(240)
+  assert.equal((await save()).initialSeed, j.initialSeed)
+  let visitor, invader
+  for (let seed = 1; seed < 120 && (!visitor || !invader); seed++) {
+    const start = createJourney({ seed, trial: 1, legacy: l })
+    start.act = start.invasionAct ?? 2
+    start.map = [
+      [{ kind: 'blessing', path: null }],
+      [
+        { kind: 'elite', enemyId: 'dijiang', path: null },
+        { kind: 'event', story: 5, path: null },
+      ],
+    ]
+    start.scene = 'map'
+    populate(start)
+    if (start.map[1][0].invasion) invader = start
+    if (start.map[1][1].friendly) visitor = start
+  }
+  for (const [game, branch, name] of [
+    [visitor, 1, 'reunion'],
+    [invader, 0, 'invader'],
+  ]) {
+    await fresh(game)
+    await click('.j-foot .j-confirm', branch)
+    await delay(450)
+    assert.match(await p.locator('main').innerText(), /赤羽灵狐/)
+    await shot(name)
+  }
+  j = board('baihu')
+  j.battle.hazard = 'chain'
+  j.battle.chain = { pair: [0, 1], until: 3 }
+  j.battle.blot = [0, 2]
+  await fresh(j)
+  await click('.reel', 0)
+  await settled()
+  assert.ok((await save()).battle.reels[1].locked)
+  assert.equal(await p.locator('.blotted').count(), 2)
+  await p.mouse.move(0, 0)
+  await shot('chain', 300)
   // Additional encounters
   assert.deepEqual(errors, [])
   console.log('Chrome OK')

@@ -49,6 +49,13 @@ export const enchants = {
 
 export const relics = byId<RelicDefinition>([
   {
+    id: 'remnant',
+    hookKey: 'remnant',
+    name: '旧我残魂',
+    rarity: 'event',
+    description: '宿业拦路独有。与败于你的旧灵共用任一出击部位，伤害 ×1.35。',
+  },
+  {
     id: 'xuanyuan',
     hookKey: 'xuanyuan',
     name: '轩辕残片',
@@ -189,7 +196,7 @@ export const relics = byId<RelicDefinition>([
     }),
   ),
 ])
-export const circulatingRelics = Object.keys(relics).filter((id) => id !== 'reliquary')
+export const circulatingRelics = Object.keys(relics).filter((id) => id !== 'reliquary' && id !== 'remnant')
 
 const standard = {
   hp: rules.hp,
@@ -235,13 +242,13 @@ export const trials: TrialDefinition[] = [
   { level: 2, name: '铁衣', description: '敌人开战时获得 20 点护盾。' },
   { level: 3, name: '迷途', description: '首回合少抽一张牌。' },
   { level: 4, name: '石雨', description: '每轴额外塞入一格顽石。' },
-  { level: 5, name: '血潮', description: '敌方气血提高 20%。' },
+  { level: 5, name: '血潮', description: '敌方气血提高 20%，精英与首领可泼墨糊牌。' },
   { level: 6, name: '灵枯', description: '首回合灵气减一。' },
   { level: 7, name: '失钉', description: '不再获得基础锁魂钉。' },
-  { level: 8, name: '覆甲', description: '敌人每回合另获 10 点护盾。' },
+  { level: 8, name: '覆甲', description: '每回敌盾 +10，加入铁索连轴。' },
   { level: 9, name: '震怒', description: '精英和首领的攻击额外提高 20%。' },
   { level: 10, name: '蛰伏', description: '部位进化所需次数加一。' },
-  { level: 11, name: '寸晷', description: '每回合转动次数减一，至少保留一次。' },
+  { level: 11, name: '寸晷', description: '每回少一转，至少一转。加入借运对赌。' },
   { level: 12, name: '终劫', description: '混沌开启第三阶段。' },
 ]
 

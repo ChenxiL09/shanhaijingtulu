@@ -7,6 +7,7 @@ import { stories, trailNames } from '../data/journey'
 import { talents } from '../data/naming'
 import { catalog, axes, goals, presetKey, type Schemes, type Legacy, gearError } from '../engine/legacy'
 import type { SpeciesRecord } from '../engine/battleTypes'
+import { validTrio, validMarks } from '../engine/shareCode'
 import { restoreJourney, type JourneyState } from '../engine/journey'
 import type { Archive } from './Home'
 import { challenges } from '../data/challenges'
@@ -234,7 +235,8 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
       j.stock &&
         known(j.stock.parts, parts) &&
         known(j.stock.cards, cards) &&
-        (!j.stock.relic || known([j.stock.relic], relics)),
+        (!j.stock.relic || known([j.stock.relic], relics)) &&
+        (!j.stock.secondRelic || known([j.stock.secondRelic], relics)),
     )
   if (j.scene === 'event') requireValid(j.map[j.step - 1]?.some((n) => n.story != null))
   if (j.starOffer)
@@ -269,7 +271,18 @@ function validate(input: string) {
     goals.every((k) => Number.isSafeInteger(legacy[k]) && legacy[k] >= 0) &&
       Array.isArray(legacy.found) &&
       known(legacy.kills, enemies) &&
-      known(legacy.treasures ?? [], relics),
+      known(legacy.treasures ?? [], relics) &&
+      (!legacy.releasedBeasts ||
+        (Array.isArray(legacy.releasedBeasts) &&
+          legacy.releasedBeasts.length <= 12 &&
+          legacy.releasedBeasts.every(
+            (x) =>
+              validTrio(x.partIds) &&
+              validMarks(x.enchants) &&
+              typeof x.name === 'string' &&
+              typeof x.id === 'string' &&
+              Number.isSafeInteger(x.defeatedCount),
+          ))),
   )
   const stats = data['shanhai.v2.journal'] as Archive | undefined
   if (stats)

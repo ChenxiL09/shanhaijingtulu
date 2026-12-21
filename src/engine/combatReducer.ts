@@ -1,3 +1,4 @@
+import { disrupt, syncChain } from './hazards'
 import { commitFlow, emptyBank, relay } from './mechanics'
 import { valid } from './evaluator'
 import { reapStrike, saveHand } from './roots'
@@ -82,6 +83,9 @@ function attack(s: BattleState, events: VisualEvent[]) {
     type: 'strike',
     result,
     lineup: {
+      marks: s.reels
+        .slice(0, 3)
+        .map((r) => r.slots[r.currentIndex].enchant) as import('./shareCode').Gene['enchants'],
       ids: s.reels.map((r) => r.slots[r.currentIndex].partId),
       broken: s.reels[0].brokenTurns > 0,
       relics: s.relics.slice(),
@@ -156,6 +160,7 @@ function attack(s: BattleState, events: VisualEvent[]) {
     survive(s, events)
     return
   }
+  const remaining = s.spinsLeft
   beginTurn(s)
   if (crack && s.freeLocks > 0) {
     s.freeLocks--
@@ -176,6 +181,7 @@ function attack(s: BattleState, events: VisualEvent[]) {
     events.push({ type: 'seal', text: '照影' })
   }
   if (s.shadow.length) shadowIntent(s, mirror && s.stage === 2, next.weak)
+  disrupt(s, remaining, events)
   if (s.reversed && s.turn === 2) events.push({ type: 'seal', text: '天倾' })
   events.push({ type: 'turn' })
   survive(s, events)
@@ -251,6 +257,7 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
       r.locked = true
       events.push({ type: 'lock', reel: i, locked: true })
     }
+  if (s.chain) for (const e of events.slice()) if (e.type === 'lock') syncChain(s, e.reel, events)
   survive(s, events)
   if (
     action.type === 'card' &&

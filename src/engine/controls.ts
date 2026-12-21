@@ -4,6 +4,7 @@ import { foxMove } from './clash'
 import { cards, parts } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
 import { available, currentPart, suspenseAxis, evaluateFormation, valid } from './evaluator'
+import { obscure, syncChain } from './hazards'
 import { relay, isJunk } from './mechanics'
 import { pick, random } from './rng'
 import { advanceEvolution } from './progression'
@@ -97,6 +98,7 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
       slip,
     )
   }
+  if (s.chain) for (const i of reels) if (s.reels[i].locked) syncChain(s, i, events)
   // Keep spin and land/lock events contiguous for the suspense reel.
   if (fortune) events.push({ type: 'seal', text: '阴阳转运 +1 气' })
   // 御风再起 is an extra pull. Let landing rewards and 星移斗转 fill
@@ -192,6 +194,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
   if (card.targetType === 'single_reel' && (!r || !available(r))) return false
   s.energy -= cost
   s.hand.splice(index, 1)
+  obscure(s, index)
   s.costs.splice(index, 1)
   events.push({ type: 'card', cardId: id })
   // Apply the law before resolving the card: an immediately played
@@ -281,6 +284,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       discard(s, s.hand.length)
       s.spell.mult += val('perCard') * s.hand.length
       s.discardPile.push(...s.hand)
+      delete s.blot
       s.hand = []
       s.costs = []
       spin(s, events, true)
@@ -314,6 +318,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
       break
     }
     case 'furnace': {
+      obscure(s, s.hand.length - 1)
       const burned = s.hand.pop()
       if (!burned) return false
       s.costs.pop()
@@ -365,6 +370,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
     case 'almanac':
       if (r.locked) return false
       r.locked = true
+      syncChain(s, reel, events)
       if (!movable(s).length) return false
       events.push({ type: 'lock', reel, locked: true })
       spin(s, events, true)

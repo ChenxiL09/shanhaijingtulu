@@ -25,7 +25,7 @@ export function reportModel(j: JourneyState, historicalBest = 0) {
     seed: String(j.initialSeed),
     mode,
     chapter: volumeNames[j.act - 1],
-    enemy: enemies[b.enemyId].name,
+    enemy: b.rival?.name ?? enemies[b.enemyId].name,
     wins: j.wins,
     title:
       b.phase === 'lost'

@@ -101,6 +101,13 @@ function recordSpecies(state: BattleState, result: Preview) {
     isPromoted: false,
     maxDamageDealt: 0,
   })
+  if (result.damage >= record.maxDamageDealt) {
+    record.marks = state.reels
+      .slice(0, 3)
+      .map((r) => r.slots[r.currentIndex].enchant) as import('./shareCode').Gene['enchants']
+    record.leadElement = result.flow.element
+    record.casingId = state.machineId
+  }
   record.strikeCount++
   if (victory && enemies[state.enemyId].rank === 'boss')
     record.bosses = Array.from(new Set([...(record.bosses ?? []), state.enemyId]))
@@ -181,7 +188,12 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
       const progress = slot.evolutionProgress
       progress[id] =
         (progress[id] ?? 0) +
-        n * (state.path === part.element ? 2 : 1) +
+        n *
+          (state.path === part.element ||
+          (state.climate === 'water' &&
+            (part.element === 'water' || part.genus === 'scale' || part.extraGenus === 'scale'))
+            ? 2
+            : 1) +
         Number(state.turn === 1 && state.relics.includes('cocoon'))
       if (progress[id] >= evolutionGoal(state, branch)) {
         changes.push({ index, id })

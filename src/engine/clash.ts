@@ -1,3 +1,4 @@
+import { rivalElement, rivalIntent } from './duels'
 import { axisNames, elementNames, enemies } from '../data'
 import {
   campaignRules,
@@ -17,6 +18,7 @@ export function intentIndex(id: string, turn: number, stage: number) {
 }
 
 export function elementAt(s: BattleState, turn = s.turn, stage = s.stage) {
+  if (s.rival) return rivalElement(s.rival, turn)
   return patterns[s.enemyId].elements[intentIndex(s.enemyId, turn, stage)]
 }
 
@@ -45,7 +47,9 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
   const borrowed = advantage.filter((i) => currentPart(s.reels[i]).element !== weakTo)
   const masked = !!s.campaign && borrowed.length > 1
   if (masked) for (const i of borrowed.slice(1)) advantage.splice(advantage.indexOf(i), 1)
-  const heavy = !!patterns[s.enemyId].strong?.includes(intentIndex(s.enemyId, s.turn, s.stage))
+  const heavy = s.rival
+    ? s.turn % 3 === 0
+    : !!patterns[s.enemyId].strong?.includes(intentIndex(s.enemyId, s.turn, s.stage))
   const headGuard = s.reels[0].locked && valid(s.reels[0])
   const bodyGuard = s.reels[1].locked && valid(s.reels[1])
   const tailGuard = s.reels[2].locked && valid(s.reels[2])
@@ -54,6 +58,7 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
   const shieldCap = s.enemyId === 'xingxing' || bodyGuard ? null : tactics.shieldCap
   const carapace = s.campaign && s.enemyId === 'xuanwu'
   const guarded =
+    s.climate !== 'metal' &&
     !headGuard &&
     !advantage.length &&
     (carapace || (!heavy && enemies[s.enemyId].rank !== 'normal' && kind !== 'spirit' && kind !== 'custom'))
@@ -209,11 +214,18 @@ export function project(
   const nextIntent = e.intents[intentIndex(s.enemyId, s.turn + 1, stage)]
   const nextAttack = Math.round(nextIntent.damage * intentScale(s, weak))
   const uncertain = s.enemyId === 'chaos' && (s.stage > 1 || s.enemyHp - p.hpDamage <= floor)
+  const rival = s.rival && rivalIntent(s.rival, s.turn + 1)
   const next = enemyDead
     ? ''
-    : uncertain
-      ? '暗影造化轮'
-      : elementNames[elementAt(s, s.turn + 1, stage)] + ' · ' + nextIntent.name + ' ' + nextAttack
+    : rival
+      ? elementNames[elementAt(s, s.turn + 1)] +
+        ' · ' +
+        rival.name +
+        ' ' +
+        (weak ? Math.floor(rival.attack / 2) : rival.attack)
+      : uncertain
+        ? '暗影造化轮'
+        : elementNames[elementAt(s, s.turn + 1, stage)] + ' · ' + nextIntent.name + ' ' + nextAttack
   return {
     ...m,
     recoil: terrain.recoil,
@@ -228,7 +240,8 @@ export function project(
     lethal: hpAfter === 0,
     hint: hintFor(m, pierce),
     next,
-    warning: enemyDead && s.phase === 'modify' ? '' : warning(s, m, transition && s.phase === 'modify'),
+    warning:
+      s.rival || (enemyDead && s.phase === 'modify') ? '' : warning(s, m, transition && s.phase === 'modify'),
   }
 }
 

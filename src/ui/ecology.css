@@ -1,0 +1,231 @@
+.panel-gene {
+  width: 960px;
+}
+.gene-book {
+  font-size: 21px;
+  line-height: 1.6;
+  text-align: center;
+}
+.gene-book textarea {
+  resize: none;
+  width: 92%;
+  padding: 16px;
+  color: #1a1714;
+  background: #e8dec6;
+  border: 4px double #9e6338;
+  font: 19px/1.5 var(--serif, serif);
+  height: 131px;
+  overflow-wrap: anywhere;
+}
+.gene-book p {
+  margin: 13px 0;
+}
+.gene-creature,
+.gene-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+}
+.gene-creature .creature {
+  width: 320px;
+  height: 204px;
+}
+.gene-book h3 {
+  font: 39px var(--brush);
+  color: #d6b274;
+  margin: 8px 0;
+}
+.gene-actions select {
+  background: #28231d;
+  color: #e8dec6;
+  padding: 5px;
+  font: inherit;
+}
+.gene-actions p,
+.sanctuary small {
+  font-size: 17px;
+  display: block;
+}
+.sanctuary {
+  text-align: center;
+  font-size: 19px;
+}
+.sanctuary section {
+  max-height: 456px;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.sanctuary label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  background: #30261d;
+  color: #e8dec6;
+  border: 3px double #977141;
+}
+.sanctuary .creature {
+  width: 135px;
+  height: 110px;
+}
+.sanctuary input {
+  width: 23px;
+  height: 23px;
+  accent-color: #b83423;
+}
+.return-wild {
+  position: absolute;
+  right: 15px;
+  top: 12px;
+  z-index: 9;
+  font-size: 17px;
+}
+.return-wild > div {
+  position: absolute;
+  right: 0;
+  width: 315px;
+  padding: 12px;
+  color: #e8dec6;
+  border: 3px double #c99e52;
+  background: #161412;
+  max-height: 500px;
+  overflow: auto;
+}
+.return-wild > div button {
+  display: block;
+  padding: 10px;
+  width: 100%;
+  color: inherit;
+  border-bottom: 1px solid #796040;
+}
+.return-wild > div button:hover {
+  background: #923626;
+}
+.duel-end {
+  position: absolute;
+  inset: 22% 27%;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: #161412;
+  color: #e8dec6;
+  text-align: center;
+  font-size: 26px;
+  border: 6px double #c99e52;
+}
+.rival-name {
+  font-size: 29px;
+  max-width: 225px;
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.foe > .creature {
+  transform: scaleX(-1);
+  height: 100%;
+}
+.iron-chain {
+  position: absolute;
+  z-index: 6;
+  top: 63px;
+  width: 138px;
+  transform: translateX(-50%);
+  filter: drop-shadow(1px 4px 2px #161412);
+  pointer-events: none;
+}
+.blotted .card-title,
+.blotted .card-info {
+  visibility: hidden;
+}
+.ink-blot {
+  position: absolute;
+  bottom: 4%;
+  left: 2%;
+  width: 96%;
+  height: 49%;
+  pointer-events: none;
+  animation: ink-flood 0.32s ease-out;
+}
+@keyframes ink-flood {
+  from {
+    opacity: 0.3;
+    transform: scale(0.3);
+  }
+}
+.j-node.vein-fire,
+.eco-fire {
+  --tide: #b83423;
+}
+.j-node.vein-water,
+.eco-water {
+  --tide: #497696;
+}
+.j-node.vein-metal,
+.eco-metal {
+  --tide: #9e6338;
+}
+.j-node.vein-wood,
+.eco-wood {
+  --tide: #4e7a6b;
+}
+.j-route .j-node[class*='vein-'] {
+  box-shadow: 0 0 19px var(--tide);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tide) 18%, transparent);
+}
+.j-route[class*='eco-']::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: radial-gradient(ellipse, transparent 30%, var(--tide) 48%, transparent 60%);
+  animation: ink-tide 1.2s ease-out both;
+}
+@keyframes ink-tide {
+  from {
+    transform: scale(0.12);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game .ink-blot,
+  .game .j-route[class*='eco-']::after {
+    animation: none;
+  }
+}
+
+.gene-actions .j-confirm,
+.duel-end .j-confirm,
+.return-wild > .j-confirm {
+  background: #8c3022;
+  color: #f2dfb8;
+  padding: 10px 24px;
+  border: 4px double #c99e52;
+  box-shadow: 0 3px 8px #16141280;
+  letter-spacing: 2px;
+  font-size: 22px;
+}
+.gene-actions .same-seed {
+  background: #2e5955;
+}
+.return-wild > .j-confirm {
+  font-size: 17px;
+  padding: 7px 12px;
+}
+.return-wild {
+  right: 4%;
+  top: 18px;
+}
+.gene-actions button:hover,
+.return-wild button:hover {
+  filter: brightness(1.22);
+}

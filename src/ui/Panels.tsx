@@ -37,10 +37,12 @@ import { volumeNames } from '../data/journey'
 import { challenges, challengeTitle } from '../data/challenges'
 import './panels.css'
 
+import { GeneBook, Sanctuary } from './GeneBook'
 const titles: Record<Panel, string> = {
   laws: '游历法则',
   roots: '命星图',
   map: '山海堪舆卷',
+  gene: '奇书共赏 · 山海基因签',
   record: '山海战绩',
   choose: challengeTitle,
   deck: '天命牌库',
@@ -65,6 +67,9 @@ export type Preferences = {
   motion: boolean
 }
 interface Props {
+  acceptGene: (g: import('../engine/shareCode').Gene, own?: string) => void
+  unfinishedCampaign: boolean
+  updateLegacy: (l: Legacy) => void
   inspect: boolean
   toggleInspect: () => void
   tutorial: () => void
@@ -511,17 +516,26 @@ export function Panels(props: Props) {
           <X />
         </button>
         <h2>{title}</h2>
+        {panel === 'gene' && (
+          <GeneBook
+            accept={props.acceptGene}
+            preferred={j.battle.machineId}
+            unfinished={props.unfinishedCampaign}
+          />
+        )}
         {panel === 'roots' && <Talents j={j} dispatch={props.dispatch} />}
         {panel === 'record' && (
           <>
             <div className="tabs library-tabs">
-              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录', '天梯分榜'].map((label, i) => (
+              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录', '天梯分榜', '放归大荒'].map((label, i) => (
                 <button className={page === i ? 'chosen' : ''} key={label} onClick={() => browse(i)}>
                   {label}
                 </button>
               ))}
             </div>
-            {page === 3 ? (
+            {page === 4 ? (
+              <Sanctuary legacy={props.legacy} update={props.updateLegacy} />
+            ) : page === 3 ? (
               <Ladder stats={props.stats} />
             ) : page === 0 ? (
               <RecordBook stats={props.stats} appoint={props.appoint} />

@@ -64,7 +64,10 @@ const nudgeDirections = (upgraded?: boolean) => (upgraded ? ([-1, 1, -2, 2] as c
 const nudgeLabel = (value: number) =>
   (value > 0 ? '后拨' : '前拨') + (Math.abs(value) === 2 ? '二格' : '一格')
 
+import { Creature } from './Art'
+import { hazardNames } from '../engine/hazards'
 export type Panel =
+  | 'gene'
   | 'laws'
   | 'roots'
   | 'record'
@@ -226,7 +229,9 @@ const traits: Record<string, string> = {
 }
 function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
   const e = enemies[s.enemyId]
-  const description = e.name + '　' + e.description + '　' + pressureHint(s)
+  const description = s.rival
+    ? s.rival.name + ' · ' + s.intent.description
+    : e.name + '　' + e.description + '　' + pressureHint(s)
   const p = motion.result ?? preview(s)
   const c = p.clash
   const isBlind = s.reels[0].blinded && !motion.result
@@ -268,25 +273,33 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
         </div>
       )}
       <div className="foe" data-inspect={description}>
-        <EnemyBeast
-          id={s.enemyId}
-          moodState={
-            foeHP <= s.enemyMaxHp * 0.35 ||
-            s.stage > 1 ||
-            motion.stage ||
-            (motion.result && s.enemyShield > 0 && motion.result.enemyShieldAfter === 0)
-              ? 'cracked'
-              : undefined
-          }
-          intent={s.intent.name}
-          tier={
-            e.rank === 'boss'
-              ? Math.min(4, tier + 1)
-              : e.rank === 'elite'
-                ? Math.min(4, Math.max(2, tier + 1))
-                : tier
-          }
-        />
+        {s.rival ? (
+          <Creature
+            tier={4}
+            ids={s.rival.partIds}
+            moodState={foeHP <= s.enemyMaxHp * 0.35 ? 'cracked' : ''}
+          />
+        ) : (
+          <EnemyBeast
+            id={s.enemyId}
+            moodState={
+              foeHP <= s.enemyMaxHp * 0.35 ||
+              s.stage > 1 ||
+              motion.stage ||
+              (motion.result && s.enemyShield > 0 && motion.result.enemyShieldAfter === 0)
+                ? 'cracked'
+                : undefined
+            }
+            intent={s.intent.name}
+            tier={
+              e.rank === 'boss'
+                ? Math.min(4, tier + 1)
+                : e.rank === 'elite'
+                  ? Math.min(4, Math.max(2, tier + 1))
+                  : tier
+            }
+          />
+        )}
       </div>
       <button
         data-inspect={description}
@@ -295,11 +308,21 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
         aria-label="敌方意图与交战记录"
       >
         <div className="cap">
-          {e.rank === 'boss' ? '镇卷之神' : e.rank === 'elite' ? '劫云精英' : '凡兽拦路'}
+          {s.rival
+            ? s.rival.kind === 'duel'
+              ? '以兽会友'
+              : s.rival.kind === 'invasion'
+                ? '宿业拦路'
+                : '焦土隐劫'
+            : e.rank === 'boss'
+              ? '镇卷之神'
+              : e.rank === 'elite'
+                ? '劫云精英'
+                : '凡兽拦路'}
           {stage}
         </div>
         <div className="foe-name">
-          {e.name}
+          {s.rival ? <span className="rival-name">{s.rival.name}</span> : e.name}
           <i className={'sigil ' + c.element}>{elementNames[c.element]}</i>
         </div>
         <Gauge
@@ -340,7 +363,18 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
         </div>
         {alert && <div className="alert">{alert}</div>}
         {reveal && c.next && <div className="foretell">下招　{c.next}</div>}
-        <div className="enemy-skill">{traits[e.id]}</div>
+        <div className="enemy-skill">
+          {s.hazard
+            ? hazardNames[s.hazard] +
+              (s.hazard === 'theft'
+                ? ' · 余转化攻盾'
+                : s.chain
+                  ? ' · 余' + (s.chain.until - s.turn + 1) + '回'
+                  : '')
+            : s.rival
+              ? s.intent.description.split(' · ')[0]
+              : traits[e.id]}
+        </div>
         {s.sigil && s.turn === 1 && <strong className="seal-risk">劫印 · 转尽失 8，双克免</strong>}
         <div className="tip">
           {s.intent.description !== e.description ? s.intent.description : '查看下一招与过往交锋'}
@@ -512,6 +546,28 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
       </div>
       <div className={'reels' + (s.overloadMult > 0 ? ' overheating' : '')}>
         <Rail />
+        {s.chain && (
+          <svg
+            className="iron-chain"
+            aria-label="铁索连轴"
+            viewBox="0 0 140 26"
+            style={{ left: (s.chain.pair[1] * 100) / s.reels.length + '%' }}
+          >
+            {Array.from({ length: 7 }, (_, i) => (
+              <rect
+                key={i}
+                x={2 + i * 18}
+                y={i % 2 ? 9 : 4}
+                width={27}
+                height={i % 2 ? 8 : 18}
+                rx="7"
+                fill="none"
+                stroke={i % 2 ? '#dfbd7a' : '#917956'}
+                strokeWidth={5}
+              />
+            ))}
+          </svg>
+        )}
         {s.relics.includes('gears') && [1, 2].map((i) => <Cog key={i} left={(i * 100) / s.reels.length} />)}
         {!!(s.crossTurn?.storedMult || s.spell.hold || s.millMult) && (
           <span className="stored">
@@ -1108,25 +1164,28 @@ export function Battle(props: Controls) {
         <div className="hand">
           {s.hand.map((id, i) => {
             const d = i - (len - 1) / 2
-            const hint = !initial && !busy && hover === i ? forecast(s, i) : undefined
+            const blot = s.blot?.includes(i)
+            const hint = !blot && !initial && !busy && hover === i ? forecast(s, i) : undefined
             const risk = cardSurcharge(s) > 0
             return (
               <button
-                className="grip"
+                className={blot ? 'grip blotted' : 'grip'}
                 onMouseEnter={() => over(i)}
                 onMouseLeave={() => over(-1)}
                 onFocus={() => over(i)}
                 onBlur={() => over(-1)}
                 data-inspect={
-                  cards[id].name +
-                  '　' +
-                  cardCost(s, i) +
-                  ' 灵气　' +
-                  cards[id].description +
-                  (risk ? '　连牌 +1 费' : '')
+                  blot
+                    ? '泼墨糊牌 · 依图识符，出牌或回合结束后散去'
+                    : cards[id].name +
+                      '　' +
+                      cardCost(s, i) +
+                      ' 灵气　' +
+                      cards[id].description +
+                      (risk ? '　连牌 +1 费' : '')
                 }
                 key={id + i + s.turn}
-                aria-label={cards[id].name}
+                aria-label={blot ? '泼墨糊牌 ' + (i + 1) : cards[id].name}
                 onClick={() => cast(i)}
                 disabled={busy}
                 style={
@@ -1140,6 +1199,20 @@ export function Battle(props: Controls) {
               >
                 <span className={'card ' + (cardCost(s, i) > s.energy ? 'tired' : '')}>
                   <CardFace id={id} cost={cardCost(s, i)} />
+                  {blot && (
+                    <svg className="ink-blot" viewBox="0 0 180 90" preserveAspectRatio="none">
+                      <path
+                        fill="#1a1714"
+                        d="M0 13L27 9 23 4 91 10 143 0 134 8 179 4 180 80 138 75 120 89 57 80 6 85Z"
+                      />
+                      <path
+                        fill="none"
+                        stroke="#42372a"
+                        strokeWidth="4"
+                        d="M10 35L154 17M18 41L112 29M138 52L35 64M101 66L161 58"
+                      />
+                    </svg>
+                  )}
                   {risk && <em className="tax-tag">连牌 +1 费</em>}
                   {hint && (
                     <span className={'spell-note' + (hint.denied ? ' denied' : '')}>

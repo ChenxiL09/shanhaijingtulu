@@ -4,6 +4,10 @@ import type { Clash } from './clash'
 import type { CustomSpeciesRecord, ReelState } from '../types/game'
 
 export interface SpeciesRecord extends CustomSpeciesRecord {
+  marks?: import('./shareCode').Trio<import('../types/game').SlotEnchantType>
+  leadElement?: import('../types/game').ElementType
+  originSeed?: number
+  casingId?: string
   growth?: number
   ashAttack?: number
   bossName?: string
@@ -12,6 +16,7 @@ export interface SpeciesRecord extends CustomSpeciesRecord {
 }
 
 export interface Bargains {
+  sharedParts?: string[]
   pinDebt?: number
   bloodPrice?: number
   melted?: number
@@ -49,6 +54,11 @@ export interface BattleState extends Required<BattleConfig>, Bargains {
   millMult: number
   lastElement?: import('../types/game').ElementType
   undo?: Omit<BattleState, 'undo'>
+  rival?: import('./duels').Rival
+  climate?: import('./ecology').Climate
+  hazard?: import('./hazards').Hazard
+  chain?: { pair: [number, number]; until: number }
+  blot?: number[]
   undoUsed?: boolean
   drawsMade?: number
   fortuneUsed?: boolean
@@ -189,7 +199,16 @@ export type VisualEvent =
   | { type: 'charm'; reel: number }
   | { type: 'devour'; amount: number }
   | { type: 'seal'; text: string }
-  | { type: 'strike'; result: Preview; lineup?: { ids: string[]; broken: boolean; relics: string[] } }
+  | {
+      type: 'strike'
+      result: Preview
+      lineup?: {
+        marks?: import('./shareCode').Trio<import('../types/game').SlotEnchantType>
+        ids: string[]
+        broken: boolean
+        relics: string[]
+      }
+    }
   | { type: 'evolve'; reel: number; partId: string }
   | { type: 'enemy'; damage: number; blocked: number; name: string }
   | { type: 'revive' }

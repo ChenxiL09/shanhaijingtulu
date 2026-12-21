@@ -37,6 +37,7 @@ const notes: Record<Path, string> = {
   sandbox: '三战定胜负，直面刑天',
 }
 export type Archive = {
+  duels?: { played: number; won: number }
   trials?: Record<string, number>
   ladders?: Record<
     string,
@@ -265,6 +266,9 @@ export function Home({
           <BookOpen size={22} />
           玩法指引
         </button>
+        <button className="gene-open" onClick={() => open('gene')}>
+          奇书共赏 · 基因签
+        </button>
         <button onClick={() => open('record')}>
           <ScrollText size={22} />
           战绩
@@ -395,7 +399,8 @@ export function RecordBook({ stats, appoint }: { stats: Archive; appoint: (id: s
         {challenges.length * 3} 星　　 天梯最高 {stats.tower} 层
       </p>
       <p>
-        最高伤害 {stats.best}　　 主线通关 {stats.clears} 次　　 每日残卷 {stats.daily} 胜
+        最高伤害 {stats.best}　　 主线通关 {stats.clears} 次　　 每日残卷 {stats.daily} 胜　　演武{' '}
+        {stats.duels?.won ?? 0} 胜 / {stats.duels?.played ?? 0} 场
       </p>
       <details className="almanac">
         <summary>

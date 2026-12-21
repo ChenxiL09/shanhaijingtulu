@@ -59,6 +59,8 @@ export function finishSteps(s: BattleState, p: Preview) {
     )
       return true
     switch (id) {
+      case 'remnant':
+        return s.reels.some((r) => valid(r) && s.sharedParts?.includes(currentPart(r).id))
       case 'gears':
         return p.flow.gears
       case 'cauldron':

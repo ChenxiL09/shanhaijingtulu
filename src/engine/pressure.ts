@@ -62,6 +62,7 @@ export function pressure(s: BattleState, strike?: Strike) {
     volleys,
     volleyDamage,
   })
+  if (s.rival) return field(s.intent.description)
   if (s.enemyId === 'qitu') {
     const volleys = s.turn % 3 === 0 ? 3 : 2
     return field(`三鸣 · 追击${volleys}次各${rules.followUp}，锁翼少一击，双克全断`, 0, volleys)
