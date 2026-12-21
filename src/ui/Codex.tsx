@@ -37,7 +37,7 @@ function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecip
         onClick={() => read(!reading)}
       >
         <Zodiac />
-        <Creature ids={pieces.map((p) => p.ids[0])} spirit={recipe.id} />
+        <Creature ids={pieces.map((p) => p.ids[0])} spirit={recipe.id} tier={3} />
         {reading && <span className="cx-verse">{recipe.loreText.replace('。', '。\n')}</span>}
         <BookOpen size={19} />
       </button>
@@ -156,6 +156,7 @@ function Species({ state, entries }: { state: BattleState; entries: SpeciesRecor
 }
 
 export function Codex({ state }: { state: BattleState }) {
+  const [page, turn] = useState(0)
   const [custom, showCustom] = useState(false)
   const entries = Object.values(state.customSpecies).sort(
     (a, b) =>
@@ -172,15 +173,23 @@ export function Codex({ state }: { state: BattleState }) {
         <button aria-pressed={custom} onClick={() => showCustom(true)}>
           <Feather /> 自创异种 <small>{entries.length}</small>
         </button>
+        {!custom &&
+          ['卷一', '卷二', '卷三'].map((t, i) => (
+            <button key={i} aria-pressed={i === page} onClick={() => turn(i)}>
+              {t}
+            </button>
+          ))}
       </nav>
       {custom ? (
         <Species state={state} entries={entries} />
       ) : (
         <>
           <div className="cx-scrolls">
-            {Object.values(recipes).map((recipe) => (
-              <Recipe key={recipe.id} recipe={recipe} state={state} />
-            ))}
+            {Object.values(recipes)
+              .slice(page * 4, page * 4 + 4)
+              .map((recipe) => (
+                <Recipe key={recipe.id} recipe={recipe} state={state} />
+              ))}
           </div>
           <div className="cx-legend">
             <span>

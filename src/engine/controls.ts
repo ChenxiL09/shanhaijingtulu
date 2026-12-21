@@ -50,7 +50,13 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
   const firstRoll = s.phase === 'initial'
   if (s.enemyId === 'zhuyin') s.daylight = !s.daylight
   if (!free && !s.spell.freeSpin) s.spinsLeft--
-  if (s.phase === 'modify') s.spell.respins++
+  if (s.phase === 'modify') {
+    s.spell.respins++
+    if (s.spell.respins === 2 && s.relics.includes('sundial')) {
+      s.energy++
+      if (!s.reels.some((r) => r.locked)) s.freeLocks++
+    }
+  }
   // A spell that rolls immediately has already paid for that roll. Leave
   // an earned free pull intact for the player's next manual action.
   s.spell.freeSpin = (free && s.spell.freeSpin) || !!(firstRoll && s.openRecast)
@@ -64,7 +70,7 @@ export function spin(s: BattleState, events: VisualEvent[], free = false) {
 
 export function charm(s: BattleState, events: VisualEvent[]) {
   const { reel, slot, prevented } = foxMove(s)
-  if (prevented) return
+  if (prevented || evaluateFormation(s).recipeId === 'baize') return
   events.push({ type: 'charm', reel })
   land(s, reel, slot, events)
 }
@@ -88,6 +94,7 @@ export function toggleLock(s: BattleState, reel: number, events: VisualEvent[]) 
 }
 
 function discard(s: BattleState, count: number) {
+  if (count > 0 && !s.spell.discards && s.relics.includes('ash')) s.energy++
   s.spell.discards += count
   for (const r of s.reels) {
     for (const slot of r.slots) {
@@ -330,7 +337,7 @@ export function playCard(s: BattleState, a: Extract<BattleAction, { type: 'card'
     default:
       return false
   }
-  if (taxed(s)) s.spell.casts = (s.spell.casts ?? 0) + 1
+  if (taxed(s) || s.relics.includes('inkPot')) s.spell.casts = (s.spell.casts ?? 0) + 1
   if (card.exhaust || (s.campaign && id === 'wild')) {
     s.exhaustPile.push(id)
     discard(s, 1)

@@ -26,7 +26,7 @@ import {
   machines,
   rules,
 } from '../data'
-import { Drum, Rail, Crank } from './Drum'
+import { Drum, Rail, Crank, usePull } from './Drum'
 import { matchup, foxMove } from '../engine/clash'
 import './relic.css'
 import { arcanaHint } from './arcanaPreview'
@@ -44,10 +44,14 @@ import { available, currentPart, suspenseAxis, evaluateFormation } from '../engi
 import { evolutionGoal } from '../engine/progression'
 import type { ReelState } from '../types/game'
 import { Beast, EnemyBeast, Zodiac, Corners, partArt, cardArt } from './Art'
+import { Ledger, forecast } from './Forecast'
+import { FiveButton } from './Compass'
+import { Resonance } from './Resonance'
 import { Impact } from './Impact'
 import type { Motion } from './motion'
 
 export type Panel =
+  | 'laws'
   | 'roots'
   | 'record'
   | 'choose'
@@ -70,6 +74,8 @@ type Controls = {
   busy: boolean
   speed: number
   simple?: boolean
+  inspect?: (type: 'cost' | 'attack' | null, pin?: boolean) => void
+  lesson?: number
   goal?: string
   warning?: string
   tier?: number
@@ -87,14 +93,22 @@ export function Gauge({ hp, max, loss = 0 }: { hp: number; max: number; loss?: n
   )
 }
 
-function Receipt({ state: s, motion, open }: Controls) {
+function Receipt({ state: s, motion, open, inspect }: Controls) {
   const result = motion.result || preview(s)
   const { formation: f, baseAttack, mult, xMult, hpDamage, shield, healing, selfDamage, damage } = result
   const blind = s.reels[0].blinded && !motion.result
   const waiting = s.phase === 'initial' && !motion.result
   const obscure = blind || waiting || !!motion.rolling.length
   return (
-    <button className={'receipt ' + f.kind} onClick={() => open('book')} aria-label="查看真灵配方">
+    <button
+      className={'receipt ' + f.kind}
+      onClick={() => (obscure ? open('book') : inspect?.('attack', true))}
+      aria-label="查看攻防与倍率明细"
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse' && !obscure) inspect?.('attack')
+      }}
+      onPointerLeave={() => inspect?.(null)}
+    >
       <div className="cap"> {s.phase === 'initial' ? '本 命 兽 形' : '当 前 成 形'} </div>
       <div className="shape-name" style={{ fontSize: f.name.length > 5 ? 30 : 48 }}>
         {waiting ? '待唤醒' : blind ? '无相' : f.name}
@@ -139,11 +153,13 @@ function Receipt({ state: s, motion, open }: Controls) {
       <div className="meter guard">
         <Shield />
         <span>预计护盾</span>
-        <strong>{obscure ? '–' : shield}</strong>
+        <strong className={shield >= 10000 ? 'big-value' : ''}>{obscure ? '–' : shield}</strong>
       </div>
       {!obscure && (
         <div className="extra">
-          {damage !== hpDamage ? '实际损血 ' + Math.min(s.enemyHp, hpDamage) + '　' : ''}
+          {damage !== hpDamage || hpDamage > s.enemyHp
+            ? '实际损血 ' + Math.min(s.enemyHp, hpDamage) + '　'
+            : ''}
           {healing ? '回复 ' + healing : ''}
           {selfDamage ? ' 自损 ' + selfDamage : ''}
         </div>
@@ -152,6 +168,28 @@ function Receipt({ state: s, motion, open }: Controls) {
   )
 }
 
+const traits: Record<string, string> = {
+  xingxing: '受伤后下回合少转一次',
+  lushu: '长鸣蓄盾，下一招冲锋',
+  yulu: '留一转或相生穿雨幕',
+  cangfeng: '收翼留转，展翼重转',
+  gudiao: '偶数回合塞入腐骨',
+  gudiaoElite: '偶数回合塞入腐骨',
+  fox: '出击前拨歪未锁目标',
+  xingtian: '断首强化躯，半血披甲',
+  qiongqi: '纯血生盾，杂交克敌',
+  baihu: '先蓄盾，后猛扑',
+  zheng: '横扫后冲撞附盾',
+  dijiang: '偶数回合盲转',
+  taotie: '连锁同槽会被吞噬',
+  luwu: '奉律则破招，伤害翻倍',
+  xuanwu: '玄甲蓄盾，蛇击穿盾',
+  zhuyan: '撼地后飞石重击',
+  xiangliu: '吐息接洪流护体',
+  gonggong: '次回合起逆序结算',
+  zhuyin: '每转交换昼夜',
+  chaos: '初封古方，后映镜像',
+}
 function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
   const e = enemies[s.enemyId]
   const p = motion.result ?? preview(s)
@@ -207,7 +245,12 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
           }
         />
       </div>
-      <button className="villain" onClick={() => open('log')} aria-label="敌方意图与交战记录">
+      <button
+        data-inspect={e.name + '　' + e.description + '　' + pressureHint(s)}
+        className="villain"
+        onClick={() => open('log')}
+        aria-label="敌方意图与交战记录"
+      >
         <div className="cap">
           {e.rank === 'boss' ? '镇卷之神' : e.rank === 'elite' ? '劫云精英' : '凡兽拦路'}
           {stage}
@@ -254,9 +297,10 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
         </div>
         {alert && <div className="alert">{alert}</div>}
         {reveal && c.next && <div className="foretell">下招　{c.next}</div>}
-        {!reveal && !alert && <div className="enemy-skill">{e.description}</div>}
+        <div className="enemy-skill">{traits[e.id]}</div>
+        {s.sigil && s.turn === 1 && <strong className="seal-risk">劫印 · 转尽失 8，双克免</strong>}
         <div className="tip">
-          {e.description}
+          {s.intent.description !== e.description ? s.intent.description : '查看下一招与过往交锋'}
           <br />
           点击查看战报
         </div>
@@ -325,7 +369,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
         : '迎战' + s.intent.name + '　·　留意' + elementNames[duel.weakTo] + '系部位'
     if (s.reels[0].blinded) return '帝江盲转 · 听声辨形'
     if (warning) return warning
-    if (s.enemyId === 'fox' && !foxMove(s).prevented)
+    if (s.enemyId === 'fox' && now.formation.recipeId !== 'baize' && !foxMove(s).prevented)
       return '锁住' + axisNames[s.reels[foxMove(s).reel].axis] + '轴可防魅惑　·　预览已计入干扰'
     if (now.clash.lethal) return '此击后气运将尽　·　可用双克破招或补盾'
     if (now.formation.kind === 'spirit' || now.formation.kind === 'custom')
@@ -361,13 +405,14 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     return actions[canSpin(s) ? 1 : 2]
   }
   const starter = s.phase === 'initial'
+  const pull = usePull<HTMLDivElement>(!starter || busy, simple, () => play({ type: 'spin' }))
   const lock = (i: number) => {
-    if (starter) return notify('先转动造化轮，再选要保留的部位')
+    if (starter) return
     if (!s.freeLocks && !s.reels[i].locked) return notify('锁魂钉已用尽，试试「镇魂锁」或解开一轴')
     play({ type: 'lock', reel: i })
   }
   return (
-    <div className={'wheel-bed count' + s.reels.length + (s.reversed ? ' tilted' : '')}>
+    <div {...pull} className={'wheel-bed count' + s.reels.length + (s.reversed ? ' tilted' : '')}>
       <div className="instruction">
         <span />
         <div>{hint()}</div>
@@ -398,7 +443,25 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                 hidden ? 'broken' : '',
               ].join(' ')}
               key={r.axis}
-              disabled={!available(r) || busy}
+              data-inspect={
+                hidden
+                  ? '部位已遮蔽'
+                  : p.name +
+                    '　' +
+                    elementNames[p.element] +
+                    ' · ' +
+                    genusNames[p.genus] +
+                    '　攻 ' +
+                    (p.baseAttack + slot.permAttackBonus) +
+                    '　盾 ' +
+                    (p.baseShield + slot.permShieldBonus) +
+                    '　倍率 +' +
+                    format(p.addMult + slot.permMultBonus) +
+                    '　' +
+                    (p.description ?? p.loreFragment) +
+                    (slot.enchant !== 'none' ? '　' + enchants[slot.enchant].description : '')
+              }
+              disabled={(!starter && !available(r)) || busy}
               onClick={() => lock(i)}
               aria-label={axisNames[r.axis] + '轴' + (r.locked ? '解锁' : '锁定')}
               aria-pressed={r.locked}
@@ -709,11 +772,28 @@ function Target({
 
 export function Battle(props: Controls) {
   const { state: s, play, open, busy, notify, motion } = props
+  const [ledger, peek] = useState<'cost' | 'attack' | null>(null)
+  const [pinned, pin] = useState<'cost' | 'attack' | null>(null)
+  const [hover, over] = useState(-1)
+  function inspect(type: 'cost' | 'attack' | null, stay = false) {
+    if (props.lesson != null) return
+    if (stay) {
+      pin(type === pinned ? null : type)
+      peek(null)
+    } else peek(type)
+  }
+  useEffect(() => {
+    if (busy) {
+      pin(null)
+      over(-1)
+      peek(null)
+    }
+  }, [busy])
   const [target, setTarget] = useState<number | null>(null)
   const initial = s.phase === 'initial'
   function cast(index: number) {
     const id = s.hand[index]
-    if (!id || busy) return
+    if (!id || busy || (props.lesson != null && (props.lesson !== 4 || index !== 2))) return
     if (initial) return notify('先转动造化轮，再用手牌改命')
     if (cardCost(s, index) > s.energy) return notify('灵气不足')
     const note = arcanaHint(s, index)
@@ -724,7 +804,11 @@ export function Battle(props: Controls) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (busy || e.repeat || e.ctrlKey || e.altKey || e.metaKey || s.pendingSpecies) return
-      if (e.key === 'Escape') setTarget(null)
+      if (e.key === 'Escape') {
+        setTarget(null)
+        pin(null)
+        peek(null)
+      }
       if (target !== null || document.querySelector('.veil')) return
       if (e.code === 'Space') {
         e.preventDefault()
@@ -744,7 +828,8 @@ export function Battle(props: Controls) {
   const spacing = Math.min(183, 598 / Math.max(1, len - 1))
   const glow = motion.cue
   const readout = motion.result || preview(s)
-  const spirit = (motion.result?.formation ?? evaluateFormation(s)).recipeId
+  const form = motion.result?.formation ?? evaluateFormation(s)
+  const spirit = form.recipeId
   const cl = readout.clash
   const visible = !s.reels[0].blinded && !motion.rolling.length
   const lethal = visible && !initial && (cl.lethal || !!props.warning)
@@ -759,21 +844,22 @@ export function Battle(props: Controls) {
         ' foe-' +
         s.enemyId +
         (s.daylight ? ' daylight' : '') +
-        (spirit ? ' manifest' : '')
+        (spirit || form.kind === 'custom' ? ' manifest' : '')
       }
     >
       <div className="arena">
         <Zodiac />
+        <FiveButton />
         <div className="dais" />
         <div className="animal">
           <Beast reels={s.reels} spirit={spirit} tier={props.tier} />
         </div>
-        <Receipt {...props} />
+        <Receipt {...props} inspect={inspect} />
         <Enemy {...props} />
         <Impact motion={motion} speed={props.speed} state={s} simple={props.simple} />
         {motion.skill && <div className="skill-banner">{motion.skill}</div>}
         {motion.caption && (
-          <div className="callout" key={motion.cue === 'striking' ? 'impact' : motion.caption}>
+          <div className="callout" key={motion.caption}>
             {motion.caption}
           </div>
         )}
@@ -781,12 +867,21 @@ export function Battle(props: Controls) {
           <div className={'stamp' + (motion.stamp.length > 6 ? ' long' : '')}>{motion.stamp}</div>
         )}
       </div>
+      <Resonance
+        items={motion.highlights}
+        speed={props.speed}
+        simple={props.simple}
+        reset={!!motion.rolling.length || glow === 'striking' || glow === 'seal-hit'}
+      />
       <div className="console" />
       {props.goal && <div className="battle-goal">{props.goal}</div>}
       {pressureHint(s) && !busy && (
         <div className={'decree' + (visible && !initial && cl.recoil ? ' warning' : '')}>
           {visible && !initial && readout.lawMet ? '奉律 · 伤害翻倍，天罚中止' : pressureHint(s)}
         </div>
+      )}
+      {!busy && !initial && visible && target === null && (ledger || pinned) && (
+        <Ledger state={s} type={(ledger || pinned)!} />
       )}
       <Resources {...props} />
       <Reels {...props} />
@@ -795,10 +890,24 @@ export function Battle(props: Controls) {
         <div className="hand">
           {s.hand.map((id, i) => {
             const d = i - (len - 1) / 2
-            const hint = !initial && !busy ? arcanaHint(s, i) : undefined
+            const hint = !initial && !busy && hover === i ? forecast(s, i) : undefined
+            const risk =
+              taxed(s) && (s.spell.casts ?? 0) >= 2 && cardCost(s, i) <= s.energy && !arcanaHint(s, i)?.denied
             return (
               <button
                 className="grip"
+                onMouseEnter={() => over(i)}
+                onMouseLeave={() => over(-1)}
+                onFocus={() => over(i)}
+                onBlur={() => over(-1)}
+                data-inspect={
+                  cards[id].name +
+                  '　' +
+                  cardCost(s, i) +
+                  ' 灵气　' +
+                  cards[id].description +
+                  (risk ? '　反噬 −8 气运' : '')
+                }
                 key={id + i + s.turn}
                 aria-label={cards[id].name}
                 onClick={() => cast(i)}
@@ -814,6 +923,7 @@ export function Battle(props: Controls) {
               >
                 <span className={'card ' + (cardCost(s, i) > s.energy ? 'tired' : '')}>
                   <CardFace id={id} cost={cardCost(s, i)} />
+                  {risk && <em className="tax-tag">反噬 −8 气运</em>}
                   {hint && (
                     <span className={'spell-note' + (hint.denied ? ' denied' : '')}>
                       <b>
@@ -841,13 +951,26 @@ export function Battle(props: Controls) {
         />
         <button
           aria-label="造化成形出击"
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') inspect('cost')
+          }}
+          onPointerLeave={() => inspect(null)}
           className={'attack-btn' + (lethal ? ' danger' : '')}
           disabled={initial || busy}
           onClick={() => play({ type: 'attack' })}
         >
           <Swords size={30} />
           出击
-          {!initial && visible && !busy && (
+        </button>
+        {visible && !initial && !busy && (
+          <button
+            className="check-hp"
+            onClick={() => inspect('cost', true)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') inspect('cost')
+            }}
+            onPointerLeave={() => inspect(null)}
+          >
             <small className={lethal || cl.hpAfter < s.hp ? 'red-ink' : 'defended'}>
               {props.warning
                 ? '将判失败'
@@ -863,8 +986,10 @@ export function Battle(props: Controls) {
                           ? '打断反击'
                           : '可抵御'}
             </small>
-          )}
-        </button>
+
+            <span>气运明细</span>
+          </button>
+        )}
         <button className="lookup" onClick={() => open('book')}>
           <BookOpen size={19} /> 真灵配方
         </button>

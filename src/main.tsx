@@ -1,8 +1,9 @@
-import { blankLegacy, getLabel, type Gear } from './engine/legacy'
+import { memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
+import { Tutorial } from './ui/Tutorial'
 import { Orbit } from 'lucide-react'
 import { Home, emptyArchive, type Archive, type Path } from './ui/Home'
 import { challenges } from './data/challenges'
-import { challengeGoal, restoreJourney } from './engine/journey'
+import { markLine, challengeGoal, restoreJourney } from './engine/journey'
 import { art } from './ui/artSource'
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -26,6 +27,8 @@ import { Promote } from './ui/Codex'
 import { Journey } from './ui/Journey'
 import './ui/base.css'
 import './ui/battle.css'
+import { Inspection, legacyKey } from './ui/Saves'
+import './ui/details.css'
 
 function Header({
   j,
@@ -74,9 +77,18 @@ function Header({
           命星　{j.points ?? 0}
         </button>
       )}
+      {j.mode === 'campaign' && (
+        <button className="laws" onClick={() => open('laws')}>
+          游历法则<small>{markLine(j)}</small>
+        </button>
+      )}
       <div className="relics">
         {s.relics.map((id) => (
-          <button key={id} onClick={() => open('reels')}>
+          <button
+            key={id}
+            data-inspect={relics[id].name + '　' + relics[id].description}
+            onClick={() => open('reels')}
+          >
             <img width="34" height="34" src={art('items/' + id)} alt={relics[id].name} />
             <div className="tip">
               {relics[id].name}
@@ -135,19 +147,26 @@ function read<T>(key: string, fallback: T): T {
 }
 function library() {
   const slots: Slots = {}
+  const saved = read<JourneyState['legacy']>(legacyKey, undefined)
   const last = read<JourneyState | null>(storageKey, null)
   const active = read<Path>('shanhai.active', last?.mode || 'campaign')
   for (const name of ['campaign', 'sandbox', 'tower', 'daily', 'challenge'] as const) {
     const value = name === active && last ? last : read<JourneyState | null>('shanhai.slot.' + name, null)
-    if (value?.battle?.reels?.length && value.map) slots[name] = restoreJourney(value)
+    if (value?.battle?.reels?.length && value.map)
+      slots[name] = restoreJourney(name === 'campaign' && saved ? { ...value, legacy: saved } : value)
   }
-  return { slots, active }
+  const legacy = saved ?? slots.campaign?.legacy ?? blankLegacy()
+  legacy.treasures = Array.from(
+    new Set([...(legacy.treasures ?? []), ...Object.values(slots).flatMap((j) => j.battle.relics)]),
+  )
+  return { slots, active, legacy }
 }
 function zoom() {
   const { innerWidth: w, innerHeight: h } = window
+  const sideways = matchMedia('(orientation: portrait) and (pointer: coarse)').matches
   document.documentElement.style.setProperty(
     '--scale',
-    String(Math.min(Math.max(w, h) / 1600, Math.min(w, h) / 900)),
+    String(Math.min((sideways ? h : w) / 1600, (sideways ? w : h) / 900)),
   )
 }
 zoom()
@@ -175,11 +194,30 @@ function maxTrial() {
 
 function App() {
   const [shelf] = useState(library)
+  const [legacy, remember] = useState(shelf.legacy)
+  useEffect(() => {
+    try {
+      // Commit the shared record before removing the old inline copy.
+      localStorage.setItem(legacyKey, JSON.stringify(shelf.legacy))
+      if (shelf.slots.campaign) {
+        const saved = JSON.stringify({ ...shelf.slots.campaign, legacy: undefined })
+        localStorage.setItem('shanhai.slot.campaign', saved)
+        if (shelf.active === 'campaign') localStorage.setItem(storageKey, saved)
+      }
+    } catch {
+      notify('传承未能保存，请导出存档')
+    }
+  }, [shelf])
   const [equipment, equip] = useState(() => read<Record<string, Gear>>('shanhai.v3.equip', {}))
   const [active, activate] = useState<Path>(shelf.active)
   const [route, select] = useState<Path>(shelf.active)
   const [onTitle, showTitle] = useState(true)
-  const [stats, record] = useState<Archive>(() => read(archiveKey, emptyArchive))
+  const [stats, record] = useState<Archive>(() => {
+    const found = read(archiveKey, emptyArchive)
+    for (const j of Object.values(shelf.slots))
+      found.species = memorials(found.species, j.battle.customSpecies ?? {})
+    return found
+  })
   const [j, set] = useState(() => shelf.slots[active] ?? createJourney({ seed: 2026 }))
   const unfinished = (p: Path) => shelf.slots[p] && shelf.slots[p]?.scene !== 'ending'
   const recent = unfinished(active) ? active : (Object.keys(shelf.slots) as Path[]).find(unfinished)
@@ -197,6 +235,7 @@ function App() {
       if (recent) resume(recent)
       return
     }
+    acknowledge()
     select(p)
     open(p === 'challenge' ? 'choose' : 'start')
   }
@@ -205,6 +244,21 @@ function App() {
     toast('')
     open(null)
     showTitle(true)
+  }
+  const [lesson, teach] = useState(false)
+  const [invite, offer] = useState(() => !read('shanhai.tutorial', false))
+  function acknowledge() {
+    offer(false)
+    try {
+      localStorage.setItem('shanhai.tutorial', 'true')
+    } catch {
+      offer(false)
+    }
+  }
+  function tutorial() {
+    acknowledge()
+    open(null)
+    teach(true)
   }
   const [panel, open] = useState<Panel | null>(null)
   const [prefs, setPrefs] = useState(readPrefs)
@@ -247,7 +301,14 @@ function App() {
     try {
       if (onTitle) return
       shelf.slots[active] = j
-      const saved = JSON.stringify(j)
+      const l = active === 'campaign' && j.legacy ? j.legacy : legacy
+      const treasures = Array.from(new Set([...(legacy.treasures ?? []), ...j.battle.relics]))
+      if (l !== legacy || treasures.length !== (legacy.treasures?.length ?? 0)) {
+        const update = { ...l, treasures }
+        localStorage.setItem(legacyKey, JSON.stringify(update))
+        remember(update)
+      }
+      const saved = JSON.stringify(active === 'campaign' ? { ...j, legacy: undefined } : j)
       localStorage.setItem(storageKey, saved)
       localStorage.setItem('shanhai.active', JSON.stringify(active))
       localStorage.setItem('shanhai.slot.' + active, saved)
@@ -263,7 +324,12 @@ function App() {
   }, [j, active, onTitle, stats])
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (lesson) {
+        if (e.key === 'Escape') teach(false)
+        return
+      }
       if (e.key === 'Escape') {
+        if (e.defaultPrevented || document.querySelector('.workshop,.confirm-replace,.inspection')) return
         if (panel) open(null)
         else if (!onTitle && !running.current && !s.pendingSpecies && !document.querySelector('.target'))
           open('settings')
@@ -272,7 +338,7 @@ function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [prefs, panel, onTitle, s])
+  }, [prefs, panel, onTitle, s, lesson])
   function notify(message: string) {
     toast(message)
     clearTimeout(timer.current)
@@ -299,12 +365,16 @@ function App() {
       const next = afterBattle({ ...j, battle: after }, events)
       const strike = events.find((e) => e.type === 'strike')
       const ended = next.scene === 'ending' && next.battle.phase === 'won'
-      if (strike || ended || next.wins > j.wins) {
+      if (strike || ended || next.wins > j.wins || a.type === 'promote') {
         const appeared = strike?.result.formation.recipeId
         if (appeared && !stats.seals.includes(appeared))
           notify('守卷真灵「' + recipes[appeared].name + '」已解锁　·　标题战绩中可更换')
         record((old) => {
-          const copy = { ...old, best: Math.max(old.best, strike?.result.hpDamage ?? 0) }
+          const copy = {
+            ...old,
+            species: memorials(old.species, after.customSpecies),
+            best: Math.max(old.best, strike?.result.hpDamage ?? 0),
+          }
           const id = strike?.result.formation.recipeId
           if (id && !old.seals.includes(id)) copy.seals = [...old.seals, id]
           if (next.wins > j.wins && !old.slain.includes(s.enemyId)) copy.slain = [...old.slain, s.enemyId]
@@ -353,10 +423,16 @@ function App() {
         className={'game act' + j.act + (prefs.motion ? '' : ' simple') + (unlocked ? ' illuminated' : '')}
       >
         <SpriteFilter />
+        <Inspection />
         <div className="sky" />
-        {onTitle ? (
+        {lesson ? (
+          <Tutorial speed={speed} simple={!prefs.motion} exit={() => teach(false)} />
+        ) : onTitle ? (
           <Home
             stats={stats}
+            invite={invite}
+            tutorial={tutorial}
+            dismiss={acknowledge}
             mode={recent || active}
             hasSave={!!recent}
             launch={launch}
@@ -423,14 +499,11 @@ function App() {
                     goalForecast?.progress ||
                     challengeGoal(j) ||
                     (j.mode === 'campaign'
-                      ? '山海残印　' +
-                        j.seals +
-                        ' / 3　·　' +
-                        (j.act === 4
-                          ? '重封混沌'
-                          : j.seals >= 3
-                            ? '三印已齐，降伏卷末神兽'
-                            : '在造物坛铭刻残印')
+                      ? j.act === 4
+                        ? '重封混沌'
+                        : j.seals >= 3
+                          ? '三印已齐，降伏卷末神兽'
+                          : markLine(j, true)
                       : undefined)
                   }
                   simple={!prefs.motion}
@@ -455,10 +528,11 @@ function App() {
         {panel && (
           <Panels
             journey={j}
-            legacy={shelf.slots.campaign?.legacy ?? blankLegacy()}
+            legacy={legacy}
             equipment={equipment}
             equip={(id, g) => {
               const updated = { ...equipment, [id]: g }
+              if (JSON.stringify(basicGear(id)) === JSON.stringify(g)) delete updated[id]
               equip(updated)
               sound('evolve')
               try {
@@ -475,6 +549,7 @@ function App() {
               }
             }}
             panel={panel}
+            tutorial={tutorial}
             open={open}
             restart={restart}
             prefs={prefs}
@@ -495,6 +570,7 @@ function App() {
             route={route}
             home={home}
             onTitle={onTitle}
+            previous={shelf.slots[route]}
             resume={unfinished(route) ? () => resume(route) : undefined}
             targetLevel={!onTitle && j.mode === 'challenge' ? j.level : undefined}
           />

@@ -1,0 +1,120 @@
+.resonance,
+.resonance canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 13;
+}
+.resonance canvas {
+  z-index: 0;
+}
+.proclamation,
+.fracture {
+  opacity: 0;
+  position: absolute;
+  text-align: center;
+  font: 76px/1.2 var(--brush);
+  color: #ffe8ac;
+  text-shadow:
+    1px 4px #401200,
+    0 0 16px #d78227;
+  letter-spacing: 4px;
+}
+.proclamation {
+  top: 223px;
+  left: 303px;
+  width: 994px;
+  padding: 20px 0;
+  background: linear-gradient(90deg, transparent, #100b09ec 24% 76%, transparent);
+  clip-path: polygon(
+    1% 36%,
+    14% 30%,
+    4% 18%,
+    50% 3%,
+    86% 6%,
+    78% 11%,
+    100% 12%,
+    90% 50%,
+    94% 84%,
+    58% 96%,
+    68% 93%,
+    15% 97%,
+    22% 88%,
+    1% 86%
+  );
+}
+.fracture {
+  margin: -44px;
+  border: 5px double #ffd69c;
+  outline: 3px solid #b42b1b;
+  background: #ba2415;
+  color: #ffecd1;
+  font-size: 68px;
+  width: 90px;
+  height: 90px;
+  transform: rotate(13deg);
+  clip-path: polygon(0 0, 70% 0, 55% 39%, 78% 0, 100% 0, 100% 100%, 5% 100%, 43% 76%, 0 93%);
+}
+.combat:has(.suspense.rolling) .arena {
+  filter: brightness(0.56);
+}
+.reel.rolling.suspense {
+  box-shadow:
+    0 0 28px #ff4807,
+    0 0 6px 4px #ffcf67;
+  z-index: 1;
+}
+.reel.rolling.suspense:after {
+  content: '';
+  position: absolute;
+  inset: -34px 0 99%;
+  background: repeating-radial-gradient(
+    ellipse 13px 40px at 50% 123%,
+    #fff0b2 3%,
+    #ff8224 22%,
+    transparent 67%
+  );
+  filter: drop-shadow(0 -6px 7px #ff5300);
+  mask: linear-gradient(transparent, #000);
+  animation: kindle calc(0.18s / var(--pace)) ease-out infinite alternate;
+}
+@keyframes kindle {
+  to {
+    transform: scaleY(1.6) skew(-12deg);
+    filter: brightness(1.3) drop-shadow(0 -6px 6px #ff4800);
+  }
+}
+.striking .callout {
+  animation: punctuate calc(0.3s / var(--pace)) cubic-bezier(0.08, 0.85, 0.24, 1) both;
+}
+@keyframes punctuate {
+  0% {
+    scale: 1.68;
+  }
+  35% {
+    scale: 0.88;
+  }
+  70% {
+    scale: 1.14;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.combat:has(.stamp) .arena:before,
+.combat.striking.manifest .arena:before {
+  content: '';
+  position: absolute;
+  inset: -84px 0 -415px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 48% 35%, transparent 14%, #130709a1 60%, #050202ec);
+  z-index: 3;
+}
+.combat .stamp {
+  font-size: 106px;
+  color: #ffe5b0;
+  background: #ae2618e6;
+}
+.combat .stamp.long {
+  font-size: 70px;
+}

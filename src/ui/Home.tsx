@@ -14,7 +14,10 @@ import type { JourneyState } from '../engine/journey'
 import { challengeChapters, challenges } from '../data/challenges'
 import { enemies, machines, recipes } from '../data'
 import { art } from './artSource'
-import { Zodiac } from './Art'
+import { talents } from '../data/naming'
+import type { Memorial } from '../engine/legacy'
+import { parts } from '../data'
+import { Creature, Totem, Zodiac } from './Art'
 import { sound } from './audio'
 import type { Panel } from './Battle'
 import './home.css'
@@ -41,6 +44,7 @@ export type Archive = {
   slain: string[]
   seals: string[]
   guardian?: string
+  species?: Record<string, Memorial>
   clears: number
   daily: number
 }
@@ -127,7 +131,13 @@ export function Home({
   simple,
   toggle,
   paused,
+  invite,
+  tutorial,
+  dismiss,
 }: {
+  invite: boolean
+  tutorial: () => void
+  dismiss: () => void
   stats: Archive
   mode: Path
   hasSave: boolean
@@ -164,17 +174,20 @@ export function Home({
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  const sentinel = stats.species?.[stats.guardian ?? '']
   return (
     <div className="home">
       <div className="landscape" />
       <div className="red-sun" />
       <Zodiac />
-      {stats.guardian ? (
-        <img
-          src={art('spirits/' + stats.guardian)}
-          className={'mountain-soul companion ' + stats.guardian}
-          alt={recipes[stats.guardian].name}
-        />
+      {sentinel ? (
+        <div className="mountain-soul companion guardian">
+          <Creature tier={4} ids={sentinel.partIds} />
+        </div>
+      ) : stats.guardian && recipes[stats.guardian] ? (
+        <div className={'mountain-soul companion guardian ' + stats.guardian}>
+          <Totem id={stats.guardian} />
+        </div>
       ) : (
         <img src={art('beast')} className="mountain-soul" alt="白虎镇山" />
       )}
@@ -212,11 +225,23 @@ export function Home({
             </svg>
             <span className="scribe">✦</span>
             <b>{id === 'resume' ? '继续上局' : modes[id]}</b>
-            <small>{id === 'resume' ? modes[mode] : notes[id]}</small>
+            {id === 'sandbox' ? (
+              <em className="recommend">新手推荐</em>
+            ) : (
+              <small>{id === 'resume' ? modes[mode] : notes[id]}</small>
+            )}
           </button>
         ))}
       </nav>
+      {invite && (
+        <aside className="invite">
+          <strong>初入山海</strong>
+          <button onClick={tutorial}>五步学会造化轮</button>
+          <button onClick={dismiss}>跳过</button>
+        </aside>
+      )}
       <div className="footnotes">
+        <button onClick={tutorial}>新手引导</button>
         <button onClick={() => open('help')}>
           <BookOpen size={22} />
           玩法
@@ -279,6 +304,7 @@ export function SelectTrial({
             >
               <i>{q.level > unlocked ? <LockKeyhole size={23} /> : String(q.level).padStart(2, '0')}</i>
               {q.name}
+              {q.level === 1 && <em className="recommend">新手推荐</em>}
               <span>
                 {[1, 2, 3].map((x) => (
                   <Star key={x} size={16} fill={(stats.stars[q.level] ?? 0) >= x ? 'currentColor' : 'none'} />
@@ -337,7 +363,7 @@ export function RecordBook({ stats, appoint }: { stats: Archive; appoint: (id: s
               className={(stats.guardian ?? '') === id ? 'marked' : ''}
               onClick={() => appoint(id)}
             >
-              <img src={art(id ? 'spirits/' + id : 'beast')} alt="" />
+              {id ? <Totem id={id} /> : <img src={art('beast')} alt="" />}
               {id ? recipes[id].name : '白虎'} {!unlocked && <LockKeyhole size={15} />}
             </button>
           )
@@ -358,5 +384,48 @@ export function RecordBook({ stats, appoint }: { stats: Archive; appoint: (id: s
           })}
       </div>
     </div>
+  )
+}
+
+export function Bestiary({ stats, appoint }: { stats: Archive; appoint: (id: string) => void }) {
+  const entries = Object.entries(stats.species ?? {}).reverse()
+  const [key, select] = useState(entries[0]?.[0])
+  const r = stats.species?.[key]
+  if (!r)
+    return (
+      <div className="cx-empty">
+        <ScrollText size={63} />
+        <strong>此卷静候赐名</strong>
+        <p>以同一组首、躯、尾出击三次，赐名后收入此卷。归墟邪匣仅需两次。</p>
+      </div>
+    )
+  const talent = talents[r.bonusTalentId as keyof typeof talents]
+  return (
+    <section className="heirlooms">
+      <aside>
+        {entries.map(([k, entry]) => (
+          <button key={k} aria-pressed={key === k} onClick={() => select(k)}>
+            {entry.name}
+            <small>{talents[entry.bonusTalentId as keyof typeof talents].name}</small>
+          </button>
+        ))}
+      </aside>
+      <div className="ancestor">
+        <Zodiac />
+        <Creature key={key} ids={r.partIds} tier={4} />
+        <strong>{r.name}</strong>
+        <p>{r.partIds.map((id) => parts[id].name).join(' · ')}</p>
+      </div>
+      <article>
+        <h3>{talent.name}</h3>
+        <p>{talent.description}</p>
+        <strong>单击最高　{r.maxDamageDealt}</strong>
+        <p>斩将　{r.bosses?.map((id) => enemies[id].name).join('、') || '尚未斩杀首领'}</p>
+        <p>{r.lore}</p>
+        <button className="j-confirm" onClick={() => appoint(key)}>
+          {stats.guardian === key ? '已在守卷' : '设为守卷灵兽'}
+        </button>
+      </article>
+    </section>
   )
 }

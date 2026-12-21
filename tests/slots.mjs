@@ -10,6 +10,9 @@ const browser = await chromium.launch(
 )
 const p = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 const errors = []
+p.on('console', (m) => {
+  if (['warning', 'error'].includes(m.type())) errors.push(m.text())
+})
 p.on('pageerror', (e) => errors.push(e.message))
 p.on('requestfailed', (r) => errors.push(r.url().slice(0, 180)))
 p.setDefaultTimeout(15000)
@@ -59,6 +62,7 @@ try {
     await click('.path-' + id)
     if (id === 'challenge') await click('.trial-path .confirm')
     else {
+      if (id === 'campaign') await click('.begin summary')
       if (id === 'daily') assert.equal(await p.getByLabel('山海之种').isDisabled(), true)
       else await p.getByLabel('山海之种').fill('320')
       await click('.begin .confirm')

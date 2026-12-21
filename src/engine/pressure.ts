@@ -41,8 +41,14 @@ export function pressureTurn(s: BattleState) {
 export const taxed = (s: BattleState) => s.campaign && enemies[s.enemyId].rank !== 'normal'
 export const taxRate = 8
 export const bloodCost = (s: BattleState) => (taxed(s) ? Math.max(0, (s.spell.casts ?? 0) - 2) * taxRate : 0)
+export const sealCost = (s: BattleState, counters: number) =>
+  s.sigil && s.turn === 1 && !s.spinsLeft && !s.spell.freeSpin && counters < 2 ? 8 : 0
 export function pressure(s: BattleState, strike?: Strike) {
-  const field = (hint: string, recoil = 0, volleys = 0) => ({ hint, recoil: recoil + bloodCost(s), volleys })
+  const field = (hint: string, recoil = 0, volleys = 0) => ({
+    hint,
+    recoil: recoil + bloodCost(s) + sealCost(s, strike?.counters ?? 0),
+    volleys,
+  })
   if (!s.campaign) return field('')
   const { enemyId, turn, reels, energy, stage } = s
   const pin = (i: number) => reels[i].locked && valid(reels[i])

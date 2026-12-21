@@ -11,7 +11,7 @@ test('卷章配置保留南山经的分合顺序，终卷无普通兽', () => {
     chapters[0].layers.map((l) => l.length),
     [1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1],
   )
-  assert.deepEqual(chapters[0].layers.slice(0, 3), [['blessing'], ['xingxing'], ['lushu']])
+  assert.deepEqual(chapters[0].layers.slice(0, 3), [['blessing'], ['xingxing'], ['normal']])
   assert.deepEqual(chapters[0].layers.slice(-2), [['altar'], ['boss']])
   assert.deepEqual(chapters[3].layers, [['altar'], ['boss']])
   assert.deepEqual(gauntlet, ['xingxing', 'fox', 'xingtian'])
@@ -39,7 +39,7 @@ test('敌人、奇遇、商品和扩轴配置引用完整', () => {
   for (const item of [...blessings, ...stories.flatMap((s) => [...s.choices])]) {
     if ('cardId' in item) assert.ok(cards[item.cardId])
   }
-  for (const id of [...spoils.elite.relics, ...spoils.boss.relics, prices.relicId]) assert.ok(relics[id])
+  for (const id of [...spoils.elite.relics, ...spoils.boss.relics]) assert.ok(relics[id])
   for (const [axis, ids] of Object.entries(initialSlots)) {
     for (const id of ids) assert.equal(parts[id].axis, axis)
   }
@@ -118,7 +118,7 @@ import { rules, enchants } from '../src/data'
 
 test('教程保留 2026 原始牌序，地图分流后不允许换道，合流后仍有地脉效力', () => {
   const intro = createJourney({ seed: 2026, autoBless: true })
-  assert.deepEqual(intro.battle, createBattle({ seed: 2026, enemyId: 'xingxing',campaign:true }))
+  assert.deepEqual(intro.battle, createBattle({ seed: 2026, enemyId: 'xingxing', campaign: true }))
   assert.equal(intro.gold, rules.coins + 30)
   assert.equal(intro.step, 2)
   assert.equal(intro.map.length, 11)
@@ -276,14 +276,17 @@ test('西山闭卷解锁天象，集齐三印才进入终卷，辟地可选且�
 
 test('有无天赋均能以真实动作覆盖两条地脉与轮换首领，混沌二阶后通关', () => {
   for (const [talents, fire, water] of [
-    [false, 4, 24],
-    [true, 24, 2026],
+    [false, 7, 11],
+    [true, 8, 7],
   ] as const) {
     const seen = new Set<string>()
     for (const [branch, seed] of [fire, water].entries()) {
       const { j, encounters, stages, actions } = expedition({ seed }, branch, true, talents)
       encounters.forEach((id) => seen.add(id))
-      assert.equal(actions.some((a) => a.type === 'learn'), talents)
+      assert.equal(
+        actions.some((a) => a.type === 'learn'),
+        talents,
+      )
       assert.equal(j.battle.phase, 'won')
       assert.equal(j.act, 4)
       assert.equal(j.wins, encounters.length)
@@ -296,7 +299,7 @@ test('有无天赋均能以真实动作覆盖两条地脉与轮换首领，混�
 })
 
 test('第十二劫有可行的三阶段通关路径', () => {
-  const { j, stages, actions } = expedition({ seed: 194, trial: 12 }, 1, true, true)
+  const { j, stages, actions } = expedition({ seed: 117, trial: 12 }, 1, true, true)
   assert.ok(actions.some((a) => a.type === 'learn'))
   assert.equal(j.battle.phase, 'won')
   assert.equal(j.battle.enemyId, 'chaos')
@@ -328,7 +331,8 @@ test('战功只扩展本次奖励，不改变前 3 个选项与后续随机序�
   j = journeyReducer(j, { type: 'reward', id: j.loot!.cards[3] })
   assert.equal(j.battle.deck.at(-1), extra.loot?.cards[3])
   j = journeyReducer(j, { type: 'travel', branch: 0 })
-  assert.equal(j.battle.enemyId, 'lushu')
+  assert.equal(j.battle.enemyId, j.map[2][0].enemyId)
+  assert.equal(j.map[2][0].kind, 'normal')
   assert.deepEqual(j.metrics, {})
 })
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { enemies } from '../src/data'
-import { chapterBlessings, chapters } from '../src/data/journey'
+import { chapterBlessings, chapters, wildlife } from '../src/data/journey'
 import {
   createBattle,
   startReel,
@@ -46,8 +46,9 @@ test('游历先保留入门资源，再减少基础转数与灵气，固定试�
   assert.equal(swift.spinsLeft, 2)
 })
 
-test('南山第八站雨鹿首回伤害减半，可以留转、留免费转或拼成相生穿透', () => {
-  assert.deepEqual(chapters[0].layers[7], ['yulu'])
+test('南山雨鹿首回伤害减半，可以留转、留免费转或拼成相生穿透', () => {
+  assert.deepEqual(chapters[0].layers[7], ['normal'])
+  assert.ok(wildlife[0].normal.includes('yulu'))
   const rain = field('yulu')
   const open = preview(rain)
   rain.spinsLeft = 0
@@ -66,8 +67,9 @@ test('南山第八站雨鹿首回伤害减半，可以留转、留免费转或�
   assert.equal(preview(cycle).xMult, preview({ ...cycle, campaign: false }).xMult)
 })
 
-test('西山火路第六站苍锋收翼留转或成真灵免反震，展翼重转可免追击', () => {
-  assert.deepEqual(chapters[1].layers[5], ['cangfeng', 'event'])
+test('西山苍锋收翼留转或成真灵免反震，展翼重转可免追击', () => {
+  assert.ok(wildlife[1].normal.includes('cangfeng'))
+  assert.deepEqual(chapters[1].layers[5], ['elite', 'event'])
   const bird = field('cangfeng')
   assert.equal(bird.intent.name, '收翼')
   assert.equal(preview(bird).clash.recoil, 0)

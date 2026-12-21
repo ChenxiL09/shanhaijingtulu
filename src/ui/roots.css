@@ -69,10 +69,47 @@ header:has(.root-button) .relics {
   background: linear-gradient(90deg, #1d2e2d, #183730, #1d2e2d);
   vertical-align: 6px;
 }
-.begin > .veil {
-  inset: -140px -180px;
-  background: radial-gradient(ellipse, #041011 58%, transparent 83%);
-  backdrop-filter: none;
+.studio-screen {
+  background: #081215;
+  z-index: 110;
+}
+.gear-current .numbered {
+  color: var(--gold);
+  font: 17px Georgia;
+}
+.game .gear-current button:has(.numbered) {
+  gap: 4px;
+  font-size: 16px;
+}
+.study .engrams {
+  height: 265px !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+}
+.study .engrams button {
+  height: 114px;
+  grid-template-rows: 31px 1fr;
+}
+.study .engrams small {
+  white-space: normal;
+  padding: 2px 8px;
+  line-height: 1.35;
+  text-align: left;
+}
+.register .engrams {
+  height: 429px !important;
+}
+.reading {
+  padding: 10px 18px;
+  background: #0a1111;
+  color: #f0ddaa;
+  font-size: 18px;
+  border-block: 1px solid #aa894e66;
+  margin-top: 12px;
+}
+.game .harvest {
+  background: #0c1719f7;
+  border: 1px solid #dfb968;
+  box-shadow: 0 6px 12px #0006;
 }
 .game .workshop,
 .game .panel-roots {

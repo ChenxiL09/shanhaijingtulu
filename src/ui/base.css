@@ -96,7 +96,7 @@ body {
   box-shadow: 0 0 120px #000;
   text-shadow: 0 2px 4px #000c;
 }
-@media (orientation: portrait) {
+@media (orientation: portrait) and (pointer: coarse) {
   .game {
     transform: rotate(90deg) scale(var(--scale));
   }
@@ -427,7 +427,8 @@ header .tip {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: 93px;
+  top: 19px;
+  white-space: nowrap;
   padding: 14px 54px;
   font-size: 21px;
   letter-spacing: 1px;

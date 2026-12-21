@@ -2,7 +2,8 @@ import { Workshop, Talents } from './Roots'
 import type { Legacy, Gear } from '../engine/legacy'
 import type { JourneyAction } from '../engine/journey'
 import { art, wheelKey } from './artSource'
-import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useState, useEffect } from 'react'
 import {
   CircleCheck,
   Clock3,
@@ -23,12 +24,16 @@ import { CardFace, PartInfo, type Panel } from './Battle'
 import { Corners, partArt } from './Art'
 import { RouteMap } from './Journey'
 import { Codex } from './Codex'
-import { modes, RecordBook, SelectTrial, type Archive, type Path } from './Home'
-import { tactics } from '../data/duels'
+import { Bestiary, modes, RecordBook, SelectTrial, type Archive, type Path } from './Home'
+import { Compass } from './Compass'
+import { basicGear } from '../engine/legacy'
+import { pressureHint } from '../engine/pressure'
+import { volumeNames } from '../data/journey'
 import { challenges } from '../data/challenges'
 import './panels.css'
 
 const titles: Record<Panel, string> = {
+  laws: '游历法则',
   roots: '命星图',
   map: '山海堪舆卷',
   record: '山海战绩',
@@ -44,8 +49,18 @@ const titles: Record<Panel, string> = {
   reels: '本命机匣',
 }
 type Open = (p: Panel | null) => void
-export type Preferences = { mute: boolean; music: boolean; speed: number; motion: boolean }
+import { SaveTools } from './Saves'
+import { Collection } from './Roots'
+export type Preferences = {
+  master?: number
+  effects?: number
+  mute: boolean
+  music: boolean
+  speed: number
+  motion: boolean
+}
 interface Props {
+  tutorial: () => void
   legacy: Legacy
   equipment: Record<string, Gear>
   equip: (machine: string, g: Gear) => void
@@ -63,6 +78,7 @@ interface Props {
   home: () => void
   onTitle: boolean
   resume?: () => void
+  previous?: JourneyState
   targetLevel?: number
 }
 
@@ -109,53 +125,78 @@ function ReelIndex({ s }: { s: BattleState }) {
   )
 }
 
-function Guide({ open }: { open: Open }) {
-  const pages = [
-    [Wind, '转动造化轮', '每回合先转一次，随机拼出本命兽。左侧显示当前攻防，敌方血条的浅色部分是预计损血。'],
-    [
-      LockKeyhole,
-      '锁轴与改命',
-      '点轴保留部位。锁首破轻招护体，锁躯解除护盾倍率上限，锁尾防穿盾。再次点选即可解锁。',
-    ],
-    [
-      Sparkles,
-      '看五行破敌',
-      '金克木，木克土，土克水，水克火，火克金。首躯尾中一轴克敌伤害 ×' +
-        tactics.counter +
-        '，双克打断反击。游历中百搭只补一克。',
-    ],
-    [
-      Swords,
-      '出击',
-      '三轴顺着木火土金水可触发相生。游历精英和首领每回合第三张牌起，每张在出击时反噬 8 点气运。',
-    ],
-  ] as const
+function FieldNotes({ j }: { j: JourneyState }) {
+  return (
+    <div>
+      <h3>
+        {j.mode === 'campaign' ? '卷' + '一二三终'[j.act - 1] + ' · ' + volumeNames[j.act - 1] : '山海游历'}
+      </h3>
+      <p>
+        <b>三印</b>　击败劫印精英得战印，铸炉交 60 丹或献法宝得工印，在造物坛铭刻坛印。
+      </p>
+      <p>
+        <b>转动</b>　南山普通战按机匣起步。遇精英、首领及西山起的强敌，基础三转减至两转。
+      </p>
+      <p>
+        <b>灵气</b>　精英首回合与护心强敌少 1 灵气。寅支卯粮的欠账可带入下一战。
+      </p>
+      <p>
+        <b>反噬</b>　每回合对精英或首领打出的第 3 张牌起，每张出击时扣 8 气运，护盾无法抵消。
+      </p>
+      <p>
+        <b>补给</b>　补天石续命后碎裂，夫诸回春 4 点。问道与三关试炼独立结算，无上述游历压制。
+      </p>
+      {j.mode === 'campaign' && j.scene === 'battle' && (
+        <p className="guard">
+          {enemies[j.battle.enemyId].name}　·　
+          {pressureHint(j.battle) || enemies[j.battle.enemyId].description}
+        </p>
+      )}
+    </div>
+  )
+}
+function Guide({ open, journey: j, tutorial }: Props) {
+  const [more, tab] = useState(false)
   return (
     <div className="learn">
-      <div className="instructions">
-        {pages.map(([Icon, title, body], i) => (
-          <section key={title}>
-            <h3>
-              <Icon size={30} /> {i + 1} · {title}
-            </h3>
-            {body}
+      <div className="tabs">
+        <button className={!more ? 'on' : ''} onClick={() => tab(false)}>
+          核心三步
+        </button>
+        <button className={more ? 'on' : ''} onClick={() => tab(true)}>
+          进阶规则
+        </button>
+      </div>
+      {more ? (
+        <div className="advanced-rules">
+          <section>
+            <Compass />
+            <p>外圈顺生，内星相克。首躯尾一克伤害 ×1.4，双克打断反击。</p>
+            <p>锁首破轻招护体，锁躯解除盾倍率上限，锁尾防穿盾。游历百搭合计只补一克。</p>
           </section>
-        ))}
-      </div>
-      <div className="example">
-        <img src={art('parts/face')} />
-        <img src={art('parts/sheep')} />
-        <img src={art('parts/claw')} />
-        <div>
-          <h3>真灵 · 饕餮</h3>要凑齐人面、羊身、虎爪。已有两件时，锁住它们，重转剩余轴。
-          <br />
-          打出「聚灵诀」选攻，再出击。敌方有盾时，饕餮会先吞盾转攻。
+          <FieldNotes j={j} />
         </div>
-      </div>
+      ) : (
+        <div className="guide-steps">
+          <article>
+            <img src={art('wheel')} />
+            <h3>转轮唤兽</h3>看右侧敌人的属性和招式，转出首、躯、尾。左侧预演本轮伤害与护盾。
+          </article>
+          <article>
+            <img src={art('cards/nudge')} />
+            <h3>锁轴改命</h3>点选部位可锁定，重转其余轴。差一格时用「拨云见日」切到相邻部位。
+          </article>
+          <article>
+            <img src={art('spirits/taotie')} />
+            <h3>造化出击</h3>人面、羊身、虎尾拼成饕餮，出击吞盾转攻。敌人存活才会反击，留意预计损血。
+          </article>
+        </div>
+      )}
       <div className="shortcut">空格　转动　　 数字键　选牌　　 回车　出击　　 Esc　返回</div>
       <div className="tabs">
+        <button onClick={tutorial}>新手引导</button>
         <button onClick={() => open('book')}>查看真灵配方</button>
-        <button onClick={() => open(null)}>回到游戏</button>
+        <button onClick={() => open(null)}>返回</button>
       </div>
     </div>
   )
@@ -164,6 +205,18 @@ function Guide({ open }: { open: Open }) {
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
   const [studio, enter] = useState(false)
+  useEffect(() => {
+    if (!studio) return
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        enter(false)
+      }
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [studio])
   const [machineId, choose] = useState('bronze')
   const [trial, level] = useState(0)
   const [seed, setSeed] = useState(() => String(randomSeed()))
@@ -172,20 +225,35 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
   const dailyRun = mode === 'daily'
   const tower = mode === 'tower'
   const m = dailyRun ? 'bronze' : machineId
+  const previewKit = (id: string) => {
+    const gear = (mode === 'campaign' && equipment[id]) || basicGear(id)
+    const deck = mode === 'campaign' ? gear.deck : basicGear().deck
+    return (
+      <small>
+        {[gear.axes.head, gear.axes.body, gear.axes.tail].map((row) => parts[row[0]].name).join(' · ')}
+        <br />
+        {deck.length} 牌　拨 {deck.filter((k) => k === 'nudge').length} · 锁{' '}
+        {deck.filter((k) => k === 'lock').length} · 聚 {deck.filter((k) => k === 'gather').length} · 转{' '}
+        {deck.filter((k) => k === 'respin').length}
+      </small>
+    )
+  }
   return (
     <div className="begin">
-      {studio && (
-        <Workshop
-          legacy={legacy}
-          machine={m}
-          gear={equipment[m]}
-          close={() => enter(false)}
-          save={(g) => {
-            equip(m, g)
-            enter(false)
-          }}
-        />
-      )}
+      {studio &&
+        createPortal(
+          <Workshop
+            legacy={legacy}
+            machine={m}
+            gear={equipment[m]}
+            close={() => enter(false)}
+            save={(g) => {
+              equip(m, g)
+              enter(false)
+            }}
+          />,
+          document.querySelector('.game')!,
+        )}
       <p>
         {tower
           ? '从三轴起步，每四层迎战守关者。战后择路，气运耗尽即止。'
@@ -193,7 +261,7 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
             ? '今日共用同一山海之种。以青铜古轮闯三卷，集三印入大荒。'
             : mode === 'sandbox'
               ? '连战狌狌、青丘妖狐、刑天，战间恢复气运。'
-              : '混沌吞山，三印散落。踏遍南、西、北三山，在女娲造物坛铭刻三枚残印，方可进入大荒。'}
+              : '混沌吞山，三印散落。踏遍南、西、北三山，降劫印精英、在铸炉铸印并于造物坛铭刻，方可进入大荒。'}
       </p>
       <div className="machines">
         {Object.values(machines).map((item) => (
@@ -211,48 +279,53 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
             )}
             <img src={art(wheelKey(item.id))} alt="" />
             <strong>{item.name}</strong>
+            {item.id === 'bronze' && <em className="recommended">入门推荐</em>}
             <span>{item.description}</span>
+            {previewKit(item.id)}
           </button>
         ))}
       </div>
-      <div className="inputs">
-        <label>
-          山海之种　
-          <input
-            aria-label="山海之种"
-            inputMode="numeric"
-            value={dailyRun ? daily : seed}
-            disabled={dailyRun}
-            onChange={(e) => setSeed(e.target.value.replace(/\D/g, '').slice(0, 10))}
-          />
-        </label>
-        <button disabled={dailyRun} aria-label="随机种子" onClick={() => setSeed(String(randomSeed()))}>
-          <Dices />
-        </button>
-        <label>
-          天劫难度　
-          <select
-            disabled={dailyRun || tower}
-            value={dailyRun || tower ? 0 : trial}
-            onChange={(e) => level(+e.target.value)}
-          >
-            <option value="0">初劫之前</option>
-            {trials.map((t) => (
-              <option value={t.level} key={t.level} disabled={t.level > unlocked}>
-                第 {t.level} 重 · {t.name}
-                {t.level > unlocked ? '（未解锁）' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="trial-explain">
-        {tower
-          ? '四层开翼，八层开天象。'
-          : trial && !dailyRun
-            ? '累加前序天劫。' + trials[trial - 1].description
-            : '每次在当前最高难度达成真结局，可开启下一重天劫。'}
-      </div>
+      <details open={mode !== 'campaign' || undefined}>
+        <summary>高级设置　·　山海之种与天劫</summary>
+        <div className="inputs">
+          <label>
+            山海之种　
+            <input
+              aria-label="山海之种"
+              inputMode="numeric"
+              value={dailyRun ? daily : seed}
+              disabled={dailyRun}
+              onChange={(e) => setSeed(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            />
+          </label>
+          <button disabled={dailyRun} aria-label="随机种子" onClick={() => setSeed(String(randomSeed()))}>
+            <Dices />
+          </button>
+          <label>
+            天劫难度　
+            <select
+              disabled={dailyRun || tower}
+              value={dailyRun || tower ? 0 : trial}
+              onChange={(e) => level(+e.target.value)}
+            >
+              <option value="0">初劫之前</option>
+              {trials.map((t) => (
+                <option value={t.level} key={t.level} disabled={t.level > unlocked}>
+                  第 {t.level} 重 · {t.name}
+                  {t.level > unlocked ? '（未解锁）' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="trial-explain">
+          {tower
+            ? '四层开翼，八层开天象。'
+            : trial && !dailyRun
+              ? '累加前序天劫。' + trials[trial - 1].description
+              : '每次在当前最高难度达成真结局，可开启下一重天劫。'}
+        </div>
+      </details>
       {mode === 'campaign' && (
         <button className="gear-open" onClick={() => enter(true)}>
           {equipment[m] ? '已整备' : '整备机匣'}　·　牌库与轮槽
@@ -273,29 +346,42 @@ function Start({ unlocked, restart, route: mode, resume, legacy, equipment, equi
       >
         踏入山海
       </button>
+      {resume && (
+        <button className="confirm resume-here" onClick={resume}>
+          继续此模式
+        </button>
+      )}
       <div className="fine">
         {!dailyRun && (!seed || Number(seed) > 4294967295)
           ? '请输入 0 至 4294967295 的整数'
           : resume
             ? '踏入山海将替换此模式的进度'
             : '不同模式独立存档'}
-        {resume && (
-          <button className="resume-here" onClick={resume}>
-            继续此模式
-          </button>
-        )}
       </div>
     </div>
   )
 }
 
-function Settings({ prefs: p, change, journey: j, open, unlocked, home, onTitle }: Props) {
+function Settings({ tutorial, prefs: p, change, journey: j, open, unlocked, home, onTitle }: Props) {
   return (
     <div className="preferences">
       <div>
         <Volume2 />
         游戏声音<button onClick={() => change({ mute: !p.mute })}>{p.mute ? '已关闭' : '已开启'}</button>
       </div>
+      {(['master', 'effects'] as const).map((key, i) => (
+        <div key={key}>
+          <Volume2 />
+          <label htmlFor={key}>{i ? '音效' : '主'}音量</label>
+          <input
+            type="range"
+            id={key}
+            value={p[key] ?? 100}
+            onChange={(e) => change({ [key]: Number(e.target.value) })}
+          />
+          <output>{p[key] ?? 100}%</output>
+        </div>
+      ))}
       <div>
         <Moon />
         山间琴音<button onClick={() => change({ music: !p.music })}>{p.music ? '已开启' : '已关闭'}</button>
@@ -303,7 +389,9 @@ function Settings({ prefs: p, change, journey: j, open, unlocked, home, onTitle 
       <div>
         <Clock3 />
         演出速度
-        <button onClick={() => change({ speed: p.speed === 1 ? 2 : p.speed === 2 ? 4 : 1 })}>
+        <button
+          onClick={() => change({ speed: p.speed === 1 ? 1.5 : p.speed === 1.5 ? 2 : p.speed === 2 ? 4 : 1 })}
+        >
           × {p.speed}
         </button>
       </div>
@@ -333,15 +421,56 @@ function Settings({ prefs: p, change, journey: j, open, unlocked, home, onTitle 
       </p>
       <div className="tabs">
         <button onClick={() => open('help')}>玩法指引</button>
+        <button onClick={tutorial}>新手引导</button>
         {!onTitle && <button onClick={home}>保存并回到标题</button>}
       </div>
-      <small>进度自动保存在当前浏览器</small>
+      <SaveTools />
     </div>
   )
 }
 
 export function Panels(props: Props) {
-  const { panel, journey: j, open } = props
+  const { panel, journey: j, open, previous } = props
+  const [page, browse] = useState(0)
+  const [confirm, ask] = useState<JourneyConfig>()
+  const start = (cfg: JourneyConfig) => (props.resume && previous ? ask(cfg) : props.restart(cfg))
+  useEffect(() => {
+    if (!confirm) return
+    const cancel = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        ask(undefined)
+      }
+    }
+    window.addEventListener('keydown', cancel, true)
+    return () => window.removeEventListener('keydown', cancel, true)
+  }, [confirm])
+  if (confirm && previous)
+    return (
+      <div className="veil confirm-replace">
+        <div className="modal" role="alertdialog">
+          <Corners />
+          <h2>替换未完进度？</h2>
+          <p>
+            {modes[props.route]}　·　
+            {previous.mode === 'challenge'
+              ? '第 ' + previous.level + ' 关'
+              : previous.mode === 'tower'
+                ? '第 ' + previous.floor + ' 层'
+                : volumeNames[previous.act - 1] + ' 第 ' + previous.step + ' 站'}
+            　·　{previous.wins} 胜　气运 {previous.battle.hp}
+          </p>
+          <p>重开后，本局的卡牌、天赋与战斗进度将被覆盖。</p>
+          <div className="tabs">
+            <button autoFocus onClick={() => ask(undefined)}>
+              返回
+            </button>
+            <button onClick={() => props.restart(confirm)}>确认覆盖</button>
+          </div>
+        </div>
+      </div>
+    )
   const s = j.battle
   const close = () => open(null)
   const title =
@@ -365,7 +494,24 @@ export function Panels(props: Props) {
         </button>
         <h2>{title}</h2>
         {panel === 'roots' && <Talents j={j} dispatch={props.dispatch} />}
-        {panel === 'record' && <RecordBook stats={props.stats} appoint={props.appoint} />}
+        {panel === 'record' && (
+          <>
+            <div className="tabs library-tabs">
+              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录'].map((label, i) => (
+                <button className={page === i ? 'chosen' : ''} key={label} onClick={() => browse(i)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {page === 0 ? (
+              <RecordBook stats={props.stats} appoint={props.appoint} />
+            ) : page === 2 ? (
+              <Bestiary stats={props.stats} appoint={props.appoint} />
+            ) : (
+              <Collection legacy={props.legacy} seals={props.stats.seals} />
+            )}
+          </>
+        )}
         {panel === 'choose' && props.resume && (
           <button className="return-trial" onClick={props.resume}>
             继续未完的问道试炼
@@ -375,7 +521,7 @@ export function Panels(props: Props) {
           <SelectTrial
             stats={props.stats}
             level={props.targetLevel}
-            start={(level) => props.restart({ mode: 'challenge', level, seed: 0 })}
+            start={(level) => start({ mode: 'challenge', level, seed: 0 })}
           />
         )}
         {panel === 'map' && (
@@ -420,8 +566,13 @@ export function Panels(props: Props) {
         )}
         {panel === 'book' && <Codex state={s} />}
         {panel === 'reels' && <ReelIndex s={s} />}
-        {panel === 'help' && <Guide open={open} />}
-        {panel === 'start' && <Start {...props} />}
+        {panel === 'laws' && (
+          <div className="advanced-rules" style={{ width: 795 }}>
+            <FieldNotes j={j} />
+          </div>
+        )}
+        {panel === 'help' && <Guide {...props} />}
+        {panel === 'start' && <Start {...props} restart={start} />}
         {panel === 'settings' && <Settings {...props} />}
       </div>
     </div>

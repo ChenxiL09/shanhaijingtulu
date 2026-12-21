@@ -1,7 +1,7 @@
 import { sound } from './audio'
 import { art, wheelKey } from './artSource'
 import { canSpin, type BattleState } from '../engine/combatReducer'
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef, type HTMLAttributes } from 'react'
 import type { ReelState } from '../types/game'
 import { parts, elementNames, genusNames } from '../data'
 import { partArt } from './Art'
@@ -38,7 +38,7 @@ export const Drum = memo(function Drum({
       <div ref={ref} className="cylinder">
         {Array.from({ length: 12 }, (_, k) => {
           const id =
-            k === run.steps
+            k === run.steps % 12
               ? run.to
               : k === 0
                 ? reel.slots[reel.currentIndex].partId
@@ -144,8 +144,68 @@ export const Rail = memo(function Rail() {
   )
 })
 
-// Pulling stores visual tension only. It cannot change the number of turns,
-// consume a second spin or bias the seeded draw. An ordinary click works too.
+// A drag can end outside the button and touch browsers need not send click.
+// Commit it on pointerup. Taps and keyboard activation still go through click.
+export function usePull<T extends HTMLElement>(
+  blocked: boolean,
+  simple: boolean | undefined,
+  spin: () => void,
+): HTMLAttributes<T> {
+  const grip = useRef<{ x: number; y: number; index: number; pointer: number }>()
+  const dragged = useRef(false)
+  function release(el: T) {
+    grip.current = undefined
+    el.classList.remove('dragging')
+    for (const prop of ['--torque', '--pressure', '--draw']) el.style.removeProperty(prop)
+  }
+  return {
+    onPointerDown(e) {
+      if (!e.isPrimary || e.button !== 0 || blocked) return
+      dragged.current = false
+      const el = e.currentTarget
+      el.setPointerCapture(e.pointerId)
+      grip.current = { x: e.clientX, y: e.clientY, index: 0, pointer: e.pointerId }
+      if (el.tagName === 'BUTTON') sound('wind')
+    },
+    onPointerMove(e) {
+      const origin = grip.current
+      if (!origin || e.pointerId !== origin.pointer || blocked || document.querySelector('.inspection'))
+        return
+      const el = e.currentTarget,
+        r = el.getBoundingClientRect()
+      const rotated = matchMedia('(orientation:portrait) and (pointer:coarse)').matches
+      const delta = rotated ? origin.x - e.clientX : e.clientY - origin.y
+      const pull = Math.min(1, Math.max(0, delta / Math.max((rotated ? r.width : r.height) * 0.56, 1)))
+      const notch = Math.floor(pull * 8)
+      if (delta > 12) dragged.current = true
+      if (notch !== origin.index) {
+        sound('tooth', undefined, notch)
+        origin.index = notch
+      }
+      if (simple) return
+      el.classList.add('dragging')
+      const weight = 1 - (1 - pull) ** 2
+      el.style.setProperty('--torque', -14 - 67 * weight + 1.85 * Math.sin(16 * Math.PI * pull) + 'deg')
+      el.style.setProperty('--pressure', String(pull))
+      el.style.setProperty('--draw', String(370 * (1 - weight)))
+    },
+    onPointerUp(e) {
+      if (grip.current?.pointer !== e.pointerId) return
+      release(e.currentTarget)
+      if (!blocked && dragged.current && !document.querySelector('.inspection')) spin()
+    },
+    onLostPointerCapture(e) {
+      if (e.currentTarget === e.target) release(e.currentTarget)
+    },
+    onPointerCancel(e) {
+      release(e.currentTarget)
+    },
+    onClick(e) {
+      if (!blocked && (!e.detail || !dragged.current)) spin()
+    },
+  }
+}
+
 export function Crank({
   state: s,
   busy,
@@ -159,54 +219,17 @@ export function Crank({
   simple?: boolean
   spin: () => void
 }) {
-  const grip = useRef<{ x: number; y: number; index: number }>()
   const initial = s.phase === 'initial'
   const blocked = !canSpin(s)
   const empty = !s.spinsLeft && !s.spell.freeSpin
-  const release = (el: HTMLButtonElement) => {
-    el.classList.remove('dragging')
-    grip.current = undefined
-    el.style.removeProperty('--torque')
-    el.style.removeProperty('--pressure')
-    el.style.removeProperty('--draw')
-  }
+  const pull = usePull<HTMLButtonElement>(blocked || busy, simple, spin)
   return (
     <button
       className={'spin-btn ' + (initial ? 'pulse' : '')}
       aria-label="转动造化轮"
       disabled={blocked || busy}
       title={blocked ? (empty ? '本回合转动次数已尽' : '解除一个锁定再转动') : '点击或向下拖动蓄势，松开转轮'}
-      onPointerDown={(e) => {
-        if (e.button !== 0 || !e.isPrimary || busy || blocked || simple) return
-        const el = e.currentTarget
-        el.setPointerCapture(e.pointerId)
-        el.classList.add('dragging')
-        grip.current = { x: e.clientX, y: e.clientY, index: 0 }
-        sound('wind')
-      }}
-      onPointerMove={(e) => {
-        if (!grip.current || !e.isPrimary) return
-        const el = e.currentTarget
-        const r = el.getBoundingClientRect()
-        const portrait = window.innerWidth < window.innerHeight
-        const delta = portrait ? grip.current.x - e.clientX : e.clientY - grip.current.y
-        const pull = Math.min(1, Math.max(0, delta / Math.max(r.height * 0.56, 1)))
-        const notch = Math.floor(pull * 8)
-        if (grip.current.index !== notch) {
-          sound('tooth', undefined, notch)
-          grip.current.index = notch
-        }
-        const weight = 1 - (1 - pull) ** 2
-        el.style.setProperty('--torque', -14 - 67 * weight + 1.85 * Math.sin(16 * Math.PI * pull) + 'deg')
-        el.style.setProperty('--pressure', String(pull))
-        el.style.setProperty('--draw', String(370 * (1 - weight)))
-      }}
-      onPointerUp={(e) => {
-        if (grip.current && e.isPrimary) release(e.currentTarget)
-      }}
-      onLostPointerCapture={(e) => release(e.currentTarget)}
-      onPointerCancel={(e) => release(e.currentTarget)}
-      onClick={spin}
+      {...pull}
     >
       <img className={motion.rolling.length ? 'whirl' : ''} src={art(wheelKey(s.machineId))} alt="" />
       <svg className="ratchet-meter" viewBox="0 0 160 160" aria-hidden>
@@ -234,6 +257,7 @@ export function Crank({
           <path key={i} fill="#fff3cc" d="M80 0l2 6-2 8-2-8z" transform={'rotate(' + i * 45 + ' 80 80)'} />
         ))}
       </svg>
+      {initial && <i className="pull-arrow">↓　空格</i>}
       <span>{initial ? '转动' : '重转'}</span>
       <small>
         {blocked && !busy

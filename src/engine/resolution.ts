@@ -1,6 +1,6 @@
 import { rootFactor, rootHealing } from './roots'
 import { matchup, project } from './clash'
-import { anchored, pressure, pressureFactor } from './pressure'
+import { bloodCost, anchored, pressure, pressureFactor } from './pressure'
 import { charm } from './controls'
 import { bossRules } from '../data/bossRules'
 import { talentBonus } from '../data/naming'
@@ -21,11 +21,24 @@ export function phaseFloor(state: BattleState): number {
 
 // Calculates a receipt without touching combat state. Effects that last into
 // the next turn are committed only by the reducer, never by hovering a card.
-export function resolveAttack(state: BattleState, shadow = false) {
+export type Breakdown = { attack: string[]; cost: string[] }
+export function resolveAttack(state: BattleState, shadow = false, trace?: Breakdown) {
+  const brief = (n: number) => +n.toFixed(3)
+  const source = (label: string, n: number) => {
+    if (n !== 1) trace?.attack.push(label + '　×' + brief(n))
+  }
   const { reels, enemyId, spell } = state
   const formation = evaluateFormation(state)
   const { kind, recipeId } = formation
   const duel = matchup(state, kind)
+  const awake = recipeId === 'baize'
+  const rebel = recipeId === 'qiongqi'
+  if (awake || rebel) {
+    duel.ward = 0
+    duel.guarded = false
+    duel.factor = Math.max(1, duel.factor)
+  }
+  const has = (id: string) => !shadow && state.relics.includes(id)
   const trio = reels.slice(0, 3)
   const axes = reels.filter(available)
   const next = noBonus()
@@ -43,8 +56,31 @@ export function resolveAttack(state: BattleState, shadow = false) {
     selfDamage = 0,
     curse = 0,
     pierce = false
+  trace?.attack.push(formation.name + '　起始倍率 ' + brief(formation.baseMult))
+  if (state.bonusMult) trace?.attack.push('机匣与旅途　倍率 +' + brief(state.bonusMult))
+  if (spell.attack || spell.shield || spell.mult)
+    trace?.attack.push('手牌　攻 +' + spell.attack + '　盾 +' + spell.shield + '　倍率 +' + brief(spell.mult))
+  if (devoured) trace?.attack.push('饕餮吞盾　攻 +' + devoured)
   const counts: Record<string, number> = {}
-  if (spell.triple) counts.head = Number(cards.triple.params!.extra)
+  const pinned = axes.filter((r) => r.locked && valid(r))
+  if (awake) {
+    next.energy += 2
+    next.draws += 3
+  }
+  if (has('shackle') && pinned.length === 1 && ['head', 'tail'].includes(pinned[0].axis)) {
+    counts[pinned[0].axis] = 1
+    trace?.attack.push('昆仑锁 · 重演' + currentPart(pinned[0]).name)
+  }
+  if (has('jadeRing') && kind === 'cycle') {
+    counts.tail = (counts.tail ?? 0) + 1
+    next.spins++
+    trace?.attack.push('连环璧 · 重演尾轴')
+  }
+  if (has('inkPot') && !spell.casts) {
+    next.energy++
+    next.draws += 2
+  }
+  if (spell.triple) counts.head = (counts.head ?? 0) + Number(cards.triple.params!.extra)
   const repeats = (r: (typeof axes)[number]) => (r.slots[r.currentIndex].enchant === 'crimson_gold' ? 2 : 1)
   for (const r of axes) {
     for (const effect of currentPart(r).effects) {
@@ -80,6 +116,7 @@ export function resolveAttack(state: BattleState, shadow = false) {
     const taiji = state.relics.includes('taiji') && part.tier !== 'junk' ? 5 * spell.respins : 0
     const copy = axes.find((r) => r.axis === reel.copiedEffectsFrom)
     const effects = copy ? part.effects.concat(currentPart(copy).effects) : part.effects
+    const prior = { baseAttack, baseShield, mult, xMult, selfDamage }
     const triggers = repeats(reel) + (counts[reel.axis] ?? 0)
     for (let n = 0; n < triggers; n++) {
       // Slot investments, temporary attack and independent factors are paid once.
@@ -116,6 +153,7 @@ export function resolveAttack(state: BattleState, shadow = false) {
             mult += baseShield * value
             break
           case 'consume_all_shield_for_mult':
+            if (recipeId === 'bifang') break
             mult += baseShield * value
             baseShield = 0
             break
@@ -132,18 +170,84 @@ export function resolveAttack(state: BattleState, shadow = false) {
         }
       }
     }
+    if (trace) {
+      const extra = [
+        triggers > 1 ? '重演×' + triggers : '',
+        taiji ? '太极+' + taiji : '',
+        factor === 1 ? '' : '攻盾×' + brief(factor),
+        pathBonus !== 1 ? '地脉×' + pathBonus : '',
+      ].filter(Boolean)
+      trace.attack.push(
+        part.name +
+          (extra.length ? '（' + extra.join('、') + '）' : '') +
+          '　攻 ' +
+          (baseAttack - prior.baseAttack) +
+          '　盾 ' +
+          (baseShield - prior.baseShield) +
+          (mult === prior.mult ? '' : '　倍率 +' + brief(mult - prior.mult)) +
+          (prior.xMult === xMult ? '' : '　增幅 ×' + brief(xMult / prior.xMult)),
+      )
+      if (selfDamage > prior.selfDamage)
+        trace.cost.push(part.name + '自损　−' + (selfDamage - prior.selfDamage))
+    }
   }
   if (!shadow) {
-    xMult *= rootFactor(state, formation)
+    xMult *= rootFactor(state, formation, source)
     healing += rootHealing(state)
   }
+  let extraDamage = 0
+  if (has('shellDrum') && duel.bodyGuard && (state.spinsLeft || spell.freeSpin)) {
+    const drum = Math.floor(baseShield * 0.45)
+    baseAttack += drum
+    trace?.attack.push('鼍皮鼓 · 盾转攻 +' + drum)
+  }
+  if (has('ash') && spell.discards >= 2) {
+    extraDamage += 35
+    trace?.attack.push('烬羽扇 · 穿盾 35')
+  }
+  const shatter = has('featherKnife') && duel.interrupted
+  if (shatter) {
+    extraDamage += 28
+    trace?.attack.push('分水刃 · 碎盾，真伤 28')
+  }
+  if (has('die') && !pinned.length && !state.spinsLeft && !spell.freeSpin) {
+    pierce = true
+    mult += 0.8
+    trace?.attack.push('六博骨骰 · 穿盾，倍率 +0.8')
+  }
+  const factor = (name: string, n: number) => {
+    source(name, n)
+    xMult *= n
+  }
+  if (has('mirror') && (kind === 'mixed' || kind === 'custom'))
+    factor('百相鉴', 1.09 ** new Set(axes.filter(valid).map((r) => currentPart(r).genus)).size)
+  if (has('thorn') && state.hp * 2 < state.maxHp) factor('荆棘冠', selfDamage ? 1.6 : 1.36)
+  if (recipeId === 'fenghuang') {
+    const count = axes.filter((r) => valid(r) && hasElement(r, 'fire')).length
+    extraDamage += 45 + count * 12
+    healing += count * 2
+    trace?.attack.push('凤凰 · ' + count + ' 火，灼烧 ' + (45 + count * 12))
+  }
+  if (recipeId === 'bifang') {
+    mult += baseShield * 0.12
+    extraDamage += 2 * baseShield
+    trace?.attack.push('毕方 · 燃盾 ' + baseShield + '　倍率 +' + brief(baseShield * 0.12))
+    baseShield = 0
+  }
+  if (rebel) {
+    pierce = true
+    factor('穷奇 · 诡异', 1.22 ** axes.filter((r) => valid(r) && hasGenus(r, 'eldritch')).length)
+  }
   const fire = kind === 'pure' && trio.every((r) => hasElement(r, 'fire'))
-  if (kind === 'pure' && !fire && trio.every((r) => hasGenus(r, 'beast')))
+  if (kind === 'pure' && !fire && trio.every((r) => hasGenus(r, 'beast'))) {
+    trace?.attack.push('纯血走兽　基础攻 ×1.15，向下取整')
     baseAttack = Math.floor((baseAttack * 115) / 100)
+  }
   const spirit = kind === 'spirit' || kind === 'custom'
   for (const id of state.relics) {
     if ((id === 'xuanyuan' && (spirit || kind === 'pure')) || (id === 'scroll' && spirit)) {
       xMult *= relics[id].xMult ?? 1
+      source(relics[id].name, relics[id].xMult ?? 1)
     }
   }
   // In the campaign Qiongqi can see through a painted disguise. An
@@ -154,15 +258,28 @@ export function resolveAttack(state: BattleState, shadow = false) {
     const part = currentPart(r)
     return part.genus === 'eldritch' || part.extraGenus === 'eldritch'
   })
-  if (enemyId === 'qiongqi' && (evil || kind === 'mixed')) xMult *= 1.8
-  const time = enemyId !== 'zhuyin' ? 1 : state.daylight ? bossRules.dayDamage : bossRules.nightDamage
+  if (enemyId === 'qiongqi' && (evil || kind === 'mixed')) {
+    xMult *= 1.8
+    source('惩善', 1.8)
+  }
+  const time =
+    enemyId !== 'zhuyin' || awake || rebel ? 1 : state.daylight ? bossRules.dayDamage : bossRules.nightDamage
+  source('昼夜', time)
+  if (!shadow) source(duel.guarded ? '敌方护体' : '五行克制', duel.factor)
   xMult *= time * (shadow ? 1 : duel.factor)
-  if (enemyId === 'zhuyin') shieldX = state.daylight ? 0 : bossRules.nightShield
+  if (enemyId === 'zhuyin' && !awake) shieldX = state.daylight ? 0 : bossRules.nightShield
   mult = Number(mult.toFixed(6))
   xMult = Number(xMult.toFixed(6))
-  const trueDamage = Math.round(
-    ((recipeId === 'yinglong' ? Math.round(baseAttack * 0.4) * 2 : 0) + (fire ? 20 : 0) + state.curse) * time,
-  )
+  if (recipeId === 'xuanwu') {
+    shieldX *= 2
+    trace?.attack.push('玄武 · 总盾 ×2，反震六成')
+  }
+  let trueDamage =
+    extraDamage +
+    Math.round(
+      ((recipeId === 'yinglong' ? Math.round(baseAttack * 0.4) * 2 : 0) + (fire ? 20 : 0) + state.curse) *
+        time,
+    )
   // Round final damage to the nearest integer: 122 × 5.8 × 1.3 → 920.
   const hit = () => Math.round(baseAttack * mult * xMult + 1e-8) + trueDamage
   const shieldMult = shadow ? mult : Math.min(mult, duel.shieldCap ?? mult)
@@ -171,29 +288,43 @@ export function resolveAttack(state: BattleState, shadow = false) {
       (baseShield * shieldMult + (talent === 'armor' ? Math.floor(hit * talentBonus.armor) : 0)) * shieldX +
         1e-8,
     )
+  if (recipeId === 'xuanwu') trueDamage += Math.round(guard(0) * 0.6)
   const lawMet =
     state.law === 'shield' ? guard(hit()) >= bossRules.lawShield : state.law === 'cycle' && kind === 'cycle'
-  if (!shadow && state.campaign && enemyId === 'luwu' && state.turn === 1) {
+  if (!shadow && !rebel && !awake && state.campaign && enemyId === 'luwu' && state.turn === 1) {
     duel.ward = lawMet ? 0 : Math.floor(state.enemyMaxHp / 2)
   }
-  if (lawMet) xMult *= 2
-  if (!shadow) xMult *= pressureFactor(state, lawMet, duel.interrupted, kind)
+  if (lawMet) {
+    xMult *= 2
+    source('奉律', 2)
+  }
+  if (!shadow) {
+    const terrainFactor = awake || rebel ? 1 : pressureFactor(state, lawMet, duel.interrupted, kind)
+    source('场地法则', terrainFactor)
+    xMult *= terrainFactor
+  }
   const grounded = !shadow && state.campaign && enemyId === 'chaos' && state.stage > 1 && anchored(state)
-  const stunned = grounded || lawMet || (!shadow && duel.interrupted)
+  const stunned = awake || grounded || lawMet || (!shadow && duel.interrupted)
   const damage = hit()
   const shield = guard(damage)
   const added =
     enemyId === 'qiongqi' && !evil && (kind === 'pure' || recipeId === 'fuzhu' || recipeId === 'yinglong')
       ? Math.floor(damage * 0.4)
       : 0
-  const enemyShield = state.enemyShield - devoured + added
+  const enemyShield = shatter ? 0 : state.enemyShield - devoured + added
   const blocked = pierce ? 0 : Math.min(enemyShield, damage - trueDamage)
   const pivot =
     state.campaign && enemyId === 'xingtian' && state.stage === 1 ? Math.floor(state.enemyMaxHp / 2) : 0
   const floor = shadow ? 0 : Math.max(phaseFloor(state), duel.ward, pivot)
   const terrain = shadow
     ? { recoil: 0, volleys: 0 }
-    : pressure(state, { damage, kind, evil, lawMet, counters: duel.advantage.length })
+    : awake
+      ? { recoil: bloodCost(state), volleys: 0 }
+      : pressure(state, { damage, kind, evil, lawMet, counters: duel.advantage.length })
+  if (trueDamage) trace?.attack.push('穿盾真伤　+' + trueDamage)
+  if (blocked) trace?.attack.push('敌方护盾吸收　−' + blocked)
+  if (floor && damage - blocked > state.enemyHp - floor)
+    trace?.attack.push('护心或换相　敌方至少保留 ' + floor + ' 气血')
   selfDamage += terrain.recoil
   const receipt: Omit<Preview, 'clash'> = {
     formation,
@@ -216,11 +347,13 @@ export function resolveAttack(state: BattleState, shadow = false) {
   return { result, next, curse }
 }
 
-export function preview(state: BattleState): Preview {
+export function preview(state: BattleState, trace?: Breakdown): Preview {
   if (state.enemyId === 'fox') {
     const projected = structuredClone(state)
+    const before = projected.hp
     charm(projected, [])
-    return resolveAttack(projected).result
+    if (projected.hp !== before) trace?.cost.push('魅惑落槽　−' + (before - projected.hp))
+    return resolveAttack(projected, false, trace).result
   }
-  return resolveAttack(state).result
+  return resolveAttack(state, false, trace).result
 }

@@ -1041,7 +1041,7 @@
 @keyframes land {
   from {
     opacity: 0.5;
-    transform: translateY(-72px);
+    transform: translateY(-6px) scaleY(0.94);
   }
   62% {
     transform: translateY(4px);
@@ -1314,9 +1314,6 @@
 }
 .count3 .face:has(b.long) img {
   width: 103px;
-}
-.big-value {
-  font-size: 31px !important;
 }
 .mana:has(i:nth-child(5)) i {
   width: 17px;

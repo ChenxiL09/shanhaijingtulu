@@ -59,7 +59,7 @@ export const parts = byId<PartDefinition>([
   part('horse', '白马躯', 'body', 'wood', 'beast', 8, 10, 0, '白身若马'),
   part('beast', '凡兽躯', 'body', 'metal', 'beast', 10, 8, 0, '背文如豹'),
 
-  part('claw', '虎爪', 'tail', 'metal', 'beast', 10, 0, 0.4, '其爪如虎'),
+  part('claw', '虎尾', 'tail', 'metal', 'beast', 10, 0, 0.4, '其尾有环，横扫如鞭'),
   part('fish', '鱼尾', 'tail', 'water', 'scale', 0, 10, 0.3, '尾如游鱼'),
   part('brush', '狐尾', 'tail', 'wood', 'beast', 0, 0, 0.5, '尾若狐而曳地', {
     description: '抽 1 张牌。',

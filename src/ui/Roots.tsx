@@ -36,7 +36,7 @@ import {
 } from '../engine/legacy'
 import { lines, nodes, charms, canLearn } from '../engine/roots'
 import type { JourneyAction, JourneyState } from '../engine/journey'
-import { partArt, cardArt, Corners } from './Art'
+import { partArt, cardArt, Corners, Totem } from './Art'
 import { sound } from './audio'
 import './roots.css'
 const icons = [
@@ -143,7 +143,7 @@ export function Workshop({
     sound('lock')
   }
   return (
-    <div className="veil" onClick={(e) => e.stopPropagation()}>
+    <div className="veil studio-screen" onClick={(e) => e.stopPropagation()}>
       <section className="workshop modal" role="dialog" aria-label="整备机匣">
         <Corners />
         <button aria-label="取消整备" className="close" onClick={close}>
@@ -199,6 +199,7 @@ export function Workshop({
                     warn('')
                   }}
                 >
+                  {a && <small className="numbered">#{i + 1}</small>}
                   {mark(id)}
                   {getLabel(id)}
                 </button>
@@ -256,7 +257,10 @@ export function Workshop({
                 恢复初始
               </button>
             </div>
-            <p>先点左侧槽位，再从右侧换入。{tab > 0 && tab < 6 ? '每轴可带一件额外珍稀或进化部位。' : ''}</p>
+            <p>
+              先点左侧槽位，再从右侧换入。
+              {tab > 0 && tab < 6 ? '前拨 ← #1 ⇄ #' + list.length + ' → 后拨，首尾相邻。' : ''}
+            </p>
           </aside>
           <article>
             <div className="engrams">
@@ -312,6 +316,7 @@ export function Workshop({
 }
 
 export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: JourneyAction) => void }) {
+  const [focus, view] = useState('')
   const [mode, tab] = useState(0),
     [at, select] = useState(0),
     [drop, pick] = useState(0)
@@ -330,7 +335,14 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
     <section className="constellations">
       <div className="root-tabs gear-tabs">
         {['天赋树', '改编牌库', '解锁图鉴'].map((name, i) => (
-          <button key={name} className={i === mode ? 'on' : ''} onClick={() => tab(i)}>
+          <button
+            key={name}
+            className={i === mode ? 'on' : ''}
+            onClick={() => {
+              tab(i)
+              view('')
+            }}
+          >
             {name}
           </button>
         ))}
@@ -411,7 +423,16 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
         <div className="study">
           <div className="study-deck">
             {b.deck.map((id, i) => (
-              <button className={i === drop ? 'on' : ''} onClick={() => pick(i)} key={i}>
+              <button
+                className={i === drop ? 'on' : ''}
+                onClick={() => {
+                  pick(i)
+                  view(id)
+                }}
+                onMouseEnter={() => view(id)}
+                data-inspect={getLabel(id) + '　' + info(id)}
+                key={i}
+              >
                 {mark(id)}
                 {getLabel(id)}
               </button>
@@ -422,7 +443,7 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
             <span>
               {!allowed
                 ? '战斗结束后才可改编。'
-                : '选中左侧手牌，点击下方牌替换，或删至最少六张。每次 25 妖丹。'}
+                : '选中上方手牌，点击下方牌替换，或删至最少六张。每次 25 妖丹。'}
             </span>
             <button
               className="confirm"
@@ -430,6 +451,7 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
               onClick={() => {
                 dispatch({ type: 'edit', drop })
                 pick(0)
+                view('')
               }}
             >
               删去此牌
@@ -445,12 +467,16 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
                   b.deck.filter((x) => x === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
                 }
                 key={id}
-                title={info(id)}
+                data-inspect={getLabel(id) + '　' + info(id)}
+                onMouseEnter={() => view(id)}
+                onFocus={() => view(id)}
                 onClick={() => dispatch({ type: 'edit', drop, id })}
               >
                 {mark(id)}
                 <b>{getLabel(id)}</b>
-                <small>{cards[id].cost} 灵气 · 换入</small>
+                <small>
+                  {cards[id].cost} 灵气 · {cards[id].description}
+                </small>
               </button>
             ))}
           </div>
@@ -469,7 +495,13 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
                   Number(!!reason(y, l)) - Number(!!reason(x, l)),
               )
               .map((id) => (
-                <button key={id} title={info(id)} className={reason(id, l) ? 'sealed' : ''}>
+                <button
+                  key={id}
+                  onClick={() => view(id)}
+                  onMouseEnter={() => view(id)}
+                  onFocus={() => view(id)}
+                  className={reason(id, l) ? 'sealed' : ''}
+                >
                   {mark(id)}
                   <b>{getLabel(id)}</b>
                   <small>{reason(id, l) || (news.includes(id) ? '新收录' : '已获得')}</small>
@@ -478,12 +510,79 @@ export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: Journe
           </div>
         </div>
       )}
+      {mode > 0 && (
+        <div className="reading">
+          {getLabel(focus || b.deck[drop])}　·　{info(focus || b.deck[drop])}
+        </div>
+      )}
       <div className="root-caption">
         {news.length
           ? '新收录　' +
             news.slice(0, 6).map(getLabel).join('　·　') +
             (news.length > 6 ? ' 等' + news.length + '件' : '')
           : '解锁与信物永久保留，可在游历开局时整备。'}
+      </div>
+    </section>
+  )
+}
+
+import { recipes, relics } from '../data'
+import { art } from './artSource'
+export function Collection({ legacy: l, seals }: { legacy: Legacy; seals: string[] }) {
+  const [tab, group] = useState(0)
+  const pool = tab === 7 ? Object.keys(recipes) : tab === 8 ? Object.keys(relics) : library(tab)
+  return (
+    <section className="collection">
+      <div className="tabs">
+        {[...groups, '真灵', '法宝'].map((label, i) => (
+          <button className={tab === i ? 'chosen' : ''} key={label} onClick={() => group(i)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="register" key={tab}>
+        {pool.map((id) => {
+          const recipe = tab === 7 ? recipes[id] : null,
+            item = tab === 8 ? relics[id] : null
+          const locked = recipe
+            ? seals.includes(id)
+              ? ''
+              : '以此真灵出击'
+            : item
+              ? l.treasures?.includes(id)
+                ? ''
+                : id === 'staff'
+                  ? '奇遇 · 夸父易杖'
+                  : id === 'scroll' || id === 'stone'
+                    ? '击败卷末首领'
+                    : id === 'xuanyuan'
+                      ? '击败精英'
+                      : '天工铸炉购得'
+              : reason(id, l)
+          const summary = recipe
+            ? Object.values(recipe.requiredPartIds)
+                .map((row) => row.map(getLabel).join('/'))
+                .join(' · ') +
+              '。' +
+              (id === 'fuzhu' ? '游历回复 4 气运，其他玩法回复 8。下回合敌攻减半。' : recipe.description)
+            : item
+              ? item.description
+              : info(id)
+          const label = recipe?.name ?? item?.name ?? getLabel(id)
+          return (
+            <article
+              key={id}
+              className={locked ? 'sealed' : ''}
+              data-inspect={label + '　' + (locked || '已收录') + '　' + summary}
+            >
+              {recipe ? <Totem id={id} /> : item ? <img src={art('items/' + id)} alt="" /> : mark(id)}
+              <div>
+                <b>{label}</b>　<small>{locked || '已收录'}</small>
+                <div>{summary}</div>
+              </div>
+            </article>
+          )
+        })}
       </div>
     </section>
   )

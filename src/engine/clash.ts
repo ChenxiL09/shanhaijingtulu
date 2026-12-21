@@ -53,7 +53,18 @@ export function matchup(s: BattleState, kind = evaluateFormation(s).kind) {
   // Gonggong forces a reversal. Zhuyin's day can never deal the finishing
   // blow on turn one. A night counter trades burst damage for a way through.
   const gate = s.campaign && (s.enemyId === 'gonggong' || (s.enemyId === 'zhuyin' && s.daylight))
-  const open = gate ? false : carapace ? kind === 'cycle' || (headGuard && spareRoll) : interrupted
+  // Taotie sees a borrowed counter and eats the lock. Xiangliu leaves
+  // another head above the water unless a real counter is held back.
+  const natural = interrupted && !borrowed.length
+  const open = gate
+    ? false
+    : carapace
+      ? kind === 'cycle' || (headGuard && spareRoll)
+      : s.campaign && s.enemyId === 'taotie'
+        ? natural && !s.reels.some((r) => r.locked)
+        : s.campaign && s.enemyId === 'xiangliu'
+          ? natural && spareRoll
+          : interrupted
   const ward =
     s.turn === 1 && wardedEnemies.has(s.enemyId) && !open ? Math.floor(s.enemyMaxHp * tactics.firstWard) : 0
   return {
@@ -96,6 +107,8 @@ function warning(s: BattleState, m: Matchup, transition: boolean) {
   if (s.campaign && id === 'luwu')
     return (s.law === 'cycle' ? '律令 · 五行相生' : '律令 · 护盾达到 60') + (m.ward ? ' · 违令保半血' : '')
   if (m.ward) {
+    if (s.campaign && id === 'taotie') return '首回护心 · 不锁轴且天然双克可破'
+    if (s.campaign && id === 'xiangliu') return '首回护心 · 留转且天然双克可破'
     if (s.campaign && id === 'gonggong') return '首击止于半血 · 次回逆序'
     if (s.campaign && id === 'zhuyin' && s.daylight) return '白昼无盾 · 首回半血，入夜双克可破'
     if (s.campaign && id === 'xuanwu') return '护心保半血 · 留转锁首或相生可破'
@@ -111,6 +124,7 @@ function warning(s: BattleState, m: Matchup, transition: boolean) {
           : '首回护心'
     return notice + ' · 半血保护，双克可破'
   }
+  if (evaluateFormation(s).recipeId === 'baize') return '白泽 · 免扰破招'
   if (id === 'fox') {
     const { reel, prevented, direction } = foxMove(s)
     const axis = axisNames[s.reels[reel].axis]

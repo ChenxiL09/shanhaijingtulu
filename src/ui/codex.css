@@ -59,6 +59,10 @@
   gap: 18px;
   grid-template-columns: repeat(4, 1fr);
 }
+.cx-scrolls:has(.cx-recipe:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 315px);
+  justify-content: center;
+}
 .cx-recipe,
 .cx-talents button,
 .cx-folio {
@@ -264,6 +268,14 @@
 }
 .cx-recipe p span {
   display: block;
+}
+.cx-book .cx-recipe:not(.cx-taotie, .cx-yinglong, .cx-fox, .cx-fuzhu) p {
+  font-size: 17px;
+  line-height: 1.37;
+  padding-inline: 5px;
+}
+.cx-book .cx-recipe:not(.cx-taotie, .cx-yinglong, .cx-fox, .cx-fuzhu) p span {
+  display: inline;
 }
 .cx-yinglong p span:last-child {
   font-size: 17px;

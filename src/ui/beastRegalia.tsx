@@ -4,11 +4,11 @@ import { art } from './artSource'
 import './beast.css'
 
 export const jewel = {
-  fire: '#ff6335',
-  earth: '#ffb33e',
-  water: '#6cd8ff',
-  metal: '#ffe58d',
-  wood: '#64efb4',
+  fire: '#E0532C',
+  earth: '#C5934B',
+  water: '#488DB8',
+  metal: '#EFE3C2',
+  wood: '#4EA87E',
   wild: '#e396ff',
 }
 export const series = (n: number) => Array.from({ length: n }, (_, i) => i)

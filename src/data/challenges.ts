@@ -362,7 +362,7 @@ export const challenges: Challenge[] = [
     2,
     'cards',
     4,
-    '人面、羊身、虎爪齐备时，敌盾会加入你的基础攻击。',
+    '人面、羊身、虎尾齐备时，敌盾会加入你的基础攻击。',
     { shield: 75 },
   ),
   test(
@@ -473,7 +473,7 @@ export const challenges: Challenge[] = [
     4,
     'cards',
     7,
-    '人面、赤蛇躯、虎爪互不相似。穷奇受到杂交凡种的伤害更高。',
+    '人面、赤蛇躯、虎尾互不相似。穷奇受到杂交凡种的伤害更高。',
   ),
   test(
     19,

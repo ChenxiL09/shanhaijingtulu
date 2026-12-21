@@ -118,24 +118,70 @@ export function arcanaArt(id: string): string | undefined {
   const cached = cache.get(id)
   if (cached) return cached
   const [light, dark, path] = symbol
-  const marks = Array.from(
-    { length: 24 },
-    (_, i) => `<path transform="rotate(${i * 15})" d="M0-70V-${i % 3 ? 67 : 63}"/>`,
-  ).join('')
+  // A dry brush breaks up where the bristles run out of ink.
+  let seed = Object.keys(engravings).indexOf(id) + 16
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const sun = random() > 0.5 ? 41 : -40
+  const ridge = (base: number, n: number) => {
+    const peaks = Array.from({ length: 9 }, () => random() * 28)
+    const outline = Array.from({ length: 91 }, (_, i) => {
+      const x = i * 2 - 90,
+        t = i / 12,
+        a = Math.floor(t)
+      const y =
+        base +
+        Math.sin(i * 0.18 + n * 4) * 10 -
+        peaks[a] * (1 - t + a) -
+        peaks[a + 1] * (t - a) -
+        random() * 5
+      return [x, Math.round(y)]
+    })
+    return (
+      '<path d="M' +
+      outline.join('L') +
+      'V72H-92Z"/><path fill="#e6d7bc" opacity=".58" d="' +
+      outline.map(([x, y]) => 'M' + x + ' ' + y + 'l-6 10 3 -7Z').join('') +
+      '"/>'
+    )
+  }
+  const streaks = Array.from({ length: 82 }, (_, i) => {
+    const a = ((i * 47) % 139) - 70,
+      x = Math.floor(random() * 162 - 81),
+      r = (random() * 1.6 + 0.12).toFixed(2)
+    return `<path d="M${x} ${a}l${Math.round(random() * 60 + 6)} -4 -13 ${r}Z" fill="${i % 4 ? '#e6d7bc' : dark}" opacity=".45"/>`
+  }).join('')
+  const spray = Array.from({ length: 65 }, (_, i) => {
+    const a = random() * 6.28,
+      b = 41 + random() * 44
+    return `<circle cx="${Math.round(Math.sin(a) * b)}" cy="${Math.round(Math.cos(a) * b * 0.8)}" r="${(0.4 + random() ** 3 * 2.4).toFixed(2)}" fill="${i % 5 ? '#141210' : '#C83622'}"/>`
+  }).join('')
+  const angle = Math.floor(random() * 29) - 14
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="280" viewBox="-90 -70 180 140">
   <defs>
-    <radialGradient id="bg"><stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
-    <linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffe6a7"/><stop offset=".36" stop-color="#fff6db"/><stop offset=".75" stop-color="#d59f54"/><stop offset="1" stop-color="#f9df91"/></linearGradient>
-    <pattern id="rain" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-33)"><path stroke="#ffcca4" stroke-width=".65" d="M0 0H7M0 3H2"/></pattern>
-  </defs>
-  <rect x="-90" y="-70" width="180" height="140" fill="url(#bg)"/>
-  <rect x="-90" y="-70" width="180" height="140" fill="url(#rain)" opacity=".2"/>
-  <g fill="none" stroke="#edcc8e" opacity=".65" transform="translate(0 -5)">
-    <circle r="71" stroke-width=".6"/><circle r="62" stroke-width=".7"/><circle r="59" stroke-dasharray="1 4"/>${marks}
-    <path d="M-96 23H-70Q-55 23-63 16Q-72 8-77 17M-92 27H-57M60-24H88M90-8H66Q57-8 57-15Q57-23 69-20Q76-15 68-13H62"/>
-  </g>
-  <g stroke="url(#gold)" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="${dark}" transform="translate(0 -6) scale(.94)">${path}</g>
-  </svg>`
+  <filter id="rice" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".26 .42" numOctaves="3" seed="${seed % 127}" result="grain"/>
+  <feDisplacementMap in="SourceGraphic" in2="grain" scale="3" xChannelSelector="R" yChannelSelector="B" result="dry"/>
+  <feBlend in="dry" in2="grain" mode="multiply"/></filter>
+  <linearGradient id="gold" x2=".7" y2="1"><stop stop-color="#c83622"/><stop offset=".47" stop-color="#dca746"/><stop offset="1" stop-color="#e6d7bc"/></linearGradient>
+  <pattern id="cuts" width="9" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-39)"><path fill="${light}" d="M0 0H9L1 2Z M3 3H8L8 4Z"/></pattern>
+  <g id="subject">${path}</g></defs>
+  <rect width="180" height="140" x="-90" y="-70" fill="#e6d7bc"/>
+  <g filter="url(#rice)">
+  <rect x="-90" y="-70" width="180" height="140" fill="#f2dfba"/>
+  <circle cx="${sun}" cy="-28" r="31" fill="#C83622"/>
+  <g fill="${light}" opacity=".47">${ridge(-3, 1)}</g>
+  <g fill="${dark}" opacity=".83">${ridge(19, 2)}</g>
+  <g fill="#141210">${ridge(54, 3)}</g>
+  <path fill="${light}" d="M-92 39Q-37 13 26 20L18 15Q36 24 91 -24L76 3 92 -8Q45 27 -26 36L0 37 -92 66Z"/>
+  ${spray}
+  <g transform="translate(0 -4) rotate(${angle}) scale(1.04)" stroke-linejoin="round">
+   <use href="#subject" stroke="#0d0b0a" stroke-width="8" fill="#141210"/>
+   <use href="#subject" stroke="#dca746" stroke-width="3.4" fill="${dark}"/>
+   <use href="#subject" stroke="#0d0b0a" stroke-width="2.2" fill="url(#cuts)" transform="translate(1.2 1)"/>
+   <use href="#subject" stroke="#ffeec8" stroke-width="1.2" fill="none" stroke-dasharray="19 4 1 2"/>
+  </g>${streaks}
+  <path fill="#0d0b0a" d="M-90 24L-45 56 -49 47 -22 66 14 53 4 60 90 29V71H-90Z"/>
+  <path fill="#c83622" d="M-76 -49h10v21h-10z"/><path stroke="#fff3cd" fill="none" d="M-74 -45h6l-4 3 2 4h-4v7h6v-5"/>
+  </g></svg>`
   const url =
     'data:image/svg+xml,' +
     encodeURIComponent(svg).replaceAll("'", '%27').replaceAll('(', '%28').replaceAll(')', '%29')

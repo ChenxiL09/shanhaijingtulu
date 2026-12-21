@@ -655,3 +655,221 @@ export function signatureMove(b: Ink) {
       return howl(b)
   }
 }
+
+// The first 180 ms inscribe the seal beneath the beast. The released
+// strokes then cross the entire arena and converge on the collision.
+export function invocation(b: Ink, ms: number, hit: number) {
+  const f = clamp(1 - b.post * 1.3),
+    k = out(ms / 180),
+    t = clamp((ms - 180) / (hit - 180))
+  const { ctx: c, center: x, y, colors: p } = b
+  c.save()
+  c.translate(602, 311)
+  c.scale(1, 0.34)
+  c.rotate(k + t)
+  for (let i = 0; i < 8; i++) {
+    c.rotate(tau / 8)
+    b.brush((u) => [Math.cos((u * tau) / 8) * k * 203, Math.sin((u * tau) / 8) * k * 203], 6, f, i)
+    for (let j = 0; j < 3; j++)
+      b.stroke(
+        [
+          [-22, (-182 + j * 9) * k],
+          [(i >> j) & 1 ? 22 : 4, (-182 + j * 9) * k],
+        ],
+        p[3],
+        4,
+        f,
+      )
+  }
+  c.restore()
+  b.glow(606, 308, 193 * k, 55 * k, p[2], f * 0.62)
+  if (!t) return
+  for (let i = 0; i < 14; i++) {
+    const a = b.n(i + 32) * tau
+    const v = out(t * 1.22 - i * 0.018),
+      dx = 386 + i * 64
+    const h = 168 + b.n(i) * 218
+    switch (b.style) {
+      case 'fire':
+      case 'fox':
+        b.brush(
+          (u) => [dx + 55 * Math.sin(6 * u + a + t * 5) + 96 * u, 359 - u * h * v],
+          (12 + (i % 4) * 5) * v,
+          f * 0.86,
+          i * 7,
+        )
+        break
+      case 'earth':
+      case 'spike':
+        b.shard(
+          dx + 31 * (1 - v),
+          -133 + v * (373 + Math.cos(a) * 62),
+          21 + 24 * v,
+          53 + 37 * v,
+          0.17 * Math.sin(a),
+          f,
+        )
+        b.brush((u) => [dx + 56 * u, 251 * v - 211 * u], 7 * v, f, i)
+        break
+      case 'wood':
+        b.brush(
+          (u) => [dx + (x - dx) * u * v + 45 * Math.sin(9 * u + a), 382 - h * u * v],
+          15 * v,
+          f * 0.85,
+          i,
+        )
+        b.shard(dx + (x - dx) * v, 382 - h * v, 19 * v, 40 * v, a, f)
+        break
+      case 'water':
+      case 'fuzhu':
+        b.brush(
+          (u) => [412 + 863 * u * v, 340 - 32 * Math.sin(u * 7 + a) - h * 0.72 * u * v + i * 6],
+          13 * v,
+          f * 0.82,
+          i,
+        )
+        break
+      default:
+        b.brush(
+          (u) => [
+            411 + (x - 313 + Math.sin(a) * 108) * (u * 0.4 + 0.6) * v,
+            y + Math.cos(a) * 181 * (1 - u * 0.55),
+          ],
+          6 * v,
+          f,
+          i,
+        )
+    }
+  }
+}
+
+// The rite follows the same contact clock as the elemental stroke. Its
+// silhouette persists through hit stop before the debris passes the foe.
+export function apparition(b: Ink, id: string) {
+  const t = out(b.pre),
+    v = out(b.post),
+    f = t * (1 - v),
+    { center: x, y, colors: p } = b
+  const k = 0.22 + 0.78 * t + 0.19 * v
+  if (id === 'fenghuang') {
+    for (const side of [-1, 1])
+      for (let i = 0; i < 9; i++) {
+        const span = (158 + i * 33) * k
+        b.brush(
+          (u) => [x + side * span * u, y + 70 - u * (346 - i * 18) * k + Math.sin(u * 4) * 68],
+          21 - i * 0.85,
+          f,
+          i,
+        )
+        b.star(x + side * span, y + 22 - (346 - i * 18) * k, 30, 5, side * 0.56, f)
+      }
+    b.glow(x, y, 190, 202, p[2], f)
+  } else if (id === 'bifang') {
+    // A shield breaks into twelve bronze scales as the one-legged bird
+    // calls down a single blade. Shards keep their orientation at contact.
+    const advance = out((b.pre - 0.1) / 0.82),
+      core = 607 + (x - 607) * advance
+    const cut = out((b.pre - 0.59) * 2.46)
+    b.glow(core, y, 245 * k, 239 * k, '#dc2128', f * 0.92)
+    for (let i = 0; i < 12; i++) {
+      const a = ((i + 0.5) * tau) / 12 + advance * 2.4 + 0.6 * v,
+        r = 161 * (1 - advance) + 47 + 245 * v
+      const cx = core + Math.cos(a) * r,
+        cy = y + Math.sin(a) * r
+      const polar = (dist: number, turn: number): [number, number] => [
+        cx + Math.cos(a + turn) * dist,
+        cy + Math.sin(a + turn) * dist,
+      ]
+      const shard = [polar(-28, 0), polar(64, 0.43), polar(103, 0.11), polar(84, -0.3), polar(-28, 0)]
+      b.shape(shard, '#210e14', f)
+      b.stroke(shard, '#fc9747', 2.3, f)
+      b.shape([polar(-27, 0), polar(64, 0.43), polar(103, 0.11)], i % 2 ? '#c02d19' : '#774227', f * 0.87)
+      b.brush((u) => polar(26 + 116 * u, 0.21 * (1 - u)), 11, f, i)
+      b.star(cx, cy, 14, 37, a, f)
+    }
+    if (cut) {
+      for (const side of [-1, 1]) {
+        b.brush(
+          (u) => [x + 55 - (1 - u) * 76 + side * 168 * Math.sin(u * 3.14) * (1 - cut), -54 + 540 * u * cut],
+          (40 - 18 * v) * cut,
+          f,
+          19 + side,
+        )
+      }
+      b.glow(x, y, 48, 365, p[2], f * cut)
+      b.star(x, y, 158, 298, 0.13, f * cut)
+    }
+  } else if (id === 'xuanwu') {
+    for (let i = 0; i < 7; i++) {
+      const a = (i * tau) / 6 + v * 0.4,
+        cx = 645 + (x - 645) * t + (i ? 107 * Math.cos(a) : 0),
+        cy = 189 + (i ? 107 * Math.sin(a) : 0)
+      const rim = Array.from(
+        { length: 7 },
+        (_, n) =>
+          [cx + 68 * k * Math.cos((n * tau) / 6 + 0.52), cy + 68 * k * Math.sin((n * tau) / 6 + 0.52)] as [
+            number,
+            number,
+          ],
+      )
+      b.shape(rim, p[0], f * 0.63)
+      b.stroke(rim, p[1], 11, f)
+      b.stroke(rim, '#ffffff', 2.5, f)
+      b.star(cx, cy, 34, 8, a, f)
+    }
+  } else if (id === 'qiongqi') {
+    for (let i = 0; i < 8; i++)
+      for (const d of [-1, 1]) {
+        const cx = x - 200 + 52 * i
+        b.brush(
+          (u) => [cx + (1 - u) * d * 140, y + d * (272 - u * (235 + 63 * t)) + 22 * Math.sin(i)],
+          34 * k,
+          f,
+          i,
+        )
+      }
+  } else if (id === 'baize') {
+    for (let i = 0; i < 9; i++) {
+      const a = (i * tau) / 9 + t * 0.45,
+        cx = x + Math.cos(a) * k * 301,
+        cy = y + Math.sin(a) * k * 148
+      b.shape(
+        [
+          [cx - 18, cy - 46],
+          [cx + 24, cy - 51],
+          [cx + 15, cy + 39],
+          [cx - 24, cy + 54],
+        ],
+        '#ffe6ae',
+        f,
+      )
+      b.stroke(
+        [
+          [cx, cy - 38],
+          [cx - 7, cy - 5],
+          [cx + 9, cy - 11],
+          [cx - 6, cy + 36],
+        ],
+        '#b63822',
+        4,
+        f,
+      )
+      b.brush((u) => [cx + (x - cx) * u, cy + (y - cy) * u + Math.sin(u * tau) * 19], 5, f, i)
+    }
+  } else if (id === 'qilin') {
+    for (let i = 0; i < 13; i++) {
+      const a = (i - 6) * 0.22
+      for (const d of [-1, 1])
+        b.brush(
+          (u) => [
+            x + Math.sin(a) * u * 359 * k + Math.sin(u * Math.PI) * 27 * d,
+            351 - u * 333 * k * Math.cos(a),
+          ],
+          12,
+          f,
+          i,
+        )
+      b.star(x + Math.sin(a) * 359 * k, 351 - 333 * k * Math.cos(a), 53, 8, -a, f)
+    }
+  }
+}

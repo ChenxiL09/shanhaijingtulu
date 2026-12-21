@@ -6,12 +6,12 @@ export const chapters = [
     layers: [
       ['blessing'],
       ['xingxing'],
-      ['lushu'],
-      ['event', 'gudiao'],
+      ['normal'],
+      ['event', 'elite'],
       ['altar', 'forge'],
-      ['fox', 'gudiaoElite'],
+      ['elite', 'elite'],
       ['forge'],
-      ['yulu'],
+      ['normal'],
       ['event'],
       ['altar'],
       ['boss'],
@@ -22,16 +22,16 @@ export const chapters = [
   {
     layers: [
       ['blessing'],
-      ['baihu'],
+      ['normal'],
       ['event'],
-      ['zheng'],
+      ['normal'],
       ['forge', 'altar'],
-      ['cangfeng', 'event'],
-      ['dijiang', 'dijiang'],
+      ['elite', 'event'],
+      ['elite', 'elite'],
       ['forge'],
-      ['baihu'],
+      ['normal'],
       ['event'],
-      ['zheng'],
+      ['normal'],
       ['altar'],
       ['boss'],
     ],
@@ -41,14 +41,14 @@ export const chapters = [
   {
     layers: [
       ['blessing'],
-      ['xuanwu'],
-      ['zhuyan'],
+      ['normal'],
+      ['normal'],
       ['forge', 'event'],
-      ['altar', 'xuanwu'],
-      ['xiangliu', 'xiangliu'],
+      ['altar', 'elite'],
+      ['elite', 'elite'],
       ['event'],
       ['forge'],
-      ['zhuyan'],
+      ['normal'],
       ['altar'],
       ['boss'],
     ],
@@ -59,6 +59,18 @@ export const chapters = [
     layers: [['altar'], ['boss']],
     bosses: ['chaos'],
     subheading: '日凿一窍，七日而浑沌死。今欲凿之乎？',
+  },
+]
+// Repeated entries encode relative weights, before exclusions.
+export const wildlife = [
+  { normal: ['lushu', 'lushu', 'lushu', 'yulu', 'yulu', 'gudiao'], elite: ['fox', 'gudiaoElite'] },
+  {
+    normal: ['baihu', 'baihu', 'zheng', 'zheng', 'cangfeng'],
+    elite: ['dijiang', 'dijiang', 'dijiang', 'fox', 'gudiaoElite'],
+  },
+  {
+    normal: ['xuanwu', 'xuanwu', 'zhuyan', 'zhuyan', 'zhuyan'],
+    elite: ['xiangliu', 'xiangliu', 'xiangliu', 'xiangliu', 'dijiang'],
   },
 ]
 export const gauntlet = ['xingxing', 'fox', 'xingtian']
@@ -97,7 +109,7 @@ export const prices = {
   card: 30,
   relic: 90,
   reroll: 10,
-  relicId: 'taiji',
+  craft: 60,
 }
 
 export const blessings = [
@@ -164,6 +176,131 @@ export const stories = [
     choices: [
       { id: 'card', name: '折羽', description: '将一张「三头六臂」加入牌库。', cardId: 'triple' },
       { id: 'coin', name: '取金', description: '熔去箭镞，获得 42 枚妖丹。', amount: 42 },
+    ],
+  },
+  {
+    name: '女娲遗石',
+    text: '五色石滚过山隙。裂缝里传来与你一模一样的心跳。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'patch',
+        name: '补缺',
+        description: '失去 6 气运，净化全部废槽。若无废槽，为第一枚躯槽刻上万象纹。',
+      },
+      { id: 'rest', name: '倚石听雨', description: '回复 9 气运。', amount: 9 },
+    ],
+  },
+  {
+    name: '青丘迷雾',
+    text: '狐狸要借你的影子一用。归还时，影子多长了一颗头。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'copy',
+        name: '借影',
+        description: '用首轴第 1 槽的部位覆盖末槽，并继承较高的永久攻防。末槽附魔保留。',
+      },
+      { id: 'coin', name: '卖影', description: '得 28 妖丹。', amount: 28 },
+    ],
+  },
+  {
+    name: '鬼市易物',
+    text: '摊主没有脸，只在白纸上画了一只眼，盯住你的脊梁。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'curse',
+        name: '典骨',
+        description: '躯轴最后一个可用槽化为顽石，换取一件未持有的随机铸炉法宝。',
+      },
+      { id: 'coin', name: '收摊', description: '带走 25 枚鬼钱，化为妖丹。', amount: 25 },
+    ],
+  },
+  {
+    name: '炼妖熔炉',
+    text: '炉中人问，蜕下的骨，究竟还算不算自己？',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'melt',
+        name: '弃骨',
+        description: '凿去首个可删废槽，若无则凿最长轴末槽。本局加算倍率 +0.35。',
+      },
+      { id: 'rest', name: '温酒', description: '回复 10 气运。', amount: 10 },
+    ],
+  },
+  {
+    name: '不周残碑',
+    text: '天柱已折，碑文仍悬在空中。每一笔都有千钧重。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'vow',
+        name: '背碑',
+        description: '削去 10 点气运上限，换 2 悟点。当前气运不超过新上限。',
+      },
+      { id: 'coin', name: '拓文', description: '卖拓本，得 32 妖丹。', amount: 32 },
+    ],
+  },
+  {
+    name: '瑶池仙露',
+    text: '西王母斟下两杯清露，一杯照人，一杯照兽。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'cleanse',
+        name: '洗髓',
+        description: '以 22 妖丹，为每轴首个能进化的部位推进第一分支一次。到达门槛立即进化。',
+      },
+      { id: 'rest', name: '饮露', description: '回复 16 气运。', amount: 16 },
+    ],
+  },
+  {
+    name: '九幽契约',
+    text: '司命翻开空白的一页。墨锭尚未化开，纸上已有血字。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'stake',
+        name: '押尾',
+        description: '尾轴末槽掷签。六成刻赤金漆并永久攻 +10，四成化为顽石。',
+      },
+      { id: 'life', name: '焚契', description: '气运上限与当前气运各加 6。', amount: 6 },
+    ],
+  },
+  {
+    name: '天工秘匣',
+    text: '木匣里响了三声。老匠人说，它记得初遇时的每一齿。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'forge',
+        name: '重铸',
+        description: '以 28 妖丹把首、躯、尾三个末槽分别重铸为同轴珍稀部位，保留附魔。',
+      },
+      { id: 'coin', name: '拆匣', description: '卖去铜齿，得 34 妖丹。', amount: 34 },
+    ],
+  },
+  {
+    name: '扶桑神木',
+    text: '十日栖枝，唯余一枚未冷的金卵。',
+    choices: [
+      { id: 'omen', effect: 'sun', name: '孵日', description: '燃去 8 气运，将尾轴第 1 槽蜕为凤凰真羽。' },
+      { id: 'rest', name: '纳凉', description: '回复 10 气运。', amount: 10 },
+    ],
+  },
+  {
+    name: '归墟渔翁',
+    text: '老人钓起一轮残月，说海中从不缺水，缺的是肯松手的人。',
+    choices: [
+      {
+        id: 'omen',
+        effect: 'fish',
+        name: '放流',
+        description: '将牌库末牌放回海中，取回 48 妖丹。至少保留六张手牌。',
+      },
+      { id: 'coin', name: '买舟', description: '顺流拾取 18 妖丹。', amount: 18 },
     ],
   },
 ] as const

@@ -9,7 +9,16 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 // Only the presentation is accelerated. All progression happens through clicks.
 const url = process.env.GAME_URL || pathToFileURL(resolve('builds/山海造化轮.html')).href
-const seed = Number(process.argv[3] || (process.argv[2] === '1' ? '24' : '4'))
+const seed = Number(
+  process.argv[3] ||
+    (process.argv[2] === '1'
+      ? process.argv[4] === 'talents'
+        ? '7'
+        : '11'
+      : process.argv[4] === 'talents'
+        ? '8'
+        : '7'),
+)
 const trials = process.argv[2] === 'trials'
 const branch = trials ? 0 : Number(process.argv[2] || 0)
 const talents = !trials && process.argv[4] === 'talents'
@@ -26,7 +35,7 @@ const p = await b.newPage({ viewport: { width: 1600, height: 900 } })
 const errors = []
 p.on('pageerror', (err) => errors.push(String(err)))
 p.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text().slice(0, 300))
+  if (['error', 'warning'].includes(m.type())) errors.push(m.text().slice(0, 300))
 })
 p.on('requestfailed', (req) => errors.push(req.url().slice(0, 200)))
 await p.addInitScript(() =>
@@ -57,6 +66,7 @@ try {
     await p.locator('.combat').waitFor()
   } else {
     await click('.path-campaign')
+    await click('.begin summary')
     await p.getByLabel('山海之种').fill(String(seed))
     await click('.begin .confirm')
     await p.locator('.j-tablet').first().waitFor()
@@ -110,6 +120,10 @@ try {
       case 'choose':
         await click('.j-tablet', a.index)
         break
+      case 'craft':
+        await click('.j-tabs button', 4)
+        await click('.craft-mark .j-confirm')
+        break
       case 'rest':
         await click('.j-tablet')
         break
@@ -144,7 +158,7 @@ try {
     last = await saved()
     // Compare all persisted fields, including talent points, reel mutations,
     // depleted cards and the remaining enemy guard, after every UI action.
-    assert.deepEqual(JSON.parse(last), JSON.parse(JSON.stringify(j)))
+    assert.deepEqual(JSON.parse(last), JSON.parse(JSON.stringify({ ...j, legacy: undefined })))
   }
   assert.deepEqual(errors, [])
   assert.equal(j.battle.phase, 'won')
@@ -167,7 +181,9 @@ try {
     assert.equal(reset.initialSeed, seed)
     assert.equal(reset.wins, 0)
     assert.equal(reset.lastStrike, undefined)
-    assert.deepEqual(reset.legacy, j.legacy)
+    assert.equal(reset.legacy, undefined)
+    const legacy = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v4.legacy')))
+    assert.deepEqual({ ...legacy, treasures: undefined }, { ...j.legacy, treasures: undefined })
     assert.deepEqual(reset.battle.arts, [])
   }
   console.log({

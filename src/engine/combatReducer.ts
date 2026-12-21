@@ -6,7 +6,8 @@ import { axisNames, recipes } from '../data'
 import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
 import { canSpin, charm, playCard, spin, toggleLock } from './controls'
 import { recordStrike, speciesNameLimit, talents } from './progression'
-import { resolveAttack, phaseFloor } from './resolution'
+import { spinHighlights } from './highlights'
+import { resolveAttack, phaseFloor, preview } from './resolution'
 import { beginTurn, clearReels, makeSlot } from './setup'
 
 export { createBattle, nextBattle, startReel } from './setup'
@@ -109,6 +110,10 @@ function attack(s: BattleState, events: VisualEvent[]) {
     return
   }
   beginTurn(s)
+  if (result.clash.loss && s.relics.includes('bellTree') && s.costs.length) {
+    const at = s.costs.indexOf(Math.max(...s.costs))
+    s.costs[at] = Math.max(0, s.costs[at] - 2)
+  }
   if (mirror) events.push({ type: 'stage' }, { type: 'seal', text: s.stage === 2 ? '七窍开' : '重镜' })
   if (mirror && s.stage === 2 && s.lamp) {
     s.lamp = false
@@ -157,5 +162,18 @@ export function combatReducer(state: BattleState, action: BattleAction): [Battle
       return unchanged
   }
   survive(s, events)
+  const lands = events.flatMap((e) => (e.type === 'land' ? [e.reel] : []))
+  if (
+    s.phase === 'modify' &&
+    (lands.length ||
+      s.reels.some(
+        (r, i) =>
+          r.tempWildThisTurn !== state.reels[i].tempWildThisTurn ||
+          r.brokenTurns !== state.reels[i].brokenTurns,
+      ))
+  ) {
+    const items = spinHighlights(s, preview(s), lands)
+    if (items.length) events.push({ type: 'highlight', items })
+  }
   return [s, events]
 }

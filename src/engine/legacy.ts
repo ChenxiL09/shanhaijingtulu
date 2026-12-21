@@ -8,6 +8,7 @@ import { charms } from './roots'
 export const axes = ['head', 'body', 'tail', 'wing', 'aura'] as const
 export type Gear = { deck: string[]; axes: Record<ReelAxisType, string[]>; charm: string }
 export type Legacy = {
+  treasures?: string[]
   wins: number
   elites: number
   bosses: number
@@ -32,7 +33,12 @@ export const blankLegacy = (): Legacy => ({
 export function basicGear(machine = 'bronze'): Gear {
   const slots = structuredClone(initialSlots)
   for (const r of initialReels(machine)) slots[r.axis] = r.slots.map((t) => t.partId)
-  return { deck: initialDeck.slice(), axes: slots, charm: '' }
+  const deck = initialDeck.slice()
+  if (machine === 'fox') deck[1] = 'respin'
+  if (machine === 'kunlun') deck[7] = 'lock'
+  if (machine === 'abyss') deck[2] = 'gather'
+  if (machine === 'sky') deck[4] = 'respin'
+  return { deck, axes: slots, charm: '' }
 }
 export const goals = ['wins', 'elites', 'bosses', 'feats', 'spirits', 'counters', 'evolutions'] as const
 type Need = [(typeof goals)[number], number]
@@ -186,4 +192,28 @@ export function award(j: JourneyState, feat = false) {
   l.found = Array.from(new Set([...l.found, ...items.filter((id) => !needs[id] && pool.includes(id))]))
   j.points = (j.points ?? 0) + gained
   j.growth = { gained, unlocks: locked.filter((id) => !reason(id, l)) }
+}
+
+import type { SpeciesRecord } from './battleTypes'
+import { speciesLore } from './progression'
+export type Memorial = SpeciesRecord & { lore: string }
+export function memorials(before: Record<string, Memorial> = {}, records: Record<string, SpeciesRecord>) {
+  const book = { ...before }
+  for (const r of Object.values(records)) {
+    if (!r.isPromoted || !r.bonusTalentId) continue
+    const key = 'custom:' + JSON.stringify([r.signatureHash, r.name, r.bonusTalentId])
+    const old = book[key]
+    const entry = {
+      ...structuredClone(r),
+      maxDamageDealt: Math.max(old?.maxDamageDealt ?? 0, r.maxDamageDealt),
+      strikeCount: Math.max(old?.strikeCount ?? 0, r.strikeCount),
+      bosses: Array.from(new Set([...(old?.bosses ?? []), ...(r.bosses ?? [])])),
+    }
+    if ((old?.maxKillDamage ?? 0) > (r.maxKillDamage ?? 0)) {
+      entry.maxKillDamage = old.maxKillDamage
+      entry.bossName = old.bossName
+    }
+    book[key] = { ...entry, lore: speciesLore(entry) }
+  }
+  return book
 }

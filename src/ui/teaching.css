@@ -1,0 +1,309 @@
+.teaching {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#040b11a6, #071219dd),
+    var(--backdrop) center/cover;
+  z-index: 60;
+}
+.skip-guide {
+  margin-left: auto;
+  color: #fae1b8;
+  border: 1px solid #b69764;
+  padding: 9px 16px;
+}
+.lesson-mask {
+  position: absolute;
+  inset: 0;
+  background: #010708b8;
+  z-index: 14;
+  pointer-events: none;
+}
+.teaching .combat * {
+  pointer-events: none !important;
+}
+.teaching :is(.resonance, .callout, .stamp) {
+  z-index: 19;
+}
+.teaching :is(.receipt, .villain, .wheel-bed, .moves, .hand-area, .animal) {
+  z-index: 1;
+}
+.teaching:is(.step-0, .step-3) :is(.wheel-bed, .moves),
+.step-1 :is(.receipt, .villain),
+.step-2 .wheel-bed,
+.step-4 :is(.hand-area, .receipt),
+.step-5 :is(.moves, .animal, .receipt, .villain),
+.teaching .combat.animating .arena {
+  z-index: 16;
+}
+.teaching :is(.receipt, .villain) .tip,
+.teaching .reel .tip,
+.teaching .spell-note {
+  display: none;
+}
+.teaching:is(.step-0, .step-3) .combat :is(.spin-btn, .wheel-bed),
+.step-2 .combat .reel:nth-of-type(3),
+.step-4 .combat .grip:nth-of-type(3),
+.step-5 .combat .attack-btn,
+.step-4 .combat .nudge-col:first-child button:first-of-type,
+.step-4 .target .close {
+  pointer-events: auto !important;
+  filter: drop-shadow(0 0 11px #f7b648);
+  outline: 2px solid #ffdf93;
+  outline-offset: 3px;
+}
+.step-4 .combat .veil {
+  z-index: 50;
+  pointer-events: auto !important;
+}
+.step-4 .combat:has(.target) ~ .lesson-note {
+  top: 20px;
+}
+.teaching :is(.step-3, .step-0) .spin-btn {
+  border-radius: 50%;
+}
+.teaching .reel:not(:nth-of-type(3)),
+.teaching .grip:not(:nth-of-type(3)) {
+  opacity: 0.57;
+}
+.lesson-note {
+  position: absolute;
+  z-index: 22;
+  top: 112px;
+  left: 545px;
+  width: 510px;
+  background: #0d1616fa;
+  border: 1px solid #c19356;
+  box-shadow: 0 14px 60px #000b;
+  font-size: 21px;
+  line-height: 1.65;
+  padding: 24px 35px;
+  color: #f0e0c1;
+}
+.lesson-note small {
+  float: right;
+  color: #ecc081;
+}
+.lesson-note h2 {
+  font: 36px var(--brush);
+  margin: 0 0 12px;
+  color: #ffdc99;
+}
+.lesson-note button,
+.invite button:first-of-type {
+  background: #902b19;
+  color: #ffe3a0;
+  padding: 5px 18px;
+  border: 1px solid #d98e48;
+  margin: 12px 0 0;
+  display: block;
+}
+.step-5 .lesson-note {
+  top: 445px;
+}
+.step-1 .lesson-note {
+  top: 175px;
+}
+.step-4:has(.target) .lesson-note {
+  display: none;
+}
+.step-4 .target .nudge-col:not(:first-child),
+.step-4 .target .nudge-col button:last-child {
+  opacity: 0.45;
+}
+.invite {
+  position: absolute;
+  bottom: 44px;
+  right: 54px;
+  z-index: 10;
+  border-left: 3px solid #db9f4d;
+  background: linear-gradient(100deg, #061013f2, #122221da);
+  padding: 15px 32px 18px;
+  box-shadow: 0 4px 24px #0007;
+}
+.invite strong {
+  display: block;
+  font: 32px var(--brush);
+  color: #f9df9b;
+}
+.invite button:first-of-type {
+  display: inline-block;
+  margin-right: 21px;
+}
+.home:has(.invite) .keepsake {
+  display: none;
+}
+.recommend,
+.machines .recommended {
+  font: 15px var(--serif);
+  padding: 3px 7px;
+  background: #912413;
+  color: #ffebbe;
+  box-shadow:
+    0 0 0 1px #dda762,
+    inset 0 0 0 2px #671408;
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+.machines .recommended {
+  position: absolute;
+  top: 14px;
+  left: 7px;
+}
+.five {
+  position: absolute;
+  top: 7px;
+  left: 278px;
+  z-index: 12;
+  width: 66px;
+  height: 66px;
+  font: 23px var(--brush);
+  background: #111e1d;
+  color: #f8d999;
+  clip-path: none;
+  outline: 2px dashed #b28c53;
+  outline-offset: -6px;
+  border: 1px solid #947342;
+  border-radius: 50%;
+}
+.diagram {
+  display: none;
+  position: absolute;
+  width: 323px;
+  top: 63px;
+  left: 0;
+  background: #0b191bf7;
+  border: 1px solid #a78952;
+  box-shadow: 0 5px 39px #0009;
+  padding: 8px 14px;
+  font: 19px var(--serif);
+}
+.five[aria-expanded='true'] .diagram {
+  display: block;
+}
+@media (hover: hover) {
+  .five:hover .diagram {
+    display: block;
+  }
+}
+.diagram b {
+  color: var(--jade);
+}
+.diagram i {
+  color: #ff9268;
+}
+.diagram p {
+  margin: 9px 0;
+}
+.cycles {
+  width: 290px;
+  height: 290px;
+}
+.game header :is(.cash, .topbar button, .topbar svg, .relics) {
+  color: #bba985;
+  filter: saturate(0.72);
+}
+.game header .topbar button:hover {
+  color: #ffe9b4;
+}
+header .laws {
+  font-size: 17px;
+  color: #deb876;
+  border: 1px solid #926634;
+  padding: 6px 10px;
+  white-space: nowrap;
+  background: #1b1712;
+}
+.game header .turn {
+  pointer-events: none;
+}
+.game .combat .villain {
+  top: 15px;
+  width: 253px;
+  right: 26px;
+}
+.game .villain .hp {
+  margin: 6px 0 10px;
+}
+.game .enemy-skill {
+  margin: 6px 0;
+  font-size: 16px;
+  color: #ecd29f;
+  background: #0c1115cf;
+  border-block: 1px solid #b8884a59;
+  padding: 4px 0;
+}
+.game .villain :is(.alert, .duel, .foretell) {
+  margin-top: 6px;
+  font-size: 16px;
+}
+.combat .attack-btn:enabled {
+  box-shadow: 0 0 19px #f263263b;
+}
+.game .spin-btn:enabled img {
+  filter: drop-shadow(0 0 12px #e79a43a1);
+}
+.game .machines button {
+  padding: 13px 11px;
+  gap: 7px;
+}
+.game .machines img {
+  height: 80px;
+  width: 88px;
+}
+.machines small {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #a9dcca;
+}
+.begin details {
+  margin: 13px auto;
+  max-width: 865px;
+}
+.begin summary {
+  color: #e6bb79;
+  cursor: pointer;
+}
+.begin .inputs {
+  margin-top: 12px;
+}
+.game .begin p {
+  margin: 2px 0;
+}
+.guide-steps {
+  display: flex;
+  gap: 26px;
+  margin: 15px 0;
+  text-align: left;
+}
+.guide-steps article {
+  flex: 1;
+  padding: 18px 25px;
+  border: 1px solid #a5804e;
+  background: #071211ba;
+  line-height: 1.7;
+}
+.guide-steps img {
+  height: 128px;
+  width: 100%;
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+.advanced-rules {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 39px;
+  line-height: 1.8;
+  margin: 15px 28px;
+  font-size: 19px;
+}
+.advanced-rules svg {
+  flex: none;
+}
+.advanced-rules p {
+  margin: 7px 0;
+}
+.advanced-rules b {
+  color: #f3cb88;
+}

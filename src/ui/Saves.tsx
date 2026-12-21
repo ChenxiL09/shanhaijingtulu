@@ -1,0 +1,322 @@
+import { useState, useEffect } from 'react'
+import { cards, parts, machines, enemies, relics, recipes, enchants } from '../data'
+import { stories } from '../data/journey'
+import { talents } from '../data/naming'
+import { axes, goals, type Legacy, gearError } from '../engine/legacy'
+import type { SpeciesRecord } from '../engine/battleTypes'
+import { restoreJourney, type JourneyState } from '../engine/journey'
+import type { Archive } from './Home'
+import { challenges } from '../data/challenges'
+export const legacyKey = 'shanhai.v4.legacy'
+const modes = ['campaign', 'daily', 'tower', 'sandbox', 'challenge']
+const keys = [
+  'shanhai.v1.run',
+  'shanhai.v2.journal',
+  'shanhai.active',
+  'shanhai.trial',
+  'shanhai.settings',
+  'shanhai.tutorial',
+  'shanhai.v3.equip',
+  legacyKey,
+  ...modes.map((m) => 'shanhai.slot.' + m),
+]
+type Snapshot = Record<string, unknown>
+function snapshot() {
+  const data: Snapshot = {}
+  for (const key of keys) {
+    const text = localStorage.getItem(key)
+    if (text !== null) data[key] = JSON.parse(text)
+  }
+  return data
+}
+function requireValid(ok: unknown): asserts ok {
+  if (!ok) throw Error('无效存档')
+}
+function known(ids: string[], dict: object) {
+  return Array.isArray(ids) && ids.every((id) => Object.hasOwn(dict, id))
+}
+function species(entry: SpeciesRecord) {
+  requireValid(
+    typeof entry.name === 'string' &&
+      entry.partIds.length === 3 &&
+      known(entry.partIds, parts) &&
+      known(entry.bosses ?? [], enemies),
+  )
+  requireValid(
+    entry.partIds.every((id, i) => parts[id].axis === axes[i]) &&
+      entry.partIds.join('|') === entry.signatureHash,
+  )
+  requireValid(!entry.isPromoted || Object.hasOwn(talents, entry.bonusTalentId!))
+}
+function verifyRun(j: JourneyState, legacy: Legacy) {
+  const b = j.battle
+  requireValid(
+    [
+      'battle',
+      'map',
+      'blessing',
+      'ending',
+      'altar',
+      'forge',
+      'secret',
+      'tower',
+      'reward',
+      'event',
+      'expand',
+    ].includes(j.scene),
+  )
+  requireValid(
+    modes.includes(j.mode) && Number.isInteger(j.act) && j.act > 0 && j.act <= 4 && Number.isInteger(j.step),
+  )
+  requireValid(j.mode !== 'challenge' || challenges[j.level - 1])
+  requireValid(
+    Array.isArray(j.map) &&
+      j.map.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length &&
+          row.every(
+            (n) => (!n.enemyId || Object.hasOwn(enemies, n.enemyId)) && (n.story == null || stories[n.story]),
+          ),
+      ),
+  )
+  requireValid(
+    j.step > 0 && j.step <= j.map.length && Number.isFinite(j.gold) && Number.isInteger(j.initialSeed),
+  )
+  requireValid(
+    ['initial', 'modify', 'won', 'lost'].includes(b.phase) &&
+      b.intent &&
+      b.next &&
+      Array.isArray(b.log) &&
+      Array.isArray(b.pins),
+  )
+  requireValid(
+    [
+      b.hp,
+      b.maxHp,
+      b.turn,
+      b.spinsLeft,
+      b.energy,
+      b.freeLocks,
+      b.enemyHp,
+      b.enemyMaxHp,
+      b.intent.attack,
+      b.seed,
+      b.trial,
+    ].every(Number.isFinite),
+  )
+  requireValid(
+    known(Object.keys(b.spirits), recipes) &&
+      (!b.pendingSpecies || Object.hasOwn(b.customSpecies, b.pendingSpecies)),
+  )
+  for (const record of Object.values(b.customSpecies)) species(record)
+  requireValid(
+    known([b.enemyId], enemies) && known([b.machineId], machines) && known(b.relics, relics) && b.spell,
+  )
+  for (const deck of [b.deck, b.hand, b.drawPile, b.discardPile, b.exhaustPile])
+    requireValid(known(deck, cards))
+  requireValid(Array.isArray(b.costs) && b.costs.length === b.hand.length && b.costs.every(Number.isFinite))
+  requireValid(
+    Array.isArray(b.shadow) && Array.isArray(b.reels) && b.reels.length >= 3 && b.reels.length <= 5,
+  )
+  for (const row of [b.reels, b.shadow])
+    requireValid(
+      row.every(
+        (r, i) =>
+          r.axis === axes[i] &&
+          Number.isInteger(r.currentIndex) &&
+          r.slots[r.currentIndex] &&
+          r.slots.every(
+            (slot) =>
+              slot.evolutionProgress &&
+              typeof slot.uid === 'string' &&
+              [slot.permAttackBonus, slot.permShieldBonus, slot.permMultBonus].every(Number.isFinite) &&
+              (parts[slot.partId]?.axis === r.axis || parts[slot.partId]?.tier === 'junk') &&
+              (slot.enchant === 'none' || Object.hasOwn(enchants, slot.enchant)),
+          ),
+      ),
+    )
+  if (j.scene === 'reward') requireValid(j.loot && known(j.loot.parts, parts) && known(j.loot.cards, cards))
+  if (j.scene === 'forge')
+    requireValid(
+      j.stock &&
+        known(j.stock.parts, parts) &&
+        known(j.stock.cards, cards) &&
+        (!j.stock.relic || known([j.stock.relic], relics)),
+    )
+  if (j.scene === 'event') requireValid(j.map[j.step - 1]?.some((n) => n.story != null))
+  restoreJourney({ ...j, legacy: j.legacy ?? legacy })
+}
+function validate(input: string) {
+  const { format, data } = JSON.parse(input, (key, value) => {
+    requireValid(!['__proto__', 'constructor', 'prototype'].includes(key))
+    return value
+  }) as { format: string; data: Snapshot }
+  requireValid(format === 'shanhai-4' && Object.keys(data).every((k) => keys.includes(k)))
+  const legacy = data[legacyKey] as Legacy
+  requireValid(
+    goals.every((k) => Number.isSafeInteger(legacy[k]) && legacy[k] >= 0) &&
+      Array.isArray(legacy.found) &&
+      known(legacy.kills, enemies) &&
+      known(legacy.treasures ?? [], relics),
+  )
+  const stats = data['shanhai.v2.journal'] as Archive | undefined
+  if (stats)
+    requireValid(
+      stats.stars &&
+        known(stats.slain, enemies) &&
+        known(stats.seals, recipes) &&
+        (!stats.guardian ||
+          stats.seals.includes(stats.guardian) ||
+          Object.hasOwn(stats.species ?? {}, stats.guardian)),
+    )
+  for (const r of Object.values(stats?.species ?? {})) {
+    species(r)
+    requireValid(r.isPromoted && typeof r.lore === 'string')
+  }
+  const prefs = data['shanhai.settings'] as { speed: number; master?: number; effects?: number } | undefined
+  if (prefs)
+    requireValid(
+      [1, 1.5, 2, 4].includes(prefs.speed) &&
+        [prefs.master ?? 100, prefs.effects ?? 100].every((n) => Number.isFinite(n) && n >= 0 && n <= 100),
+    )
+  if ('shanhai.active' in data) requireValid(modes.includes(String(data['shanhai.active'])))
+  for (const [id, g] of Object.entries(data['shanhai.v3.equip'] ?? {}))
+    requireValid(Object.hasOwn(machines, id) && !gearError(g, id, legacy))
+  for (const [k, j] of Object.entries(data))
+    if (k.startsWith('shanhai.slot.') || k === 'shanhai.v1.run') verifyRun(j as JourneyState, legacy)
+  return data
+}
+function write(data: Snapshot) {
+  for (const k of keys)
+    if (k in data) localStorage.setItem(k, JSON.stringify(data[k]))
+    else localStorage.removeItem(k)
+}
+export function SaveTools() {
+  const [message, report] = useState('自动保存在此浏览器，换设备前请导出。')
+  function save() {
+    try {
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify({ format: 'shanhai-4', data: snapshot() })], { type: 'application/json' }),
+      )
+      const a = document.createElement('a')
+      a.href = url
+      a.download = '山海造化轮-' + new Date().toISOString().slice(0, 10) + '.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      report('存档已导出，包含所有模式与传承。')
+    } catch {
+      report('无法读取本机存档')
+    }
+  }
+  async function restore(file: File) {
+    try {
+      requireValid(file.size < 8 * 1024 * 1024)
+      const data = validate(await file.text())
+      if (!window.confirm('导入将覆盖此浏览器的所有游历、收藏和设置。确认替换？')) return
+      const before = snapshot()
+      try {
+        write(data)
+      } catch (err) {
+        for (const k of keys) localStorage.removeItem(k)
+        write(before)
+        throw err
+      }
+      location.reload()
+    } catch {
+      report('存档格式有误或空间不足，未导入。')
+    }
+  }
+  return (
+    <>
+      <div className="tabs">
+        <button onClick={save}>导出存档 JSON</button>
+        <button onClick={() => document.getElementById('import-save')?.click()}>导入存档 JSON</button>
+        <input
+          id="import-save"
+          type="file"
+          hidden
+          accept=".json,application/json"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) void restore(file)
+          }}
+        />
+      </div>
+      <small role="status">{message}</small>
+    </>
+  )
+}
+
+export function Inspection() {
+  const [note, display] = useState('')
+  useEffect(() => {
+    let id = 0,
+      block = false,
+      x = 0,
+      y = 0
+    function stop() {
+      clearTimeout(id)
+    }
+    function down(e: PointerEvent) {
+      stop()
+      block = false
+      if (e.pointerType === 'mouse' || !e.isPrimary) return
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-inspect]')
+      if (!el?.dataset.inspect || el.closest('.teaching,.animating')) return
+      x = e.clientX
+      y = e.clientY
+      id = window.setTimeout(() => {
+        if (el.isConnected) {
+          block = true
+          display(el.dataset.inspect!)
+        }
+      }, 430)
+    }
+    function move(e: PointerEvent) {
+      if (Math.hypot(x - e.clientX, y - e.clientY) > 12) stop()
+    }
+    function click(e: MouseEvent) {
+      if (block) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        block = false
+      }
+    }
+    function menu(e: MouseEvent) {
+      if ((e.target as Element).closest('[data-inspect]')) e.preventDefault()
+    }
+    const ac = new AbortController(),
+      opt = { signal: ac.signal, capture: true }
+    document.addEventListener('pointerdown', down, opt)
+    document.addEventListener('pointermove', move, opt)
+    document.addEventListener('pointerup', stop, opt)
+    document.addEventListener('pointercancel', stop, opt)
+    document.addEventListener('click', click, opt)
+    document.addEventListener('contextmenu', menu, opt)
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (document.querySelector('.inspection')) {
+          e.stopImmediatePropagation()
+          if (e.key === 'Escape') display('')
+        }
+      },
+      opt,
+    )
+    return () => {
+      stop()
+      ac.abort()
+    }
+  }, [])
+  return note ? (
+    <div className="veil inspection" onClick={() => display('')}>
+      <section className="modal">
+        <h2>鉴物</h2>
+        <p>{note}</p>
+        <button onClick={() => display('')}>收起</button>
+      </section>
+    </div>
+  ) : null
+}

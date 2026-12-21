@@ -203,3 +203,64 @@
 .archive .portraits figure :is(img, .variant-beast) {
   width: 104px;
 }
+
+.woodcut,
+.arena .enemy-effigy {
+  filter: url(#block-print);
+}
+.game .creature .slice {
+  filter: url(#ink-cut);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game:not(.simple) .animal .creature {
+    animation: none;
+  }
+  .game:not(.simple) .animal .ribcage {
+    animation: sternum 4.3s ease-in-out infinite;
+    transform-origin: 290px 338px;
+  }
+  .game:not(.simple) .animal .joint-neck {
+    animation: nod 4.3s ease-in-out infinite;
+  }
+  .game:not(.simple) .animal .joint-tail {
+    animation: flick 4.3s ease-in-out infinite;
+  }
+  .game:not(.simple) .animal .joint-wing {
+    animation: raise-wing 4.3s ease-in-out infinite;
+  }
+  .game:not(.simple) .animal .ground-wisp {
+    animation: hoof-mist 4.3s ease-out infinite;
+  }
+}
+@keyframes sternum {
+  50% {
+    transform: scale(1.01, 1.026);
+  }
+}
+@keyframes nod {
+  45% {
+    transform: rotate(-2.5deg);
+  }
+}
+@keyframes flick {
+  54% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes raise-wing {
+  46% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes hoof-mist {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: translate(-27px, -12px) scale(1.08);
+  }
+}

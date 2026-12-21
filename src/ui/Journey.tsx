@@ -1,3 +1,5 @@
+import { markLine, owns, risk } from '../engine/journey'
+import { CardFace } from './Battle'
 import { EnemyPortrait } from './beastRegalia'
 import { art as itemSource, wheelKey } from './artSource'
 import { useState, type ReactNode } from 'react'
@@ -72,7 +74,7 @@ import {
 } from '../engine/journey'
 import { evolutionGoal } from '../engine/progression'
 import type { ReelAxisType, ReelSlotInstance } from '../types/game'
-import { cardArt, partArt, Corners } from './Art'
+import { Totem, cardArt, partArt, Corners } from './Art'
 import './journey.css'
 
 interface Props {
@@ -568,7 +570,7 @@ function Ending({ journey: j, onRestart, dispatch }: Props) {
       ? '锁尾可挡穿盾，仍需备足护盾。'
       : '凑齐两处克制，可打断对手反击。'
     : gauntlet
-      ? '下次可入山海游历，在三座造物坛铭刻残印，开启大荒。'
+      ? '下次可入山海游历，集战、工、坛三印，开启大荒。'
       : ''
   const title = failed ? '气运已尽' : gauntlet ? '三战告捷' : final ? '天地初开' : '山海成卷'
   const story = failed
@@ -606,12 +608,11 @@ function Ending({ journey: j, onRestart, dispatch }: Props) {
       <div className="j-finish">
         <div className={'j-procession' + (failed ? ' fallen' : '')}>
           <figure>
-            <img
-              src={itemSource(
-                awakened.length ? 'spirits/' + awakened[awakened.length - 1] : wheelKey(b.machineId),
-              )}
-              alt=""
-            />
+            {awakened.length ? (
+              <Totem id={awakened[awakened.length - 1]} />
+            ) : (
+              <img src={itemSource(wheelKey(b.machineId))} alt="" />
+            )}
             <figcaption>
               {awakened.length
                 ? awakened.map((id) => recipes[id].name).join(' · ')
@@ -661,7 +662,12 @@ const nodeIcons = {
   altar: Flower2,
   forge: Hammer,
 }
-const stopName = (n: RouteNode) => (n.enemyId ? enemies[n.enemyId].name : trailNames[n.kind])
+const stopName = (n: RouteNode) =>
+  n.enemyId
+    ? (n.sigil ? '劫印·' : '') + enemies[n.enemyId].name
+    : n.story != null
+      ? stories[n.story].name
+      : trailNames[n.kind]
 const pathInk = { fire: '#ad3e24', water: '#105d63' }
 const chapterLabel = (j: JourneyState) =>
   (j.act === 4 ? '终卷' : '卷' + '一二三'[j.act - 1]) + '　·　' + volumeNames[j.act - 1]
@@ -728,9 +734,12 @@ export function RouteMap({
           const label = stopName(n)
           const feat = n.enemyId && feats[n.enemyId]
           const tooltip = n.enemyId
-            ? enemies[n.enemyId].description +
+            ? (n.sigil ? '劫印 · 首回转尽失 8 气运，双克可免。胜得战印。' : '') +
+              enemies[n.enemyId].description +
               (feat && j.mode === 'campaign' ? ' 战功 · ' + targetText(feat.objective, feat.target) : '')
-            : trailNames[n.kind]
+            : n.story != null
+              ? stories[n.story].text
+              : trailNames[n.kind]
           return (
             <button
               key={i + '-' + n.path}
@@ -738,6 +747,7 @@ export function RouteMap({
               style={{ left: x, top: y }}
               disabled={!active}
               title={tooltip}
+              data-inspect={tooltip}
               aria-label={'第' + (i + 1) + '站 ' + (n.path ? pathRules[n.path].name : '') + label}
               onClick={() => dispatch?.({ type: 'travel', branch: next.indexOf(n) })}
             >
@@ -763,7 +773,7 @@ export function RouteMap({
             </span>
             <span>
               <Stamp size={19} />
-              山海残印　{j.seals} / {offerings.sealsRequired}
+              {markLine(j, true)}
             </span>
             <span>
               <Sword size={19} />
@@ -869,11 +879,42 @@ function Tablet({
 function Encounter({ journey: j, dispatch }: Props) {
   const event = j.scene === 'event' ? stories[currentNode(j).story!] : undefined
   const choices = event ? event.choices : boonsFor(j.act)
-  const icons = { coin: Coins, life: Heart, staff: Sun, stone: Bird, rest: Flower2, card: ScrollText }
+  const [seen, look] = useState('')
+  const icons = {
+    omen: Stamp,
+    coin: Coins,
+    life: Heart,
+    staff: Sun,
+    stone: Bird,
+    rest: Flower2,
+    card: ScrollText,
+  }
   return (
     <Stage
       overline={chapterLabel(j)}
       title={event?.name ?? '起卦赐福'}
+      footer={choices.map((c, i) =>
+        'cardId' in c ? (
+          <button
+            key={i}
+            className="j-text study-boon"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') look(c.cardId)
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') look('')
+            }}
+            onClick={() => look(seen === c.cardId ? '' : c.cardId)}
+          >
+            检视 · {cards[c.cardId].name}
+            {seen === c.cardId && (
+              <span className="card">
+                <CardFace id={seen} cost={cards[seen].cost} />
+              </span>
+            )}
+          </button>
+        ) : null,
+      )}
       subtitle={event?.text ?? '卦象已成，择一福泽随身。'}
     >
       <div className="j-row">
@@ -896,12 +937,24 @@ function Encounter({ journey: j, dispatch }: Props) {
               title={choice.name}
               art={art}
               disabled={!enabled}
-              info={choice.description}
+              info={
+                'cardId' in choice ? (
+                  <>
+                    {choice.description}
+                    <br />
+                    {cards[choice.cardId].cost} 灵气 · {cards[choice.cardId].description}
+                  </>
+                ) : (
+                  choice.description
+                )
+              }
               label={
                 enabled ? (
                   <>
                     选择 <ArrowRight size={18} />
                   </>
+                ) : choice.id === 'omen' ? (
+                  risk(j, choice.effect)
                 ) : 'price' in choice ? (
                   '妖丹不足'
                 ) : choice.id === 'staff' ? (
@@ -1039,11 +1092,11 @@ function Altar({ journey: j, dispatch }: Props) {
           />
         ) : (
           <Tablet
-            title="铭刻残印"
+            title="铭刻坛印"
             art={<Stamp />}
-            info={'集齐 ' + offerings.sealsRequired + ' 枚可在北山尽头叩开大荒。'}
-            label={'山海残印 ' + j.seals + '/' + offerings.sealsRequired}
-            disabled={j.seals >= offerings.sealsRequired}
+            info="舍弃本次养成，得坛印。另两枚取自劫印精英与天工铸炉。"
+            label={owns(j, 'altar') ? '已铭刻' : markLine(j)}
+            disabled={owns(j, 'altar')}
             onClick={() => dispatch({ type: 'seal' })}
           />
         )}
@@ -1115,6 +1168,7 @@ function Secret({ journey: j, dispatch }: Props) {
 type EnchantId = keyof typeof enchants
 type Offer = { item: Purchase; id: string } | { item: 'enchant'; id: EnchantId }
 function Forge({ journey: j, dispatch }: Props) {
+  const [sac, give] = useState('')
   const [offer, setOffer] = useState<Offer>()
   const [tab, selectTab] = useState(0)
   const stock = j.stock!
@@ -1168,7 +1222,12 @@ function Forge({ journey: j, dispatch }: Props) {
     <Stage
       title="天工铸炉"
       overline={chapterLabel(j)}
-      subtitle={j.notice || '附魔永久随槽。更换部位时，原有附魔与成长依然保留。'}
+      subtitle={
+        j.notice ||
+        (tab === 3
+          ? '购入即补货。携带超过两件后，每多一件法宝，购宝多花 15 妖丹。'
+          : '附魔永久随槽。更换部位时，原有附魔与成长依然保留。')
+      }
       footer={
         <>
           <button
@@ -1176,7 +1235,7 @@ function Forge({ journey: j, dispatch }: Props) {
             disabled={j.gold < prices.reroll}
             onClick={() => dispatch({ type: 'reroll' })}
           >
-            <RefreshCw size={19} /> 刷新部位与天命 · {prices.reroll} 妖丹
+            <RefreshCw size={19} /> 刷新货架 · {prices.reroll} 妖丹
           </button>
           <button className="j-confirm" onClick={() => dispatch({ type: 'continue' })}>
             离开铸炉 <ArrowRight size={20} />
@@ -1186,17 +1245,54 @@ function Forge({ journey: j, dispatch }: Props) {
     >
       <div className="j-goods">
         <div className="j-tabs">
-          {['附魔', '部位', '天命', '法宝'].map((n, i) => (
+          {['附魔', '部位', '天命', '法宝', owns(j, 'craft') ? '◆ 工印已成' : '◇ 铸工印'].map((n, i) => (
             <button key={i} aria-pressed={i === tab} onClick={() => selectTab(i)}>
               {n}
             </button>
           ))}
         </div>
         <div className="j-row" key={tab}>
-          {!goods[tab].length && <span className="j-empty">此类宝物已售罄</span>}
-          {goods[tab].map((o) => {
+          {tab === 4 ? (
+            <div className="craft-mark">
+              <h3>{owns(j, 'craft') ? '天工印已成' : '两法择一 · 铸就工印'}</h3>
+              <p>三印各一枚，北山尽处开启大荒。铸印后仍可购物。</p>
+              {!owns(j, 'craft') && (
+                <>
+                  <button
+                    disabled={j.gold < prices.craft}
+                    className="j-confirm"
+                    onClick={() => dispatch({ type: 'craft' })}
+                  >
+                    铸印 · {prices.craft} 妖丹
+                  </button>
+                  {j.battle.relics.length > 0 && (
+                    <>
+                      <select aria-label="选择献祭法宝" value={sac} onChange={(e) => give(e.target.value)}>
+                        <option value="">选一件法宝</option>
+                        {j.battle.relics.map((id) => (
+                          <option key={id} value={id}>
+                            {relics[id].name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="j-text"
+                        disabled={!sac}
+                        onClick={() => dispatch({ type: 'craft', sacrifice: sac })}
+                      >
+                        献祭并铸印
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            !goods[tab].length && <span className="j-empty">此类宝物已售罄</span>
+          )}
+          {goods[tab]?.map((o) => {
             const { item, id } = o
-            const price = item === 'enchant' ? enchants[o.id].price : priceOf(item, id)
+            const price = item === 'enchant' ? enchants[o.id].price : priceOf(item, id, j)
             const p = item === 'part' ? parts[id] : undefined
             const itemData =
               item === 'enchant'

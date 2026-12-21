@@ -5,7 +5,8 @@ import type { Motion } from './motion'
 import { attackKind, impactTiming, type AttackKind } from './impactTiming'
 import { Ink, clamp, pigment } from './impactInk'
 import { burst, gather, guard, channelParts } from './impactContact'
-import { signatureMove } from './impactMoves'
+import { grade } from '../engine/highlights'
+import { signatureMove, invocation, apparition } from './impactMoves'
 import './impact.css'
 
 const themes: Record<AttackKind, keyof typeof pigment> = {
@@ -30,7 +31,15 @@ type Props = { motion: Motion; speed: number; state: BattleState; simple?: boole
 
 // Animate only the wrappers. The sprites keep their existing independent
 // sockets, ground positions and idle animation on either side of a strike.
-function choreograph(arena: HTMLElement, ink: Ink, hit: number, total: number, speed: number, stop: number) {
+function choreograph(
+  arena: HTMLElement,
+  ink: Ink,
+  hit: number,
+  total: number,
+  speed: number,
+  stop: number,
+  level: number,
+) {
   const source = arena.querySelector(ink.incoming ? '.foe' : '.animal')
   const target = arena.querySelector(ink.incoming ? '.animal' : '.foe')
   const d = ink.incoming ? -1 : 1
@@ -47,7 +56,13 @@ function choreograph(arena: HTMLElement, ink: Ink, hit: number, total: number, s
       'translate3d(' + x * d + 'px,' + y + 'px,0) rotate(' + rotation * d + 'deg) scale(' + scale + ')',
   })
   const timing = { duration: total / speed, fill: 'both' as const }
-  const freeze = frame(contact, (cast ? -7 : 27) * k, slam ? 6 : -6, (slam ? 5 : 1.3) * k, 1 + 0.025 * k)
+  const freeze = frame(
+    contact,
+    (level === 1 ? 129 : level === 2 ? 84 : cast ? -7 : 27) * k,
+    slam ? 6 : -6,
+    (slam ? 5 : 1.3) * k,
+    1 + 0.025 * k,
+  )
   const hitPose = frame(contact + 0.012, 18 * force, -4 * force, 3 * force)
   const impact = frame(contact + 0.012, -5 * k, 4 * k, 0, 1 + 0.022 * k)
   const camera = [
@@ -76,6 +91,18 @@ function choreograph(arena: HTMLElement, ink: Ink, hit: number, total: number, s
     )
   })
   return [
+    source
+      ?.querySelector('.joint-neck')
+      ?.animate(
+        [
+          { transform: 'rotate(0)' },
+          { offset: contact * 0.65, transform: 'rotate(-14deg)' },
+          { offset: contact, transform: 'rotate(9deg)' },
+          { offset: release, transform: 'rotate(9deg)' },
+          { transform: 'rotate(0)' },
+        ],
+        timing,
+      ),
     source?.animate(
       [
         frame(0),
@@ -133,8 +160,9 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
     const ctx = el.getContext('2d')
     if (!ctx || !arena) return
     const bloom = halo.current?.getContext('2d')
-    const { hit, total } = impactTiming(cue, result)
-    const kind = attackKind(state, incoming, result)
+    const { hit, total } = impactTiming(cue, result, state)
+    const level = incoming || seal ? 0 : grade(state, result)
+    const kind = level === 1 ? 'claw' : attackKind(state, incoming, result)
     const simpleMode = simple || intensity <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches
     // Downsample only the programmatic ink layer, never a game sprite. A
     // separate additive pass lets light spill over the scene behind it.
@@ -144,12 +172,14 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       scratch.current.height = 92
     }
     const blur = scratch.current.getContext('2d')
-    const heavy = !!(incoming
-      ? result?.clash.heavy
-      : result?.formation.kind === 'spirit' ||
-        result?.formation.kind === 'custom' ||
-        result?.clash.interrupted ||
-        (result && result.hpDamage >= state.enemyHp))
+    const heavy =
+      level >= 3 ||
+      !!(incoming
+        ? result?.clash.heavy
+        : result?.formation.kind === 'spirit' ||
+          result?.formation.kind === 'custom' ||
+          result?.clash.interrupted ||
+          (result && result.hpDamage >= state.enemyHp))
     const blocked = incoming
       ? (counter?.blocked ?? 0)
       : result
@@ -159,7 +189,15 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
     const shattered = blocked > 0 && (incoming ? blocked >= (result?.shield ?? 0) : !result?.enemyShieldAfter)
     const parts = state.reels.filter(valid).map(currentPart)
     const beast = incoming ? state.enemyId : (parts[0]?.id ?? '')
-    const theme = incoming && result ? result.clash.element : themes[kind]
+    const rite = incoming ? undefined : result?.formation.recipeId
+    const theme =
+      incoming && result
+        ? result.clash.element
+        : rite === 'bifang'
+          ? 'blood'
+          : rite === 'baize'
+            ? 'jade'
+            : themes[kind]
     const ink = new Ink(ctx, {
       style: kind,
       colors: pigment[theme],
@@ -173,8 +211,8 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       interrupted: !incoming && !!result?.clash.interrupted,
       intensity: clamp(intensity),
     })
-    const stop = cue === 'pursuit' ? 39 : heavy ? 96 : 62
-    const actors = seal || simpleMode ? [] : choreograph(arena, ink, hit, total, speed, stop)
+    const stop = cue === 'pursuit' ? 39 : level === 4 ? 131 : level === 3 ? 108 : heavy ? 96 : 62
+    const actors = seal || simpleMode ? [] : choreograph(arena, ink, hit, total, speed, stop, level)
     const start = performance.now()
     let handle = 0
     const paint = (now: number) => {
@@ -192,11 +230,22 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       if (!seal && !simpleMode) {
         if (!incoming) channelParts(ink, parts)
         gather(ink)
-        if (ink.pre > 0.15) {
+        if (level >= 3) invocation(ink, Math.min(hit, ms), hit)
+        if (level === 2) {
+          for (let i = 0; i < 5; i++)
+            ink.brush(
+              (u) => [425 + u * 495 * ink.pre, 174 + i * 26 + 32 * Math.sin((i + u) * 2.6)],
+              10,
+              1 - ink.post,
+              i,
+            )
+        }
+        if (ink.pre > 0.15 && (level < 3 || ms >= 180)) {
           // Avoid a pop as the first body of water, flame or stone materializes.
           const pre = ink.pre
-          ink.pre = clamp((pre - 0.15) / 0.85)
-          signatureMove(ink)
+          ink.pre = level >= 3 ? clamp((ms - 180) / (hit - 180)) : clamp((pre - 0.15) / 0.85)
+          if (rite !== 'bifang') signatureMove(ink)
+          if (rite) apparition(ink, rite)
           ink.pre = pre
         }
         guard(ink)

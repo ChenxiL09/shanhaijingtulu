@@ -1,5 +1,6 @@
 import type { BattleState, Preview } from '../engine/battleTypes'
 import { currentPart, valid } from '../engine/evaluator'
+import { grade, resonances } from '../engine/highlights'
 import type { ElementType } from '../types/game'
 
 export type InkElement = Exclude<ElementType, 'wild'>
@@ -16,12 +17,27 @@ export type AttackKind =
   | 'spike'
   | 'pulse'
 
+const finishes: Record<string, AttackKind> = {
+  fenghuang: 'fire',
+  bifang: 'fire',
+  qiongqi: 'metal',
+  baize: 'wood',
+  xuanwu: 'water',
+  qilin: 'earth',
+}
 // Milliseconds at normal speed. Sound, life bars, the camera and the ink
 // simulation share the contact frame, including while playing on fast forward.
-export function impactTiming(cue: string, result?: Preview) {
+export function impactTiming(cue: string, result?: Preview, s?: BattleState) {
   if (cue === 'seal-hit') return { hit: 85, total: 630 }
   if (cue === 'pursuit') return { hit: 72, total: 285 }
   if (cue === 'retaliation') return { hit: 295, total: 725 }
+  if (s)
+    return [
+      { hit: 248, total: 653 },
+      { hit: 309, total: 814 },
+      { hit: 435, total: 1000 },
+      { hit: 522, total: 1220 },
+    ][grade(s, result) - 1]
   const kind = result?.formation.kind
   return kind === 'spirit' || kind === 'custom' ? { hit: 465, total: 1120 } : { hit: 310, total: 810 }
 }
@@ -72,7 +88,10 @@ export function attackKind(state: BattleState, incoming: boolean, result?: Previ
     }
   }
   const spirit = result?.formation.recipeId
+  if (spirit && Object.hasOwn(finishes, spirit)) return finishes[spirit]
   if (spirit === 'taotie' || spirit === 'fuzhu' || spirit === 'yinglong' || spirit === 'fox') return spirit
+  const pair = resonances(state).find((m) => m.kind === 'element')
+  if (pair && (pair.axes.length >= 3 || !result?.clash.advantage.length)) return pair.element
   const axis = result?.clash?.advantage[0]
   const lead = axis != null ? state.reels[axis] : state.reels.slice(0, 3).find(valid)
   const element = axis != null ? result?.clash?.weakTo : lead && currentPart(lead).element

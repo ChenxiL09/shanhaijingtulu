@@ -9,6 +9,7 @@ export interface DrumRun {
   steps: number
 }
 export interface Motion {
+  highlights?: import('../engine/highlights').SpinHighlightEvent[]
   rolling: number[]
   suspense: number | null
   drums?: Record<number, DrumRun>
@@ -25,6 +26,14 @@ export interface Motion {
 export const quiet: Motion = { rolling: [], suspense: null }
 export type Sound = (name: string, part?: string, power?: number) => void
 
+const rites: Record<string, string> = {
+  fenghuang: '丹穴重生',
+  bifang: '独足焚甲',
+  xuanwu: '玄冥返照',
+  qiongqi: '逆鳞噬金',
+  baize: '百鬼伏名',
+  qilin: '玉趾生莲',
+}
 const techniques: Record<ReturnType<typeof attackKind>, string> = {
   metal: '庚金裂空',
   wood: '虬根缚地',
@@ -66,7 +75,7 @@ export function drumRuns(events: VisualEvent[], index: number, speed: number) {
       const target = events.slice(index + 1).find((e) => e.type === 'land' && e.reel === i)
       if (target?.type !== 'land') continue
       const slow = event.suspense === i
-      const ms = (event.reels.length === 1 ? 525 : 580) + n * 138 + (slow ? 610 : 0)
+      const ms = (event.reels.length === 1 ? 525 : 580) + n * 138 + (slow ? 535 : 0)
       drums[i] = { start, stop: start + ms / speed, to: target.partId, steps: 6 + n + (slow ? 3 : 0) }
     }
   }
@@ -126,7 +135,18 @@ export async function animate(
         if (final) visible.phase = 'modify'
         sound('land', e.partId, drum ? (final ? 1.24 : 0.84) : 0.57)
         show({ rolling, contact: i, caption: '', cue: 'seating' })
-        if (final) await wait(drum ? 140 : 112)
+        if (final) await wait(events[index + 1]?.type === 'highlight' ? 28 : drum ? 130 : 102)
+        break
+      }
+      case 'highlight': {
+        const major = e.items.some((item) => item.kind === 'reveal')
+        sound(
+          major ? 'revelation' : 'harmony',
+          undefined,
+          Math.max(...e.items.map((item) => item.axes.length)),
+        )
+        frame({ ...quiet, highlights: e.items, cue: 'resonating' }, after)
+        await wait(major ? 182 : 108)
         break
       }
       case 'lock':
@@ -159,13 +179,16 @@ export async function animate(
         break
       case 'strike': {
         const kind = attackKind(visible, false, e.result)
-        const skill = e.result.formation.kind === 'custom' ? e.result.formation.name : techniques[kind]
+        const skill =
+          e.result.formation.kind === 'custom'
+            ? e.result.formation.name
+            : (rites[e.result.formation.recipeId ?? ''] ?? techniques[kind])
         for (const i of [1, 2, 3]) {
           sound('count' + i)
           show({ strikeStep: i, caption: '', result: e.result, contact: undefined })
           await wait(54)
         }
-        const { hit, total } = impactTiming('striking', e.result)
+        const { hit, total } = impactTiming('striking', e.result, visible)
         sound('cast', kind)
         show({ cue: 'striking', skill })
         await wait(hit)
@@ -173,7 +196,7 @@ export async function animate(
         visible.enemyShield = e.result.enemyShieldAfter
         visible.hp = Math.min(before.maxHp, Math.max(0, visible.hp + e.result.healing - e.result.selfDamage))
         const amount = e.result.hpDamage
-        const split = amount >= 100
+        const split = amount >= 100 || (amount > 1 && hit >= 400)
         const started = performance.now()
         for (const [offset, ratio] of split
           ? [

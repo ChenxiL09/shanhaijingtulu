@@ -5,6 +5,7 @@ export interface SpeciesRecord extends CustomSpeciesRecord {
   growth?: number
   bossName?: string
   maxKillDamage?: number
+  bosses?: string[]
 }
 
 export interface ExpeditionTraits {
@@ -31,6 +32,7 @@ export interface BattleConfig {
 }
 
 export interface BattleState extends Required<BattleConfig> {
+  sigil?: boolean
   campaign?: boolean
   arts?: string[]
   charm?: string
@@ -135,6 +137,7 @@ export interface Preview {
 }
 
 export type VisualEvent =
+  | { type: 'highlight'; items: import('./highlights').SpinHighlightEvent[] }
   | { type: 'spin'; reels: number[]; suspense: number | null }
   | { type: 'land'; reel: number; partId: string }
   | { type: 'lock'; reel: number; locked: boolean }

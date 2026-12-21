@@ -5,7 +5,12 @@ declare global {
     shanhaiArt?: Record<string, string>
   }
 }
+import { treasureIcon } from './treasureIcon'
 export function art(key: string) {
+  if (key.startsWith('items/')) {
+    const glyph = treasureIcon(key.slice(6))
+    if (glyph) return glyph
+  }
   return window.shanhaiArt?.[key] ?? './art/' + key + '.webp'
 }
 

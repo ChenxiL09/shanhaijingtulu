@@ -68,15 +68,19 @@ const evolved = (s: BattleState) =>
   ).length
 const empty = (s: BattleState) => !s.energy && !s.spinsLeft && !s.spell.freeSpin
 const spirit = (f: Formation) => f.kind === 'spirit' || f.kind === 'custom'
-export function rootFactor(s: BattleState, f: Formation) {
+export function rootFactor(s: BattleState, f: Formation, apply?: (label: string, factor: number) => void) {
   if (!s.campaign) return 1
   let x = 1
-  if (s.charm === 'jaw' && s.enemyShield) x *= 1.3
-  if (s.charm === 'eye' && s.spell.respins && !s.reels.some((r) => r.locked)) x *= 1.45
-  if (s.arts?.includes('incise')) x *= 1.25 ** Math.min(3, s.severed ?? 0)
-  if (s.arts?.includes('inherit')) x *= 1.15 ** evolved(s)
-  if (s.arts?.includes('echo') && spirit(f) && !s.echoed) x *= 2
-  if (s.arts?.includes('abyss') && empty(s)) x *= 1.85
+  const factor = (label: string, n: number) => {
+    x *= n
+    if (n !== 1) apply?.(label, n)
+  }
+  if (s.charm === 'jaw' && s.enemyShield) factor('饕餮牙', 1.3)
+  if (s.charm === 'eye' && s.spell.respins && !s.reels.some((r) => r.locked)) factor('烛龙瞳', 1.45)
+  if (s.arts?.includes('incise')) factor('刻骨', 1.25 ** Math.min(3, s.severed ?? 0))
+  if (s.arts?.includes('inherit')) factor('遗骨', 1.15 ** evolved(s))
+  if (s.arts?.includes('echo') && spirit(f) && !s.echoed) factor('万兽重鸣', 2)
+  if (s.arts?.includes('abyss') && empty(s)) factor('背水绝命', 1.85)
   return x
 }
 export function rootHealing(s: BattleState) {

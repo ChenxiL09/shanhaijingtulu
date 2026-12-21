@@ -62,6 +62,8 @@ function recordSpecies(state: BattleState, result: Preview) {
     maxDamageDealt: 0,
   })
   record.strikeCount++
+  if (victory && enemies[state.enemyId].rank === 'boss')
+    record.bosses = Array.from(new Set([...(record.bosses ?? []), state.enemyId]))
   if (victory && result.damage >= (record.maxKillDamage ?? 0)) {
     record.bossName = enemies[state.enemyId].name
     record.maxKillDamage = result.damage
@@ -85,6 +87,10 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
     if (!valid(r)) return
     const part = currentPart(r)
     const slot = r.slots[r.currentIndex]
+    if (result.formation.recipeId === 'qilin') {
+      slot.permAttackBonus += 3
+      slot.permShieldBonus += 2
+    }
     const others = reels.filter((other) => other !== r && valid(other))
     for (const branch of part.evolutions ?? []) {
       const { targetPartId: id, conditionType, conditionParam } = branch
@@ -118,7 +124,10 @@ export function recordStrike(state: BattleState, result: Preview, events: Visual
       }
       if (n === 0) continue
       const progress = slot.evolutionProgress
-      progress[id] = (progress[id] ?? 0) + n * (state.path === part.element ? 2 : 1)
+      progress[id] =
+        (progress[id] ?? 0) +
+        n * (state.path === part.element ? 2 : 1) +
+        Number(state.turn === 1 && state.relics.includes('cocoon'))
       if (progress[id] >= evolutionGoal(state, branch)) {
         changes.push({ index, id })
         break

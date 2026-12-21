@@ -16,6 +16,7 @@ import {
   type BattleState,
 } from '../src/engine/combatReducer'
 import {
+  priceOf,
   createJourney,
   afterBattle,
   journeyReducer,
@@ -129,7 +130,7 @@ export function plan(
     case 'map':
       return { type: 'travel', branch: options(j).length === 2 ? branch : 0 }
     case 'altar': {
-      if (hidden && j.seals < offerings.sealsRequired) return { type: 'seal' }
+      if (hidden && !j.marks?.includes('altar')) return { type: 'seal' }
       if (b.hp < b.maxHp) return { type: 'rest' }
       const reel = b.reels.find((r) => r.slots.length > 3)
       return reel ? { type: 'remove', uid: reel.slots[0].uid } : { type: 'continue' }
@@ -139,7 +140,9 @@ export function plan(
     case 'event':
       return { type: 'choose', index: 1 }
     case 'forge': {
-      if (j.stock!.relic && j.gold >= prices.relic) return { type: 'buy', item: 'relic', id: j.stock!.relic }
+      if (hidden && !j.marks?.includes('craft') && j.gold >= prices.craft) return { type: 'craft' }
+      if (j.stock!.relic && j.gold >= priceOf('relic', j.stock!.relic, j))
+        return { type: 'buy', item: 'relic', id: j.stock!.relic }
       const slot = b.reels
         .flatMap((r) => r.slots)
         .find((s) => s.enchant === 'none' && parts[s.partId].tier !== 'junk')

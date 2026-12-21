@@ -42,6 +42,8 @@ const score = [
   ],
 ]
 interface Options {
+  master?: number
+  effects?: number
   mute: boolean
   music: boolean
   speed: number
@@ -50,6 +52,7 @@ const timbre = [1, 2.06, 2.72, 4.11, 5.42]
 
 export class Instruments {
   private readonly output: GainNode
+  private readonly effects: GainNode
   private readonly strings: GainNode
   private readonly air: AudioBuffer
   private bar = 0
@@ -63,6 +66,8 @@ export class Instruments {
     const limiter = context.createDynamicsCompressor()
     gain.connect(limiter).connect(context.destination)
     this.output = gain
+    this.effects = context.createGain()
+    this.effects.connect(gain)
     this.strings = context.createGain()
     this.strings.connect(gain)
     const reflection = context.createDelay(0.5)
@@ -80,12 +85,13 @@ export class Instruments {
       values[i] = seed / 0x80000000 - 1
     }
   }
-  mix({ mute, music, speed }: Options) {
+  mix({ mute, music, speed, master = 100, effects = 100 }: Options) {
     const t = this.context.currentTime
     this.pace = speed
     this.silent = mute
     this.background = music
-    this.output.gain.setTargetAtTime(mute ? 0 : 0.58, t, 0.025)
+    this.output.gain.setTargetAtTime(mute ? 0 : (0.58 * master) / 100, t, 0.025)
+    this.effects.gain.setTargetAtTime(effects / 100, t, 0.025)
     this.strings.gain.setTargetAtTime(music ? 0.28 : 0, t, 0.04)
   }
   private tone(
@@ -95,7 +101,7 @@ export class Instruments {
     dt = 0,
     finish = hz,
     attack = 0.004,
-    channel = this.output,
+    channel = this.effects,
   ) {
     const ctx = this.context
     const t = ctx.currentTime + dt
@@ -123,7 +129,7 @@ export class Instruments {
     filter.Q.value = 1.6
     env.gain.setValueAtTime(peak, t)
     env.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    noise.connect(filter).connect(env).connect(this.output)
+    noise.connect(filter).connect(env).connect(this.effects)
     noise.start(t)
     noise.stop(t + duration)
   }
@@ -181,7 +187,7 @@ export class Instruments {
     volume.gain.setValueAtTime(0.00001, t)
     volume.gain.linearRampToValueAtTime(peak, t + duration * 0.57)
     volume.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    source.connect(filter).connect(volume).connect(this.output)
+    source.connect(filter).connect(volume).connect(this.effects)
     source.start(t, 0.07 + (from % 57) * 0.01)
     source.stop(t + duration + 0.01)
   }
@@ -246,12 +252,12 @@ export class Instruments {
     const speed = this.pace
     switch (name) {
       case 'wind':
-        this.wood(135,0,.53)
-        this.breath(340,.45,.2)
+        this.wood(135, 0, 0.53)
+        this.breath(340, 0.45, 0.2)
         break
       case 'tooth':
-        this.wood(115+power*16,0,.45)
-        this.breath(1400,.26,.071)
+        this.wood(115 + power * 16, 0, 0.45)
+        this.breath(1400, 0.26, 0.071)
         break
       case 'hover':
         this.wood(430, 0, 0.12)
@@ -289,9 +295,20 @@ export class Instruments {
         this.bronze(scale[note] * 1.5, 0.023, 0.38)
         break
       }
+      case 'revelation':
+        this.drum(0.12 / speed, 1.16)
+        this.bronze(130.8, 0.13 / speed, 0.9)
+        for (let i = 0; i < 7; i++)
+          this.tone(scale[5 + i] * 2, 0.13, 0.26, (i * 0.018) / speed, scale[5 + i] * 2.015)
+        // Chimes follow the ascending axes.
+        for (let i = 0; i < Math.max(2, power); i++) this.bronze(scale[6 + i], (i * 0.067) / speed, 0.39)
+        break
+      case 'harmony':
+        for (let i = 0; i < power; i++) this.bronze(scale[7 + i], (i * 0.063) / speed, 0.3)
+        break
       case 'suspense':
         for (let i = 0; i < 5; i++) {
-          this.drum([0,.32,.565,.759,.901][i] / speed, 0.43+.09*i)
+          this.drum([0, 0.32, 0.565, 0.759, 0.901][i] / speed, 0.43 + 0.09 * i)
           this.bronze(scale[5 + i], (i * 0.17) / speed, 0.53)
         }
         break

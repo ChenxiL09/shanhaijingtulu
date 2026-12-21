@@ -104,7 +104,17 @@
   outline-color: #d85f3e;
 }
 .combat .window {
-  mask-image: linear-gradient(transparent, #000 10% 93%, #000a);
+  mask-image: linear-gradient(#0009, #000 4% 96%, #000a);
+}
+.combat .window .face img {
+  height: 82px;
+  object-position: 50% 53%;
+}
+.combat .window .part-label {
+  padding-top: 2px;
+}
+.combat .window .part-label small {
+  margin-top: 2px;
 }
 .combat .lock-row {
   font-size: 17px;
@@ -210,7 +220,7 @@
     transform: translateY(0);
   }
   17% {
-    transform: translateY(10px) scaleY(0.94);
+    transform: translateY(6px) scaleY(0.93);
   }
   51% {
     transform: translateY(-4px);
@@ -306,15 +316,6 @@
 }
 .combat .attack-btn {
   height: 85px;
-}
-.attack-btn > small {
-  position: absolute;
-  width: 210px;
-  bottom: -17px;
-  left: 26px;
-  font: 17px var(--serif);
-  letter-spacing: 1px;
-  text-shadow: 0 0 7px #000;
 }
 .attack-btn.danger {
   animation: danger-ink 1s ease-in-out infinite alternate;

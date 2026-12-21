@@ -44,7 +44,7 @@ test('青铜古轮起手、卡池及局外配置与首卷规格相符', () => {
     Object.values(enchants).map((e) => e.price),
     [80, 65, 75],
   )
-  assert.equal(Object.keys(relics).length, 5)
+  assert.equal(Object.keys(relics).length, 17)
   assert.equal(Object.keys(machines).length, 5)
   assert.deepEqual(
     trials.map((t) => t.level),
@@ -77,13 +77,18 @@ test('每条蜕变路线引用唯一同轴子代，全部真灵配方均可达',
     }
   }
   assert.equal(children.size, 10)
-  assert.equal(Object.keys(recipes).length, 4)
+  assert.equal(Object.keys(recipes).length, 10)
   for (const recipe of Object.values(recipes)) {
     for (const [axis, ids] of Object.entries(recipe.requiredPartIds)) {
       assert.ok(ids.length)
       for (const id of ids) {
         assert.equal(parts[id].axis, axis)
-        assert.ok(['common', 'rare'].includes(parts[id].tier) || children.has(id), id)
+        assert.ok(
+          ['common', 'rare'].includes(parts[id].tier) ||
+            children.has(id) ||
+            Object.values(initialSlots).flat().includes(id),
+          id,
+        )
       }
     }
   }
@@ -218,6 +223,11 @@ for (const [folder, table] of Object.entries(artSheets)) {
         const svg = decodeURIComponent(url!.slice(url!.indexOf(',') + 1))
         const { info } = await sharp(Buffer.from(svg)).raw().toBuffer({ resolveWithObject: true })
         assert.deepEqual([info.width, info.height], [360, 280])
+        continue
+      }
+      if (folder === 'spirits' && !['taotie', 'fuzhu', 'yinglong', 'fox'].includes(entry.id)) {
+        const recipe = recipes[entry.id]
+        for (const id of Object.values(recipe.requiredPartIds).flat()) assert.ok(parts[id]?.assetKey)
         continue
       }
       const filename = entry.assetKey + '.webp'
