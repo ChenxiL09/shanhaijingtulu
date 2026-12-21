@@ -24,12 +24,13 @@ export function offers(b: BattleState, deal: Trade) {
     }),
   )
 }
+export const offeringsForMirror = (b: BattleState) => b.relics.filter((id) => relics[id].rarity === 'common')
 export function costReason(b: BattleState, deal: Trade) {
   if (deal === 'pin' && (b.trial >= 7 || machines[b.machineId].locks <= (b.pinDebt ?? 0)))
     return '已无常备锁魂钉'
   if (deal === 'life' && (b.maxHp <= 15 || !rarePool(b).length)) return '寿元或法宝不足'
-  if (deal === 'melt' && (b.relics.length < 2 || b.relics.includes('reliquary')))
-    return '须持两件法宝且未熔铸'
+  if (deal === 'melt' && (offeringsForMirror(b).length < 2 || b.relics.includes('reliquary')))
+    return '须持两件普通法宝且未熔铸'
   if (deal !== 'melt' && new Set(offers(b, deal).map((x) => x.slot.uid)).size < (deal === 'pin' ? 1 : 2))
     return '符合条件的部位不足'
   return ''
@@ -76,8 +77,8 @@ export function signDeal(b: BattleState, deal: Trade, a: Contract) {
       return '二神催成 · 得' + relics[id].name
     }
     case 'melt':
-      b.melted = b.relics.length
-      b.relics = ['reliquary']
+      b.melted = offeringsForMirror(b).length
+      b.relics = [...b.relics.filter((id) => relics[id].rarity !== 'common'), 'reliquary']
       return '混沌百宝鉴 · 伤害 ×' + (1.22 ** b.melted).toFixed(2)
   }
 }

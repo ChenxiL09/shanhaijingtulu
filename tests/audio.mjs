@@ -18,12 +18,25 @@ try {
     const { Instruments } = await import('/src/ui/audio.ts')
     const { voices, suites } = await import('/src/ui/audioScore.ts')
     const results = []
-    for (const id of [...Object.keys(voices), ...Object.keys(suites), 'left', 'right']) {
+    for (const id of [
+      ...Object.keys(voices),
+      ...Object.keys(suites),
+      ...['baize', 'taotie', 'qiongqi', 'fenghuang', 'xuanwu', 'yinglong', 'fox', 'qilin'].map(
+        (x) => 'print:' + x,
+      ),
+      'breath',
+      'left',
+      'right',
+    ]) {
       const suite = suites[id]
       const seconds = suite ? (32 * 60) / suite.bpm : 1
       const ctx = new OfflineAudioContext(2, Math.ceil(48000 * seconds), 48000)
       const inst = new Instruments(ctx)
-      if (id in voices) inst.play('cast', id, 1, { from: -0.5, to: 0.6, seconds: 0.5 })
+      if (id.startsWith('print:')) inst.play('listen', id.slice(6))
+      else if (id === 'breath') {
+        inst.play('suspense', undefined, 0.8)
+        inst.play('reveal')
+      } else if (id in voices) inst.play('cast', id, 1, { from: -0.5, to: 0.6, seconds: 0.5 })
       else if (id in suites) {
         inst.setMusic('boss', id)
         inst.ambience()
@@ -61,6 +74,7 @@ try {
   assert.ok(rows.at(-2).l > rows.at(-2).r * 2)
   assert.ok(rows.at(-1).r > rows.at(-1).l * 2)
   assert.equal(new Set(rows.slice(0, 10).map((x) => x.l.toFixed(5))).size, 10)
+  assert.equal(new Set(rows.slice(15, 23).map((x) => x.l.toFixed(6))).size, 8)
   assert.deepEqual(errors, [])
   console.table(rows)
 } finally {

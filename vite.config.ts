@@ -24,6 +24,7 @@ export default defineConfig(async () => {
           // Keep the framework cacheable when only gameplay or the art changes.
           manualChunks(id: string) {
             if (id.includes('/node_modules/')) return 'framework'
+            if(id.includes('/src/data/'))return 'catalog'
           },
         },
       },

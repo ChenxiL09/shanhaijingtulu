@@ -7,6 +7,8 @@ export interface SpeciesRecord extends CustomSpeciesRecord {
   marks?: import('./shareCode').Trio<import('../types/game').SlotEnchantType>
   leadElement?: import('../types/game').ElementType
   originSeed?: number
+  originTrial?: number
+  originRelics?: string[]
   casingId?: string
   growth?: number
   ashAttack?: number

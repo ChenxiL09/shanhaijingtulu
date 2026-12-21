@@ -31,6 +31,25 @@ export const blankLegacy = (): Legacy => ({
   counters: 0,
   evolutions: 0,
 })
+export type Milestones = { runsCompleted?: number; firstActCleared?: boolean }
+export function advancedMenus(
+  stats: Milestones & { stars?: Record<number, number>; slain?: string[]; clears?: number; tower?: number },
+  legacy: Legacy,
+  veteran = false,
+) {
+  return (
+    veteran ||
+    Boolean(
+      stats.runsCompleted ||
+        stats.firstActCleared ||
+        legacy.bosses ||
+        stats.clears ||
+        stats.tower ||
+        stats.slain?.includes('xingtian') ||
+        Object.keys(stats.stars ?? {}).length,
+    )
+  )
+}
 export function basicGear(machine = 'bronze'): Gear {
   const slots = structuredClone(initialSlots)
   for (const r of initialReels(machine)) slots[r.axis] = r.slots.map((t) => t.partId)
@@ -238,6 +257,22 @@ export function memorials(before: Record<string, Memorial> = {}, records: Record
       maxDamageDealt: Math.max(old?.maxDamageDealt ?? 0, r.maxDamageDealt),
       strikeCount: Math.max(old?.strikeCount ?? 0, r.strikeCount),
       bosses: Array.from(new Set([...(old?.bosses ?? []), ...(r.bosses ?? [])])),
+    }
+    // A later, weaker reincarnation must not replace the record-setting equipment.
+    if (
+      old &&
+      (old.maxDamageDealt > r.maxDamageDealt ||
+        (old.maxDamageDealt === r.maxDamageDealt && r.originSeed === undefined))
+    ) {
+      for (const key of [
+        'marks',
+        'leadElement',
+        'casingId',
+        'originSeed',
+        'originTrial',
+        'originRelics',
+      ] as const)
+        Object.assign(entry, { [key]: old[key] })
     }
     if ((old?.maxKillDamage ?? 0) > (r.maxKillDamage ?? 0)) {
       entry.maxKillDamage = old.maxKillDamage

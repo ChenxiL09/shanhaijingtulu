@@ -107,6 +107,8 @@ function recordSpecies(state: BattleState, result: Preview) {
       .map((r) => r.slots[r.currentIndex].enchant) as import('./shareCode').Gene['enchants']
     record.leadElement = result.flow.element
     record.casingId = state.machineId
+    record.originTrial = state.trial
+    record.originRelics = [...state.relics]
   }
   record.strikeCount++
   if (victory && enemies[state.enemyId].rank === 'boss')

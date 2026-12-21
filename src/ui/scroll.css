@@ -635,23 +635,68 @@
     transform: perspective(210px) rotateY(-105deg) translateY(12px);
   }
 }
-.chronicle button.report-png {
+.report-actions {
   display: flex;
-  gap: 12px;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  position: relative;
+}
+.report-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--mountain, #2e5955);
+  color: #e8dec6;
+  border: 4px double #e8dec6;
+  padding: 9px 12px;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.report-actions button.report-png {
+  background: #8c2d20;
+}
+.report-actions button:hover {
+  filter: brightness(1.18);
+}
+.chronicle .report-actions {
   position: absolute;
   left: 43px;
   bottom: 30px;
-  height: 86px;
   width: 500px;
-  font-size: 24px;
-  letter-spacing: 3px;
-  background: #8c2d20;
-  color: #e8dec6;
-  border: 4px double #e8dec6;
-  outline: 1px solid #8c2d20;
 }
-.chronicle button.report-png:hover {
-  background: #b83423;
+.chronicle .report-actions button {
+  height: 86px;
+  font-size: 21px;
+  letter-spacing: 1px;
+  flex: 1;
+}
+.chronicle .report-actions .report-png {
+  min-width: 312px;
+}
+.heirlooms .report-actions {
+  margin-top: 14px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.manual-gene {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  background: #161412;
+  z-index: 9;
+  padding: 12px;
+  line-height: 1.5;
+  color: #e8dec6;
+}
+.manual-gene textarea {
+  display: block;
+  width: 100%;
+  height: 135px;
+  resize: none;
+  font: 17px monospace;
+}
+.duel-end .report-actions {
+  margin: 18px auto;
 }

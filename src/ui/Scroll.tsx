@@ -1,6 +1,5 @@
-import { reportModel } from '../engine/report'
-import { exportReport } from './exportReport'
-import { useRef, useId, useState, type CSSProperties } from 'react'
+import { ReportButtons } from './ReportButtons'
+import { useId, useState, type CSSProperties } from 'react'
 import {
   ArrowRight,
   ChevronLeft,
@@ -318,18 +317,6 @@ export function JourneyScroll({
     const rank = (id: string) => ['真灵', '天命牌', '法宝', '部位', '信物'].indexOf(category(id))
     return rank(a) - rank(b)
   })
-  const model = reportModel(j, historicalBest)
-  const figure = useRef<HTMLDivElement>(null)
-  const [exporting, status] = useState<'busy' | 'error'>()
-  async function download() {
-    status('busy')
-    try {
-      await exportReport(model, figure.current!.querySelector('svg')!)
-      status(undefined)
-    } catch {
-      status('error')
-    }
-  }
   const relicNames = (best?.relics ?? b.relics).map((id) => relics[id]?.name).filter(Boolean)
   return (
     <div className={'j-scene chronicle' + (failed ? ' faded' : final ? ' complete' : '')}>
@@ -409,17 +396,7 @@ export function JourneyScroll({
           </section>
         </div>
         <Finds ids={finds} daily={daily} />
-        <div hidden aria-hidden ref={figure}>
-          <Creature ids={model.ids} broken={model.broken} tier={model.tier} spirit={model.spirit} />
-        </div>
-        <button className="report-png" onClick={download} disabled={exporting === 'busy'}>
-          <ScrollText size={25} />
-          {exporting === 'error'
-            ? '导出失败 · 重试'
-            : exporting === 'busy'
-              ? '正在钤印…'
-              : '导出战报图（PNG）'}
-        </button>
+        <ReportButtons j={j} historicalBest={historicalBest} />
       </div>
       <div className="j-foot">
         <button className="j-confirm" onClick={daily ? retry : (onNewSeed ?? chooseMachine)}>

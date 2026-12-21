@@ -18,13 +18,27 @@ export function reportModel(j: JourneyState, historicalBest = 0) {
     : custom?.isPromoted
       ? custom.name
       : (last?.name ?? recorded ?? '本命兽')
-  const mode = j.daily ? '每日残卷' : j.mode === 'sandbox' ? '三关试炼' : '山海游历'
+  const mode =
+    j.mode === 'tower'
+      ? '无尽天梯'
+      : j.mode === 'challenge'
+        ? '问道'
+        : j.daily
+          ? '每日残卷'
+          : j.mode === 'sandbox'
+            ? '三关试炼'
+            : '山海游历'
   return {
     width: 1080,
     height: 1620,
     seed: String(j.initialSeed),
     mode,
-    chapter: volumeNames[j.act - 1],
+    chapter:
+      j.mode === 'tower'
+        ? '第' + j.floor + '层'
+        : j.mode === 'challenge'
+          ? '第' + j.level + '关'
+          : volumeNames[j.act - 1],
     enemy: b.rival?.name ?? enemies[b.enemyId].name,
     wins: j.wins,
     title:
@@ -46,6 +60,7 @@ export function reportModel(j: JourneyState, historicalBest = 0) {
     custom: !!custom?.isPromoted && !spirit,
     tier: j.act === 4 ? 4 : 3,
     lineup: ids.map((id) => parts[id].name),
+    relicIds: owned,
     relics: owned.map((id) => relics[id].name),
     pairs: resonances.filter((r) => r.pair.every((id) => owned.includes(id))).map((r) => r.name),
     enchants: b.reels.flatMap((r) => r.slots.flatMap((s) => slotEnchants(s).map((e) => e.name))),

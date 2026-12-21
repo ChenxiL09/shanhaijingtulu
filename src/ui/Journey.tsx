@@ -1,3 +1,4 @@
+import { ReportButtons } from './ReportButtons'
 import { slotEnchants, hasEnchant } from '../data/equipment'
 import { Creature, Zodiac } from './Art'
 import { meeting, type Visitor } from '../engine/reunion'
@@ -433,6 +434,7 @@ function TrialEnd({ journey: j, dispatch, onRestart }: Props) {
       }
       footer={
         <>
+          <ReportButtons j={j} />
           <button className="j-text" onClick={() => onRestart('challenge')}>
             <ChevronLeft size={19} />
             重选关卡
@@ -511,6 +513,7 @@ function TowerEnd({ journey: j, dispatch, onRestart }: Props) {
       subtitle="重走此路将沿用同一山海之种与机匣。"
       footer={
         <>
+          <ReportButtons j={j} />
           <button className="j-text" onClick={() => onRestart('tower')}>
             <Compass size={20} />
             另辟新路
@@ -1036,7 +1039,7 @@ function Reunion({
     </Stage>
   )
 }
-import { costReason, offers } from '../engine/trades'
+import { costReason, offers, offeringsForMirror } from '../engine/trades'
 function Bargain({
   journey: j,
   dispatch,
@@ -1049,6 +1052,7 @@ function Bargain({
   const b = j.battle
   const [marked, set] = useState<number[]>([])
   const opts = offers(b, deal.trade)
+  const materials = offeringsForMirror(b)
   const selected = marked.map((i) => opts[i])
   const reason = costReason(b, deal.trade)
   const required = deal.trade === 'pin' ? 1 : deal.trade === 'melt' ? 0 : 2
@@ -1083,8 +1087,8 @@ function Bargain({
           <>
             <ItemArt id="reliquary" size={105} />
             <p>
-              {b.relics.map((id) => relics[id].name).join(' · ')}　伤害 ×
-              {(1.22 ** b.relics.length).toFixed(2)}
+              {materials.map((id) => relics[id].name).join(' · ') || '暂无普通法宝'}　伤害 ×
+              {(1.22 ** materials.length).toFixed(2)}
             </p>
           </>
         ) : (

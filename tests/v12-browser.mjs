@@ -16,7 +16,7 @@ const offline = process.argv.includes('portable')
 const url = offline
   ? pathToFileURL(resolve('builds/山海造化轮.html')).href
   : process.env.GAME_URL || 'http://127.0.0.1:5198/'
-const out = process.env.SHOTS || 'docs/v1.2'
+const out = process.env.SHOTS || '.test/v12'
 await mkdir(out, { recursive: true })
 const errors = []
 const browser = await chromium.launch(
@@ -91,7 +91,7 @@ async function fresh(j, width = 1440, height = 900, archive = {}, touch = false)
       localStorage.setItem('shanhai.tutorial', 'true')
       localStorage.setItem(
         'shanhai.settings',
-        JSON.stringify({ mute: false, music: true, speed: 1, motion: true }),
+        JSON.stringify({ veteran: true, mute: false, music: true, speed: 1, motion: true }),
       )
       localStorage.setItem('shanhai.v2.journal', JSON.stringify(record))
       if (j) {
@@ -250,7 +250,7 @@ async function desktop() {
   const variants = await p
     .locator('.stack .engraved')
     .evaluateAll((nodes) => nodes.map((node) => node.style.backgroundImage))
-  assert.equal(new Set(variants).size, 31)
+  assert.equal(new Set(variants).size, Object.values(cards).filter((card) => !card.upgraded).length)
   assert.ok(variants.every((x) => x.includes('data:image/svg+xml')))
   const overflows = await p
     .locator('.stack .card-title, .stack .card-info')
@@ -273,7 +273,9 @@ async function desktop() {
       })
       ranks.push({ input, left: (ranks.length % 8) * 169 + 4, top: Math.floor(ranks.length / 8) * 218 + 5 })
     }
-  await sharp({ create: { width: 1352, height: 872, channels: 3, background: '#161412' } })
+  await sharp({
+    create: { width: 1352, height: 218 * Math.ceil(ranks.length / 8), channels: 3, background: '#161412' },
+  })
     .composite(ranks)
     .jpeg({ quality: 93 })
     .toFile(out + '/木刻符牌.jpg')

@@ -59,6 +59,7 @@ type Open = (p: Panel | null) => void
 import { SaveTools } from './Saves'
 import { Collection } from './Roots'
 export type Preferences = {
+  veteran?: boolean
   master?: number
   effects?: number
   mute: boolean
@@ -67,6 +68,7 @@ export type Preferences = {
   motion: boolean
 }
 interface Props {
+  advanced: boolean
   acceptGene: (g: import('../engine/shareCode').Gene, own?: string) => void
   unfinishedCampaign: boolean
   updateLegacy: (l: Legacy) => void
@@ -216,7 +218,7 @@ function Guide({ open, journey: j, tutorial }: Props) {
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
-function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
+function Start({ advanced, stats, unlocked, restart, route: mode, resume, legacy, equipment, equip }: Props) {
   const [studio, enter] = useState(false)
   useEscape(80, !!studio, () => enter(false))
   const [machineId, choose] = useState('bronze')
@@ -242,6 +244,35 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
       </small>
     )
   }
+  if (!advanced)
+    return (
+      <div className="begin novice-start">
+        <img src={art(wheelKey('bronze'))} alt="" />
+        <h3>青铜古轮</h3>
+        <p>{mode === 'sandbox' ? '三战定胜负，直面刑天。' : '自南山出发，沿途收集部位、手牌与法宝。'}</p>
+        <button
+          className="confirm"
+          onClick={() =>
+            restart({
+              mode: mode === 'sandbox' ? 'sandbox' : 'campaign',
+              seed: Number(seed),
+              machineId: 'bronze',
+              ...(mode === 'campaign' ? { legacy, gear: basicGear() } : {}),
+            })
+          }
+        >
+          踏入山海
+        </button>
+        {resume && (
+          <button className="confirm resume-here" onClick={resume}>
+            继续此模式
+          </button>
+        )}
+        <div className="fine">
+          {resume ? '踏入山海将替换此模式的进度' : '过首卷或完成一局，可整备机匣、挑战问道'}
+        </div>
+      </div>
+    )
   return (
     <div className="begin">
       {studio &&
@@ -377,6 +408,7 @@ function Start({ stats, unlocked, restart, route: mode, resume, legacy, equipmen
 }
 
 function Settings({
+  advanced,
   inspect,
   toggleInspect,
   tutorial,
@@ -390,6 +422,20 @@ function Settings({
 }: Props) {
   return (
     <div className="preferences">
+      <div className="veteran-row">
+        <span>
+          老手模式<small>立即解锁全部玩法与高级选项</small>
+        </span>
+        <button
+          className="veteran"
+          aria-label="老手模式"
+          role="switch"
+          aria-checked={!!p.veteran}
+          onClick={() => change({ veteran: !p.veteran })}
+        >
+          {p.veteran ? '已开启' : '开启老手模式'}
+        </button>
+      </div>
       <div>
         <Volume2 />
         游戏声音<button onClick={() => change({ mute: !p.mute })}>{p.mute ? '已关闭' : '已开启'}</button>
@@ -446,11 +492,13 @@ function Settings({
           </button>
         </div>
       )}
-      <p>
-        {!onTitle &&
-          '山海之种　' + j.initialSeed + '　·　天劫　' + j.battle.trial + ' / ' + trials.length + '　·　'}
-        已解锁　{unlocked} 重
-      </p>
+      {advanced && (
+        <p>
+          {!onTitle &&
+            '山海之种　' + j.initialSeed + '　·　天劫　' + j.battle.trial + ' / ' + trials.length + '　·　'}
+          已解锁　{unlocked} 重
+        </p>
+      )}
       <div className="tabs">
         <button onClick={() => open('help')}>玩法指引</button>
         <button onClick={tutorial}>新手引导</button>
@@ -498,7 +546,9 @@ export function Panels(props: Props) {
   const close = () => open(null)
   const title =
     panel === 'start'
-      ? modes[props.route]
+      ? !props.advanced && props.route === 'sandbox'
+        ? '新手试炼'
+        : modes[props.route]
       : panel === 'map' && j.mode === 'challenge'
         ? '问道 · ' + challenges[j.level - 1].name
         : titles[panel]
@@ -527,11 +577,13 @@ export function Panels(props: Props) {
         {panel === 'record' && (
           <>
             <div className="tabs library-tabs">
-              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录', '天梯分榜', '放归大荒'].map((label, i) => (
-                <button className={page === i ? 'chosen' : ''} key={label} onClick={() => browse(i)}>
-                  {label}
-                </button>
-              ))}
+              {['降伏与战绩', '收藏与解锁图鉴', '自创异种名录', '天梯分榜', '放归大荒']
+                .slice(0, props.advanced ? 5 : 2)
+                .map((label, i) => (
+                  <button className={page === i ? 'chosen' : ''} key={label} onClick={() => browse(i)}>
+                    {label}
+                  </button>
+                ))}
             </div>
             {page === 4 ? (
               <Sanctuary legacy={props.legacy} update={props.updateLegacy} />
@@ -540,7 +592,7 @@ export function Panels(props: Props) {
             ) : page === 0 ? (
               <RecordBook stats={props.stats} appoint={props.appoint} />
             ) : page === 2 ? (
-              <Bestiary stats={props.stats} appoint={props.appoint} />
+              <Bestiary j={j} stats={props.stats} appoint={props.appoint} />
             ) : (
               <Collection legacy={props.legacy} seals={props.stats.seals} />
             )}
@@ -553,6 +605,7 @@ export function Panels(props: Props) {
         )}
         {panel === 'choose' && (
           <SelectTrial
+            veteran={props.prefs.veteran}
             stats={props.stats}
             level={props.targetLevel}
             start={(level) => start({ mode: 'challenge', level, seed: 0 })}

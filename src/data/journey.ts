@@ -372,7 +372,7 @@ export const stories = [
   contract('pin', '断钉铸双金', '每回合永久少一钉，为所选槽补齐双印，优先太初墨与赤金漆。'),
   contract('blood', '血祭极简轴', '同一轴仅留选定的两槽。此后每战开局失 8 气运。'),
   contract('life', '借寿催神', '气运上限永久 −15，任选两个部位立即分支蜕变，另得一件稀有法宝。'),
-  contract('melt', '熔宝为尊', '献尽法宝，熔铸混沌百宝鉴。至少两件，每件使伤害独立 ×1.22。'),
+  contract('melt', '熔宝为尊', '献尽普通法宝，熔铸混沌百宝鉴。至少两件，每件使伤害独立 ×1.22。'),
 ] as const
 // First-choice favours point at the corresponding return encounter. The
 // latter can appear only after crossing the chapter boundary.

@@ -1,4 +1,5 @@
 import { bossVerses } from '../data/bossRules'
+import { stopNote } from './voicePrint'
 import { reelPan } from './audioScore'
 import type { BattleState, VisualEvent, Preview } from '../engine/battleTypes'
 import type { ResolutionStep } from '../engine/steps'
@@ -38,7 +39,7 @@ export type Sound = (
   name: string,
   part?: string,
   power?: number,
-  position?: { from: number; to?: number; seconds?: number },
+  position?: { from: number; to?: number; seconds?: number; note?: number },
 ) => void
 
 const rites: Record<string, string> = {
@@ -217,7 +218,13 @@ export async function animate(
         }
         sound('land', e.partId, drum ? (final ? 1.24 : 0.84) : 0.57, {
           from: reelPan(i, visible.reels.length),
+          note: stopNote(
+            visible.reels.map((x) => x.slots[x.currentIndex].partId),
+            i,
+          ),
         })
+        if (r.blinded) sound('listen', e.partId, 0.76, { from: reelPan(i, visible.reels.length) })
+        if (drum && i === motion.suspense) sound('reveal')
         if (e.coupled || e.slip)
           sound(e.slip ? 'slip' : 'gear', undefined, 1, { from: reelPan(i, visible.reels.length) })
         show({

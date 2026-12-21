@@ -223,3 +223,72 @@ test('焦土按部位加攻减盾，大泽全挡回复，旱魃献祭与迎战�
   assert.equal(fight.battle.rival?.name, '旱魃')
   assert.equal(fight.battle.reels[0].slots.length, 6)
 })
+
+import { advancedMenus, memorials } from '../src/engine/legacy'
+import { shareReport } from '../src/engine/shareReport'
+
+test('新档仅试炼与游历，首局结束、首卷获胜、老档及老手开关可分别开卷', () => {
+  const l = blankLegacy()
+  assert.equal(advancedMenus({}, l), false)
+  assert.equal(advancedMenus({ runsCompleted: 0, firstActCleared: false }, l, true), true)
+  for (const stats of [
+    { runsCompleted: 1 },
+    { firstActCleared: true },
+    { slain: ['xingtian'] },
+    { stars: { 5: 2 } },
+    { tower: 1 },
+  ]) {
+    assert.equal(advancedMenus(stats, l), true)
+  }
+  assert.equal(advancedMenus({}, { ...l, bosses: 1 }), true)
+  assert.deepEqual(l, blankLegacy())
+})
+test('志怪战报使用本局终局构筑及本局最高一击，另记历史，不动随机源', () => {
+  const j = cleared()
+  j.battle.relics = ['gears', 'cauldron', 'oil']
+  j.lastStrike = {
+    formation: '幽邃',
+    damage: 979,
+    devoured: 0,
+    interrupted: false,
+    pierce: 0,
+    enemyId: j.battle.enemyId,
+  }
+  const old = structuredClone(j)
+  const a = shareReport(j, undefined, 2100)
+  assert.deepEqual([a.width, a.height, a.runBest], [1080, 1620, 979])
+  assert.match(a.detail, /2100/)
+  assert.match(a.lore, /其名曰幽邃。/)
+  assert.equal(decodeGene(a.gene)?.maxHit, 979)
+  assert.deepEqual(a.relicIds, j.battle.relics)
+  assert.deepEqual(j, old)
+})
+test('自创异兽名录战报保留最高一击时的种子与法宝，老档不串入另局数据', () => {
+  const first = {
+    ...pet,
+    originSeed: 325,
+    originTrial: 3,
+    originRelics: ['gears', 'oil'],
+    casingId: 'fox',
+    bosses: ['xingtian'],
+  }
+  const book = memorials({}, { a: first })
+  const other = {
+    ...pet,
+    originSeed: 730,
+    originTrial: 0,
+    originRelics: ['hub'],
+    casingId: 'bronze',
+    maxDamageDealt: 111,
+  }
+  const r = Object.values(memorials(book, { b: other }))[0]
+  const a = shareReport(cleared(), r)
+  assert.equal(decodeGene(a.gene)?.seed, 325)
+  assert.equal(decodeGene(a.gene)?.casingId, 'fox')
+  assert.deepEqual(a.relicIds, first.originRelics)
+  assert.match(a.trial, /3 重/)
+  assert.match(a.outcome, /刑天/)
+  assert.equal(a.runBest, pet.maxDamageDealt)
+  const old = shareReport(cleared(), pet)
+  assert.deepEqual([old.seed, old.relics, old.trial], ['0', [], '天劫未载'])
+})

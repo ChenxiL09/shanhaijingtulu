@@ -17,7 +17,7 @@ test('四卷与开镜各有八个四拍小节，变徵只进终卷', () => {
   assert.equal(new Set(Object.values(suites).map((s) => JSON.stringify(s.bars))).size, 5)
   assert.deepEqual(
     Object.values(suites).map((s) => s.bpm),
-    [72, 78, 74, 94, 98],
+    [72, 78, 74, 96, 98],
   )
   for (const suite of Object.values(suites)) {
     assert.equal(suite.bars.length, 8)
@@ -85,4 +85,17 @@ test('逐拍保留真灵身份并左右交替敲击法宝，出击从左向右',
   )
   assert.deepEqual(pans.slice(0, 2), [-0.35, 0.35])
   assert.equal(voice, 'fenghuang')
+})
+import { soundOf, voicePrints, stopNote, stopScale } from '../src/ui/voicePrint'
+test('其音如八纹与五级停轴，连声从 C5 起、异属异色断开', () => {
+  assert.equal(hallSeconds, 1.4)
+  assert.deepEqual(
+    new Set(['baize', 'taotie', 'qiongqi', 'fenghuang', 'xuanwu', 'yinglong', 'fox', 'qilin'].map(soundOf)),
+    new Set(Object.keys(voicePrints)),
+  )
+  assert.deepEqual(
+    Array.from({ length: 5 }, (_, i) => stopNote(Array(5).fill('tiger'), i)),
+    stopScale,
+  )
+  assert.equal(stopNote(['tiger', 'phoenix'], 1), stopScale[0])
 })

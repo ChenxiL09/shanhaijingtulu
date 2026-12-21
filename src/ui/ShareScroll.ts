@@ -1,4 +1,5 @@
-import type { BattleReport } from '../engine/report'
+import type { ShareReport } from '../engine/shareReport'
+import { treasureIcon } from './treasureIcon'
 
 const ink = '#1A1714',
   paper = '#E8DEC6',
@@ -20,7 +21,7 @@ function asData(blob: Blob) {
 // image to a local data URI, including the portable edition's embedded atlas.
 async function portrait(svg: SVGSVGElement) {
   const copy = svg.cloneNode(true) as SVGSVGElement
-  copy.setAttribute('viewBox', '-20 -18 640 393')
+  copy.setAttribute('viewBox', '-48 -40 696 427')
   copy.setAttribute('width', '1920')
   copy.setAttribute('height', '1179')
   await Promise.all(
@@ -42,7 +43,7 @@ async function portrait(svg: SVGSVGElement) {
   return img
 }
 
-export async function renderReport(data: BattleReport, svg: SVGSVGElement) {
+export async function renderReport(data: ShareReport, svg: SVGSVGElement) {
   const canvas = document.createElement('canvas')
   const { width: w, height: h } = data
   canvas.width = w
@@ -150,7 +151,11 @@ export async function renderReport(data: BattleReport, svg: SVGSVGElement) {
   seal('山海战绩', 889, 148)
   rule(119, 230, 960, 230, ink, 3)
   rule(119, 239, 960, 239, ink, 1)
-  text(data.mode + '　·　' + data.chapter + '　·　' + data.title, 540, 287, 33, mountain)
+  rect(117, 258, 223, 54, mountain)
+  text(data.mode, 229, 285, 28, paper, 206)
+  text(data.machine, 510, 285, 32, ink, 299)
+  rect(679, 258, 284, 54, cinnabar, 2)
+  text(data.trial, 821, 285, 27, cinnabar, 264)
   // A carved astrolabe over two receding ridges. Keep the centre open for
   // the silhouette, with strokes densest near the margins of the page.
   ctx.save()
@@ -189,14 +194,23 @@ export async function renderReport(data: BattleReport, svg: SVGSVGElement) {
       ctx.stroke()
     }
   }
-  ctx.translate(540, 595)
+  ctx.translate(590, 595)
   for (const r of [212, 223, 252, 258]) disc(0, 0, r, '#895c2d99', r === 252 ? 3 : 1.5)
   for (let i = 0; i < 96; i++) {
     ctx.rotate(Math.PI / 48)
     rule(0, -226, 0, i % 4 ? -232 : -248, '#845625af', i % 4 ? 1 : 3)
   }
   ctx.restore()
-  ctx.drawImage(beast, 112, 323, 856, 526)
+  // Hand-set vertical columns, leaving the entire figure visible at the right.
+  const glyphs = Array.from(data.lore.replaceAll('，', '︐').replaceAll('。', '︒'))
+  const columns = Math.ceil(glyphs.length / 19)
+  const step = Math.ceil(glyphs.length / columns)
+  const left = 87 + columns * 31
+  rect(84, 344, left - 80, step * 24 + 24, '#e8dec6de')
+  rule(84, 344, 84, step * 24 + 368, mountain)
+  glyphs.forEach((c, i) => text(c, left - 13 - 31 * Math.floor(i / step), 369 + (i % step) * 24, 21, ink))
+  const span = 981 - left
+  ctx.drawImage(beast, left + 8, 590 - span * 0.307, span, span * 0.614)
   rect(79, 846, 922, 10, mountain)
   rect(79, 861, 922, 3, ink)
   const tag = data.custom ? '冠名真灵' : data.spirit ? '上古真灵' : '终局本命'
@@ -206,34 +220,37 @@ export async function renderReport(data: BattleReport, svg: SVGSVGElement) {
   text(data.lineup.join('　·　'), 555, 984, 26, mountain, 715)
   rect(86, 1033, 908, 183, ink)
   rect(95, 1042, 890, 165, gold, 2)
-  text('历 史 最 高 一 击', 353, 1080, 28, gold)
-  text(data.record.toLocaleString('en-US'), 353, 1154, 84, paper, 440)
+  text(data.archived ? '同 形 最 高 一 击' : '本 局 最 高 一 击', 353, 1080, 28, gold)
+  text(data.runBest.toLocaleString('en-US'), 353, 1154, 84, paper, 440)
   rule(600, 1063, 600, 1186, gold)
-  text('本局最高　' + data.runBest, 786, 1092, 30, paper, 340)
-  text(data.wins + ' 胜　·　' + data.turns + ' 次出击', 786, 1152, 27, gold, 339)
-  function label(s: string, content: string, x: number, y: number, max: number) {
-    rect(x, y - 23, 95, 46, mountain)
-    text(s, x + 48, y, 25, paper)
-    text(content, x + 115, y, 29, ink, max, 'left')
-  }
-  label('机 匣', data.machine, 106, 1275, 291)
-  label('天 劫', data.trial, 559, 1275, 293)
-  const compact = (a: string[], limit: number) =>
-    a.slice(0, limit).join('、') + (a.length > limit ? ' 等' + a.length + '件' : '')
-  label('法 宝', compact(data.relics, 5) || '素手入山', 106, 1349, 747)
-  label(
-    data.pairs.length ? '共 鸣' : '轮 槽',
-    data.pairs.join('、') || data.ids.length + ' 轴　' + compact(data.enchants, 5),
-    106,
-    1423,
-    748,
+  text(data.outcome, 790, 1092, 33, paper, 342)
+  text(data.detail, 790, 1152, 25, gold, 346)
+  const stamps = await Promise.all(
+    data.relicIds.map(async (id) => {
+      const image = new Image()
+      image.src = treasureIcon(id)!
+      await image.decode()
+      return image
+    }),
   )
-  rule(109, 1473, 968, 1473, ink, 2)
-  text('山 海 之 种　·　' + data.seed, 540, 1522, 34, cinnabar)
+  stamps.forEach((image, i) => {
+    const x = 540 + (i - (stamps.length - 1) / 2) * 177
+    ctx.drawImage(image, x - 33, 1230, 66, 66)
+    text(data.relics[i], x, 1312, 21, ink, 162)
+  })
+  if (!stamps.length) text(data.archived ? '卷中未记法宝' : '素 手 入 山', 540, 1274, 27, mountain)
+  rule(109, 1340, 968, 1340, ink, 2)
+  text('山 海 基 因 签　 ·　山海之种 ' + data.seed, 540, 1374, 30, cinnabar)
+  const lines = data.gene.match(/.{1,62}/gu)!
+  const lineHeight = Math.min(29, 111 / lines.length)
+  ctx.font = '600 ' + Math.min(20, lineHeight - 1) + 'px monospace'
+  ctx.fillStyle = ink
+  lines.forEach((line, i) => ctx.fillText(line, 540, 1453 + (i - (lines.length - 1) / 2) * lineHeight, 824))
+  text('粘贴至「奇书共赏」　同种赴约 · 以兽会友', 540, 1531, 23, mountain, 709)
   return canvas
 }
 
-export async function exportReport(data: BattleReport, svg: SVGSVGElement) {
+export async function exportReport(data: ShareReport, svg: SVGSVGElement) {
   const canvas = await renderReport(data, svg)
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
   if (!blob) throw Error('导出失败')

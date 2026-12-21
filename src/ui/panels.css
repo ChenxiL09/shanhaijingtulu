@@ -234,3 +234,32 @@
   border-color: var(--gold);
   color: var(--paper);
 }
+
+.game .panel-start:has(.novice-start) {
+  width: 760px;
+}
+.novice-start img {
+  display: block;
+  margin: auto;
+  width: 208px;
+  height: 208px;
+  object-fit: contain;
+}
+.novice-start h3 {
+  color: var(--gold);
+  font-size: 30px;
+  letter-spacing: 5px;
+  margin: 8px;
+}
+.veteran-row span {
+  text-align: left;
+  color: var(--gold);
+}
+.veteran-row small {
+  display: block;
+}
+.game .preferences .veteran-row button.veteran {
+  background: var(--seal);
+  color: var(--paper);
+  border: 3px double var(--gold);
+}

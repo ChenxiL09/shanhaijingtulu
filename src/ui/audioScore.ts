@@ -159,7 +159,7 @@ export const suites = {
   },
   wilds: {
     name: '大荒 · 倾天',
-    bpm: 94,
+    bpm: 96,
     bars: [
       [
         [0, 7],
@@ -302,7 +302,7 @@ export const voices = {
   qilin: [0.57, 262],
 } as const
 export const reelPan = (index: number, count: number) => (count < 2 ? 0 : -0.6 + (1.2 * index) / (count - 1))
-export const hallSeconds = 1.48
+export const hallSeconds = 1.4
 
 // Deterministic excitation, independent of the game's random stream.
 export function stringSamples(rate: number, hz: number, seconds = 2.25, damping = 0.995) {

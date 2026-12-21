@@ -866,3 +866,17 @@
   color: #e8dec6;
   white-space: nowrap;
 }
+.blind-halo {
+  position: absolute;
+  bottom: 29%;
+  inset-inline: 8%;
+  height: 12px;
+  z-index: 7;
+  pointer-events: none;
+  background: radial-gradient(ellipse, var(--el), transparent 70%);
+  opacity: 0.62;
+}
+.reel:is(:hover, :focus-visible) .blind-halo {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 6px var(--el));
+}

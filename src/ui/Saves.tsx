@@ -43,20 +43,51 @@ function known(ids: string[], dict: object) {
 function species(entry: SpeciesRecord) {
   requireValid(
     typeof entry.name === 'string' &&
+      Number.isSafeInteger(entry.maxDamageDealt) &&
+      entry.maxDamageDealt >= 0 &&
       entry.partIds.length === 3 &&
       known(entry.partIds, parts) &&
-      known(entry.bosses ?? [], enemies),
+      known(entry.bosses ?? [], enemies) &&
+      known(entry.originRelics ?? [], relics) &&
+      (!entry.marks || validMarks(entry.marks)) &&
+      Number.isSafeInteger(entry.originSeed ?? 0) &&
+      (entry.originSeed ?? 0) >= 0 &&
+      (!entry.casingId || Object.hasOwn(machines, entry.casingId)) &&
+      Number.isSafeInteger(entry.originTrial ?? 0) &&
+      (entry.originTrial ?? 0) >= 0 &&
+      (entry.originTrial ?? 0) <= 12,
   )
-  requireValid(
-    entry.partIds.every((id, i) => parts[id].axis === axes[i]) &&
-      entry.partIds.join('|') === entry.signatureHash,
-  )
+  requireValid(validTrio(entry.partIds) && entry.partIds.join('|') === entry.signatureHash)
   requireValid(!entry.isPromoted || Object.hasOwn(talents, entry.bonusTalentId!))
   if (entry.ashAttack !== undefined)
     requireValid(Number.isSafeInteger(entry.ashAttack) && entry.ashAttack >= 0)
 }
 function verifyRun(j: JourneyState, legacy: Legacy) {
   const b = j.battle
+  if (b.crossTurn)
+    requireValid(
+      [b.crossTurn.storedMult, b.crossTurn.storedShieldBonus, b.overloadMult ?? 0].every(
+        (n) => Number.isFinite(n) && n >= 0,
+      ) &&
+        Array.isArray(b.crossTurn.elementChain) &&
+        b.crossTurn.elementChain.length <= 4 &&
+        b.crossTurn.elementChain.every((el) => ['wood', 'fire', 'earth', 'metal', 'water'].includes(el)),
+    )
+  if (b.chain)
+    requireValid(
+      Array.isArray(b.chain.pair) &&
+        b.chain.pair.length === 2 &&
+        b.chain.pair[1] === b.chain.pair[0] + 1 &&
+        b.chain.pair.every((i) => Number.isInteger(i) && !!b.reels[i]) &&
+        Number.isInteger(b.chain.until),
+    )
+  if (b.rival)
+    requireValid(
+      ['drought', 'invasion'].includes(b.rival.kind) &&
+        validTrio(b.rival.partIds) &&
+        validMarks(b.rival.enchants) &&
+        (!b.rival.talentId || Object.hasOwn(talents, b.rival.talentId)),
+    )
   if (b.undo) {
     const prior: typeof b = b.undo
     requireValid(
@@ -107,8 +138,11 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
         requireValid(
           best.ids.length >= 3 &&
             best.ids.length <= 5 &&
-            Number.isFinite(best.damage) &&
+            Number.isSafeInteger(best.damage) &&
+            best.damage >= 0 &&
             typeof best.name === 'string' &&
+            validTrio(best.ids.slice(0, 3)) &&
+            (!best.marks || validMarks(best.marks)) &&
             known(best.ids, parts) &&
             known(best.relics, relics) &&
             known([best.enemyId], enemies) &&
@@ -163,7 +197,12 @@ function verifyRun(j: JourneyState, legacy: Legacy) {
       ),
   )
   requireValid(
-    j.step > 0 && j.step <= j.map.length && Number.isFinite(j.gold) && Number.isInteger(j.initialSeed),
+    j.initialSeed >= 0 &&
+      Number.isSafeInteger(j.initialSeed) &&
+      j.step > 0 &&
+      j.step <= j.map.length &&
+      Number.isFinite(j.gold) &&
+      Number.isInteger(j.initialSeed),
   )
   requireValid(
     ['initial', 'modify', 'won', 'lost'].includes(b.phase) &&
@@ -287,7 +326,10 @@ function validate(input: string) {
   const stats = data['shanhai.v2.journal'] as Archive | undefined
   if (stats)
     requireValid(
-      stats.stars &&
+      (stats.firstActCleared === undefined || typeof stats.firstActCleared === 'boolean') &&
+        Number.isSafeInteger(stats.runsCompleted ?? 0) &&
+        (stats.runsCompleted ?? 0) >= 0 &&
+        stats.stars &&
         known(stats.slain, enemies) &&
         known(stats.seals, recipes) &&
         (!stats.guardian ||
@@ -306,10 +348,13 @@ function validate(input: string) {
     species(r)
     requireValid(r.isPromoted && typeof r.lore === 'string')
   }
-  const prefs = data['shanhai.settings'] as { speed: number; master?: number; effects?: number } | undefined
+  const prefs = data['shanhai.settings'] as
+    | { veteran?: boolean; speed: number; master?: number; effects?: number }
+    | undefined
   if (prefs)
     requireValid(
-      [1, 1.5, 2, 4].includes(prefs.speed) &&
+      (prefs.veteran === undefined || typeof prefs.veteran === 'boolean') &&
+        [1, 1.5, 2, 4].includes(prefs.speed) &&
         [prefs.master ?? 100, prefs.effects ?? 100].every((n) => Number.isFinite(n) && n >= 0 && n <= 100),
     )
   if ('shanhai.active' in data) requireValid(modes.includes(String(data['shanhai.active'])))

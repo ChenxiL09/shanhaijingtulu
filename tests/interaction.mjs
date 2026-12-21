@@ -20,6 +20,11 @@ async function open(options) {
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('requestfailed', (r) => errors.push(r.url().slice(0, 180)))
   await p.goto(url)
+  if (!options.isMobile) {
+    await p.locator('.footnotes').getByText('设置', { exact: true }).click()
+    await p.locator('.veteran').click()
+    await p.keyboard.press('Escape')
+  }
   return p
 }
 const read = (p, key = 'shanhai.v1.run') => p.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)

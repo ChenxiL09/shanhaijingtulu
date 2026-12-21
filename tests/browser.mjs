@@ -15,6 +15,8 @@ const seed = trials ? 0 : Number(process.argv[3] || (Number(process.argv[2] || 0
 // Walk through the first battle and the entire outer chapter with the
 // original animations. Unlock the intervening stages with fast UI clicks.
 const showcase = trials && process.argv[3] === 'real'
+const landscapes = Boolean(process.env.WEATHER)
+const captured = new Set()
 const checkpoint = (level) => showcase && (level === 1 || level > 30)
 if (trials) mkdirSync('.test', { recursive: true })
 const branch = trials ? 0 : Number(process.argv[2] || 0)
@@ -29,7 +31,11 @@ const b = await chromium.launch({
   headless: process.env.HEADED !== '1',
 })
 const p = await b.newPage({
-  viewport: showcase ? { width: 1440, height: 900 } : { width: 1600, height: 900 },
+  viewport: process.env.WIDTH
+    ? { width: +process.env.WIDTH, height: +process.env.WIDTH === 1280 ? 800 : 900 }
+    : showcase
+      ? { width: 1440, height: 900 }
+      : { width: 1600, height: 900 },
 })
 const errors = []
 p.on('pageerror', (err) => errors.push(String(err)))
@@ -37,13 +43,36 @@ p.on('console', (m) => {
   if (['error', 'warning'].includes(m.type())) errors.push(m.text().slice(0, 300))
 })
 p.on('requestfailed', (req) => errors.push(req.url().slice(0, 200)))
-await p.addInitScript((normal) => {
-  if (!localStorage.getItem('shanhai.settings'))
-    localStorage.setItem(
-      'shanhai.settings',
-      JSON.stringify({ speed: normal ? 1 : 120, mute: true, music: false, motion: normal }),
-    )
-}, showcase)
+await p.addInitScript(
+  ({ normal, trials, landscapes }) => {
+    if (trials && !localStorage.getItem('shanhai.v2.journal'))
+      localStorage.setItem(
+        'shanhai.v2.journal',
+        JSON.stringify({
+          runsCompleted: 1,
+          stars: {},
+          tower: 0,
+          best: 0,
+          slain: [],
+          seals: [],
+          clears: 0,
+          daily: 0,
+        }),
+      )
+    if (!localStorage.getItem('shanhai.settings'))
+      localStorage.setItem(
+        'shanhai.settings',
+        JSON.stringify({
+          veteran: !trials,
+          speed: normal ? 1 : 120,
+          mute: !landscapes,
+          music: landscapes,
+          motion: normal || landscapes,
+        }),
+      )
+  },
+  { normal: showcase, trials, landscapes },
+)
 const skipCSS = () =>
   p.addStyleTag({
     content:
@@ -210,6 +239,15 @@ try {
     // Compare all persisted fields, including talent points, reel mutations,
     // depleted cards and the remaining enemy guard, after every UI action.
     assert.deepEqual(JSON.parse(last), JSON.parse(JSON.stringify({ ...j, legacy: undefined })))
+    if (landscapes && a.type === 'spin' && !captured.has(j.act)) {
+      const canvas = p.locator('canvas.weather[data-act="' + j.act + '"]')
+      const first = await canvas.evaluate((el) => el.toDataURL())
+      await p.mouse.move(0, 0)
+      await p.waitForTimeout(400)
+      assert.ok((await canvas.evaluate((el) => el.toDataURL())) !== first)
+      await p.screenshot({ path: '.test/v13/act' + j.act + '-' + process.env.WIDTH + '.jpg', quality: 88 })
+      captured.add(j.act)
+    }
     if (trials && checkpoint(j.level)) {
       assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.settings')).speed), 1)
       if (a.type === 'spin' && j.battle.turn === 1) await capture(j.level + '-spin')
@@ -219,6 +257,7 @@ try {
       }
     }
   }
+  if (landscapes) assert.equal(captured.size, 4)
   assert.deepEqual(errors, [])
   assert.equal(j.battle.phase, 'won')
   if (trials) {

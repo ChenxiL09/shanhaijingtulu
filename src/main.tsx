@@ -1,11 +1,12 @@
 import { duel } from './engine/duels'
+import { ReportButtons } from './ui/ReportButtons'
 import { Release } from './ui/GeneBook'
 import type { Legacy } from './engine/legacy'
 import { inscribeNew } from './engine/scroll'
 import { useEscape } from './ui/escape'
 import { inviteVisitor } from './engine/reunion'
 import { conditions, recordDay, ruleText } from './engine/daily'
-import { memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
+import { advancedMenus, memorials, basicGear, blankLegacy, getLabel, type Gear } from './engine/legacy'
 import { Tutorial } from './ui/Tutorial'
 import { Orbit, ScanEye, Smartphone, X } from './ui/InkIcons'
 import { Home, emptyArchive, type Archive, type Path } from './ui/Home'
@@ -88,6 +89,7 @@ function RelicLinks({ ids }: { ids: string[] }) {
   )
 }
 function Header({
+  advanced,
   j,
   open,
   mute,
@@ -98,6 +100,7 @@ function Header({
   toggleInspect,
   motion,
 }: {
+  advanced: boolean
   j: JourneyState
   open: (t: Panel) => void
   mute: boolean
@@ -151,7 +154,7 @@ function Header({
                 : j.step + ' / ' + j.map.length}
         </small>
       </button>
-      {j.legacy && (
+      {advanced && j.legacy && (
         <button
           className={'root-button' + (j.points && j.scene !== 'battle' ? ' lit' : '')}
           onClick={() => open('roots')}
@@ -316,8 +319,18 @@ function App() {
   const [onTitle, showTitle] = useState(true)
   const [stats, record] = useState<Archive>(() => {
     const found = read(archiveKey, emptyArchive)
-    for (const j of Object.values(shelf.slots))
-      found.species = memorials(found.species, j.battle.customSpecies ?? {})
+    for (const j of Object.values(shelf.slots)) {
+      if (j.scene === 'ending' && found.runsCompleted === undefined) found.runsCompleted = 1
+      found.species = memorials(
+        found.species,
+        Object.fromEntries(
+          Object.entries(j.battle.customSpecies ?? {}).map(([k, r]) => [
+            k,
+            { ...r, originSeed: j.initialSeed },
+          ]),
+        ),
+      )
+    }
     return found
   })
   const [j, set] = useState(() => shelf.slots[active] ?? createJourney({ seed: 2026 }))
@@ -367,6 +380,18 @@ function App() {
   const [panel, open] = useState<Panel | null>(null)
   const [prefs, setPrefs] = useState(readPrefs)
   const [unlocked, unlock] = useState(maxTrial)
+  const advanced = advancedMenus(stats, legacy, prefs.veteran)
+  const previousAccess = useRef(advanced)
+  const [reveal, showSeals] = useState(false)
+  useEffect(() => {
+    const gained = advanced && !previousAccess.current
+    previousAccess.current = advanced
+    showSeals(gained)
+    if (gained) {
+      const id = window.setTimeout(() => showSeals(false), 3100)
+      return () => clearTimeout(id)
+    }
+  }, [advanced])
   const { mute, speed } = prefs
   function change(next: Partial<Preferences>) {
     const updated = { ...prefs, ...next }
@@ -498,7 +523,7 @@ function App() {
             ...old,
             duels: { played: (old.duels?.played ?? 0) + 1, won: (old.duels?.won ?? 0) + Number(ended) },
           }))
-      } else if (strike || ended || next.wins > j.wins || a.type === 'promote') {
+      } else if (strike || next.scene === 'ending' || next.wins > j.wins || a.type === 'promote') {
         const appeared = strike?.result.formation.recipeId
         if (appeared && !stats.seals.includes(appeared)) {
           notify('守卷真灵「' + recipes[appeared].name + '」已解锁　·　标题战绩中可更换')
@@ -514,6 +539,9 @@ function App() {
             ),
             best: Math.max(old.best, strike?.result.hpDamage ?? 0),
           }
+          if (next.scene === 'ending') copy.runsCompleted = (old.runsCompleted ?? 0) + 1
+          if (next.wins > j.wins && j.act === 1 && enemies[s.enemyId].rank === 'boss')
+            copy.firstActCleared = true
           const id = strike?.result.formation.recipeId
           if (id && !old.seals.includes(id)) copy.seals = [...old.seals, id]
           if (next.wins > j.wins && !old.slain.includes(s.enemyId)) copy.slain = [...old.slain, s.enemyId]
@@ -568,7 +596,7 @@ function App() {
           next,
           next.battle.relics.filter((id) => !legacy.treasures?.includes(id)).map((id) => 'relic:' + id),
         )
-      if (next.scene !== 'ending' && next.wins > j.wins && next.growth)
+      if (advanced && next.scene !== 'ending' && next.wins > j.wins && next.growth)
         notify(
           '悟点 +' +
             next.growth.gained +
@@ -619,6 +647,16 @@ function App() {
         <SpriteFilter />
         <Inspection />
         <div className="sky" />
+        {reveal && !onTitle && (
+          <aside className="unseal-list" role="status">
+            古卷开封
+            {['整备机匣', '命星天赋', '自创冠名', '问道关卡', '无尽天梯', '高重天劫'].map((title, i) => (
+              <b key={title} style={{ animationDelay: i * 150 + 'ms' }}>
+                {title}
+              </b>
+            ))}
+          </aside>
+        )}
         {!onTitle &&
           !lesson &&
           j.mode === 'campaign' &&
@@ -629,6 +667,8 @@ function App() {
           <Tutorial speed={speed} simple={!prefs.motion} exit={() => teach(false)} />
         ) : onTitle ? (
           <Home
+            advanced={advanced}
+            key={Number(advanced)}
             stats={stats}
             invite={invite}
             tutorial={tutorial}
@@ -646,6 +686,7 @@ function App() {
           <>
             {j.scene !== 'battle' && <Motes />}
             <Header
+              advanced={advanced}
               j={action ? { ...j, battle: action.state } : j}
               home={home}
               motion={action?.motion}
@@ -671,7 +712,7 @@ function App() {
               {j.scene !== 'battle' && j.scene !== 'ending' && (s.spell.bank?.energy ?? 0) < 0 && (
                 <span className="due-next">下战偿还　灵气 {s.spell.bank?.energy}</span>
               )}
-              {j.scene !== 'battle' && j.scene !== 'ending' && j.growth && (
+              {advanced && j.scene !== 'battle' && j.scene !== 'ending' && j.growth && (
                 <button className="harvest" onClick={() => ask('roots')}>
                   {j.growth.gained ? '悟点 +' + j.growth.gained + ' · ' : ''}
                   {j.growth.unlocks.length ? '新收录 ' + j.growth.unlocks.length + ' 件　·　' : ''}前往参悟　›
@@ -684,6 +725,7 @@ function App() {
                   <p>
                     {s.rival.name} · {s.turn} 回合 · 最高一击 {j.scroll?.best?.damage ?? 0}
                   </p>
+                  <ReportButtons j={j} />
                   <button className="j-confirm" onClick={home}>
                     返回山海
                   </button>
@@ -783,6 +825,7 @@ function App() {
         )}
         {panel && (
           <Panels
+            advanced={advanced}
             journey={j}
             legacy={legacy}
             updateLegacy={updateLegacy}
@@ -834,7 +877,7 @@ function App() {
             restart={restart}
             prefs={prefs}
             change={change}
-            unlocked={unlocked}
+            unlocked={prefs.veteran ? trials.length : unlocked}
             stats={stats}
             appoint={(id) => {
               const updated = { ...stats, guardian: id }
@@ -860,7 +903,7 @@ function App() {
             <div className="modal promote" role="dialog">
               <Corners />
               <h2>自创真灵</h2>
-              <Promote state={s} play={play} />
+              <Promote advanced={advanced} state={s} play={play} />
             </div>
           </div>
         )}

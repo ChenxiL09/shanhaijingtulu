@@ -295,7 +295,15 @@ export function Codex({ state }: { state: BattleState }) {
   )
 }
 
-export function Promote({ state, play }: { state: BattleState; play: (action: BattleAction) => void }) {
+export function Promote({
+  advanced,
+  state,
+  play,
+}: {
+  advanced: boolean
+  state: BattleState
+  play: (action: BattleAction) => void
+}) {
   const record = state.pendingSpecies ? state.customSpecies[state.pendingSpecies] : null
   const [name, rename] = useState(record?.name ?? '')
   if (!record) return null
@@ -308,21 +316,27 @@ export function Promote({ state, play }: { state: BattleState; play: (action: Ba
         </div>
         <div>
           <div className="cx-witness">同形出击 {record.strikeCount} 次　·　真灵初成</div>
-          <label>
-            <PenLine size={23} />
-            <input
-              value={name}
-              onChange={(e) => rename(e.target.value)}
-              aria-label="真灵名"
-              maxLength={speciesNameLimit}
-              placeholder={record.name}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-          </label>
+          {advanced ? (
+            <label>
+              <PenLine size={23} />
+              <input
+                value={name}
+                onChange={(e) => rename(e.target.value)}
+                aria-label="真灵名"
+                maxLength={speciesNameLimit}
+                placeholder={record.name}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            </label>
+          ) : (
+            <h2>{record.name}</h2>
+          )}
           <div className="cx-origin">{record.partIds.map((id) => parts[id].name).join('　·　')}</div>
         </div>
       </div>
-      <div className="cx-invite">冠名天赋共九项　·　从本次出现的三项中择一</div>
+      <div className="cx-invite">
+        {advanced ? '冠名天赋共九项　·　从本次出现的三项中择一' : '为真灵选一项天赋　·　首卷过后可自取灵名'}
+      </div>
       <div className="cx-talents">
         {offeredTalents(state).map((id) => {
           const Mark = marks[id]

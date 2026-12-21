@@ -1,3 +1,5 @@
+import { sound } from './audio'
+import { reelPan } from './audioScore'
 import { Atmosphere } from './Atmosphere'
 import { Drama } from './Drama'
 import { taxed, cardSurcharge, lawGuard, mirrored, offBeat, pressureHint } from '../engine/pressure'
@@ -584,6 +586,10 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
           const rolling = motion.rolling.includes(i)
           const broken = r.brokenTurns > 0
           const hidden = broken || r.blinded
+          const listen = () => {
+            if (r.blinded && !broken && !rolling && !busy && !starter)
+              sound('listen', p.id, 1, { from: reelPan(i, s.reels.length) })
+          }
           const shift =
             !starter && !hidden && !busy && omen?.reel === i && !omen.prevented
               ? r.slots[omen.slot].partId
@@ -607,6 +613,8 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                 hidden ? 'broken' : '',
               ].join(' ')}
               key={r.axis}
+              onMouseEnter={listen}
+              onFocus={listen}
               data-inspect={
                 hidden
                   ? '部位已遮蔽'
@@ -663,6 +671,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
               )}
               {motion.beat?.reel === i && <BeatLabel key={motion.beat.pass} step={motion.beat} />}
               {r.locked && <SoulPin />}
+              {r.blinded && !broken && !starter && <span className="blind-halo" />}
               <div className="axis">{axisNames[r.axis]}</div>
               <div className="window">
                 {rolling && motion.drums?.[i] ? (

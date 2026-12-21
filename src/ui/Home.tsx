@@ -1,4 +1,5 @@
 import { conditions, dailyFor, dayKey, resultLine, type Almanac } from '../engine/daily'
+import { ReportButtons } from './ReportButtons'
 import { EnemyPortrait } from './beastRegalia'
 import { memo, useEffect, useRef, useState } from 'react'
 import { BookOpen, ChevronRight, LockKeyhole, Settings, Star, Volume2, VolumeX, ScrollText } from './InkIcons'
@@ -36,7 +37,7 @@ const notes: Record<Path, string> = {
   daily: '一日一卷，同种异途',
   sandbox: '三战定胜负，直面刑天',
 }
-export type Archive = {
+export type Archive = import('../engine/legacy').Milestones & {
   duels?: { played: number; won: number }
   trials?: Record<string, number>
   ladders?: Record<
@@ -136,6 +137,7 @@ const Wind = memo(function Wind({ simple }: { simple: boolean }) {
 })
 
 export function Home({
+  advanced,
   stats,
   mode,
   hasSave,
@@ -149,6 +151,7 @@ export function Home({
   tutorial,
   dismiss,
 }: {
+  advanced: boolean
   invite: boolean
   tutorial: () => void
   dismiss: () => void
@@ -162,9 +165,13 @@ export function Home({
   toggle: () => void
   paused: boolean
 }) {
-  const items: (Path | 'resume')[] = hasSave
-    ? ['resume', 'campaign', 'challenge', 'tower', 'daily', 'sandbox']
-    : ['campaign', 'challenge', 'tower', 'daily', 'sandbox']
+  const items: (Path | 'resume')[] = !advanced
+    ? hasSave
+      ? ['resume', 'sandbox', 'campaign']
+      : ['sandbox', 'campaign']
+    : hasSave
+      ? ['resume', 'campaign', 'challenge', 'tower', 'daily', 'sandbox']
+      : ['campaign', 'challenge', 'tower', 'daily', 'sandbox']
   const [index, setIndex] = useState(0)
   const select = (i: number) => {
     if (i !== index) sound('hover')
@@ -221,7 +228,7 @@ export function Home({
         </h1>
         <p>执造化之轮，借万兽之形，重封混沌。</p>
       </section>
-      <nav className="title-menu" aria-label="选择游戏模式">
+      <nav className={'title-menu ' + (advanced ? 'unsealed' : 'novice')} aria-label="选择游戏模式">
         {items.map((id, i) => (
           <button
             className={'path-' + id + (i === index ? ' traced' : '')}
@@ -238,7 +245,7 @@ export function Home({
               <path stroke="#e79e62" fill="none" d="M32 22 Q220 1 473 10M38 47Q230 56 395 50" />
             </svg>
             <span className="scribe">✦</span>
-            <b>{id === 'resume' ? '继续上局' : modes[id]}</b>
+            <b>{id === 'resume' ? '继续上局' : !advanced && id === 'sandbox' ? '新手试炼' : modes[id]}</b>
             {id === 'sandbox' ? (
               <em className="recommend">新手推荐</em>
             ) : (
@@ -247,7 +254,9 @@ export function Home({
                   ? modes[mode]
                   : id === 'daily'
                     ? '今日 · ' + conditions[dailyFor().rule][0]
-                    : notes[id]}
+                    : !advanced && id === 'campaign'
+                      ? '青铜古轮'
+                      : notes[id]}
               </small>
             )}
           </button>
@@ -266,9 +275,11 @@ export function Home({
           <BookOpen size={22} />
           玩法指引
         </button>
-        <button className="gene-open" onClick={() => open('gene')}>
-          奇书共赏 · 基因签
-        </button>
+        {advanced && (
+          <button className="gene-open" onClick={() => open('gene')}>
+            奇书共赏 · 基因签
+          </button>
+        )}
         <button onClick={() => open('record')}>
           <ScrollText size={22} />
           战绩
@@ -281,25 +292,31 @@ export function Home({
           {mute ? <VolumeX /> : <Volume2 />}
         </button>
       </div>
-      <div className="keepsake">
-        问道　{countStars(stats)} 星<i />
-        天梯　{stats.tower} 层
-      </div>
+      {advanced ? (
+        <div className="keepsake">
+          问道　{countStars(stats)} 星<i />
+          天梯　{stats.tower} 层
+        </div>
+      ) : (
+        !invite && <div className="keepsake">过首卷或完成一局，开启余卷</div>
+      )}
     </div>
   )
 }
 
 export function SelectTrial({
+  veteran,
   stats,
   start,
   level,
 }: {
   stats: Archive
+  veteran?: boolean
   start: (n: number) => void
   level?: number
 }) {
   const unlocked = levelOf(stats)
-  const accessible = (level: number) => canEnterChallenge(stats.stars, level)
+  const accessible = (level: number) => veteran || canEnterChallenge(stats.stars, level)
   const [selected, choose] = useState(level || unlocked)
   const c = challenges[selected - 1]
   const chapter = challengeChapter(selected)
@@ -452,7 +469,15 @@ export function RecordBook({ stats, appoint }: { stats: Archive; appoint: (id: s
   )
 }
 
-export function Bestiary({ stats, appoint }: { stats: Archive; appoint: (id: string) => void }) {
+export function Bestiary({
+  j,
+  stats,
+  appoint,
+}: {
+  j: JourneyState
+  stats: Archive
+  appoint: (id: string) => void
+}) {
   const entries = Object.entries(stats.species ?? {}).reverse()
   const [key, select] = useState(entries[0]?.[0])
   const r = stats.species?.[key]
@@ -490,6 +515,8 @@ export function Bestiary({ stats, appoint }: { stats: Archive; appoint: (id: str
         <button className="j-confirm" onClick={() => appoint(key)}>
           {stats.guardian === key ? '已在守卷' : '设为守卷灵兽'}
         </button>
+        <ReportButtons key={key} j={j} record={r} />
+        {r.originSeed === undefined && <small>旧卷未记种子，赴约从零号种子开局。</small>}
       </article>
     </section>
   )

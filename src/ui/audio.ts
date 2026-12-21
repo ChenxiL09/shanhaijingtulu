@@ -1,3 +1,4 @@
+import { soundOf, stopScale } from './voicePrint'
 import { parts } from '../data'
 import type { Sound } from './motion'
 
@@ -31,6 +32,7 @@ export class Instruments {
   private readonly output: GainNode
   private readonly effects: GainNode
   private readonly music: GainNode
+  private readonly veil: BiquadFilterNode
   private buses: GainNode[]
   private suite: SuiteId = 'south'
   private channel: AudioNode
@@ -58,7 +60,11 @@ export class Instruments {
     this.effects.connect(gain)
     this.music = context.createGain()
     this.music.gain.value = 0.28
-    this.music.connect(gain)
+    this.veil = context.createBiquadFilter()
+    this.veil.type = 'lowpass'
+    this.veil.Q.value = -3
+    this.veil.frequency.value = Math.min(20000, context.sampleRate * 0.45)
+    this.music.connect(this.veil).connect(gain)
     this.buses = layers.scroll.map((volume) => {
       const bus = context.createGain()
       bus.gain.value = volume
@@ -82,7 +88,7 @@ export class Instruments {
     hall.buffer = response
     wet.gain.value = 0.15
     this.effects.connect(hall)
-    this.music.connect(hall)
+    this.veil.connect(hall)
     hall.connect(wet).connect(gain)
     this.air = context.createBuffer(1, context.sampleRate, context.sampleRate)
     const values = this.air.getChannelData(0)
@@ -219,6 +225,7 @@ export class Instruments {
     source.connect(wood).connect(env).connect(channel)
     source.start(t)
     source.stop(t + duration)
+    this.breath(3600, peak * 0.13, 0.035, delay, channel)
   }
   ambience() {
     if (this.silent || !this.background) return
@@ -363,6 +370,43 @@ export class Instruments {
         }
     }
   }
+  private print(id: string, power: number) {
+    switch (soundOf(id)) {
+      case 'jade':
+        this.bronze(987, 0, 0.75 * power)
+        this.bronze(1481, 0.108, 0.52 * power)
+        break
+      case 'drum':
+        this.drum(0, 0.81 * power)
+        this.drum(0.135, 0.54 * power)
+        this.wood(137, 0.008, 0.32 * power)
+        break
+      case 'flute':
+        this.breath(456, 0.48 * power, 0.5)
+        this.tone(168, 0.34 * power, 0.58, 0, 145, 0.064, this.channel, 'triangle')
+        this.tone(342, 0.11 * power, 0.51, 0.03, 293, 0.068)
+        break
+      case 'crane':
+        this.scrape(1100, 2820, 0.25 * power, 0.27)
+        this.tone(709, 0.17 * power, 0.32, 0, 1156, 0.021)
+        this.tone(1280, 0.11 * power, 0.26, 0.17, 870)
+        break
+      case 'water':
+        this.call('xuanwu', power * 0.85)
+        this.bronze(120, 0.08, 0.57 * power)
+        break
+      case 'bolt':
+        this.call('yinglong', power * 0.86)
+        break
+      case 'string':
+        this.call('fox', power)
+        break
+      case 'bells':
+        this.call('qilin', power)
+        this.bronze(523, 0.045, power * 0.51)
+        break
+    }
+  }
   private launch(kind: string, power: number) {
     if (Object.hasOwn(voices, kind)) return this.call(kind as keyof typeof voices, power)
     const seconds = 0.348 / this.pace
@@ -454,8 +498,22 @@ export class Instruments {
         this.bronze(196, 0.22, 0.68)
         this.scrape(560, 115, 0.65, 0.95)
         break
+      case 'listen':
+        this.print(id!, power)
+        break
+      case 'reveal': {
+        const f = this.veil.frequency,
+          t = this.context.currentTime
+        f.cancelScheduledValues(t)
+        f.setTargetAtTime(Math.min(20000, this.context.sampleRate * 0.45), t, 0.009)
+        stopScale.forEach((hz, i) => this.pluck(hz, 0.28, (i * 0.024) / speed, this.channel, 1.015, 0.58))
+        for (const hz of [261.6, 392, 523.3]) this.bronze(hz, 0.06, 0.48)
+        break
+      }
       case 'spin': {
         const run = (power === 1 ? 0.525 : 0.58 + (power - 1) * 0.145) / speed
+        this.bronze(149, 0.014, 0.46)
+        this.breath(2700, 0.36, 0.07)
         this.drum(0.004, 0.92)
         this.wood(151, 0, 1.15)
         this.wood(333, 0.04 / speed, 0.46)
@@ -487,8 +545,7 @@ export class Instruments {
         this.breath(630, 0.62 * power, 0.22)
         this.wood(152, 0.039 / speed, 0.49 * power)
         this.breath(3400, 0.29 * power, 0.085, 0.011)
-        const note = Array.from(id!).reduce((x, c) => x + c.charCodeAt(0), 0) % scale.length
-        this.bronze(scale[note] * 1.5, 0.023, 0.38)
+        this.bronze(position?.note ?? stopScale[0], 0.023, 0.47)
         break
       }
       case 'revelation':
@@ -504,12 +561,17 @@ export class Instruments {
         break
       case 'suspense': {
         const span = power / speed
-        for (let i = 0; i < 5; i++) {
-          const at = [0, 0.302, 0.55, 0.736, 0.86][i] * span
-          this.drum(at, 0.41 + 0.095 * i)
-          this.bronze(scale[5 + i], at + 0.02 / speed, 0.48)
-        }
-        this.scrape(280, 2500, 0.23, span * 0.84, span * 0.07, 3)
+        const t = this.context.currentTime + Math.max(0, span - 0.68 / speed)
+        const f = this.veil.frequency,
+          open = Math.min(20000, this.context.sampleRate * 0.45)
+        f.cancelScheduledValues(t)
+        f.setValueAtTime(open, t)
+        f.exponentialRampToValueAtTime(320, t + 0.18 / speed)
+        f.setValueAtTime(320, t + 0.68 / speed)
+        // Fallback release also covers an interrupted animation queue.
+        f.exponentialRampToValueAtTime(open, t + 0.74 / speed)
+        for (const [i, offset] of [0, 0.19, 0.34, 0.465, 0.57].entries())
+          this.drum(Math.max(0, span - (0.68 - offset) / speed), 0.34 + 0.115 * i)
         break
       }
       case 'beat': {

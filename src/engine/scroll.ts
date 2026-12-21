@@ -44,7 +44,6 @@ export function closeVolume(j: JourneyState) {
 }
 
 export function inscribeStrike(j: JourneyState, hit: Extract<VisualEvent, { type: 'strike' }>) {
-  if (j.mode !== 'campaign' && j.mode !== 'sandbox') return
   const record = scroll(j)
   const { battle: b } = j
   const { hpDamage, formation } = hit.result

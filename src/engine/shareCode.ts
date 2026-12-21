@@ -105,15 +105,18 @@ export function geneFor(j: JourneyState, record?: SpeciesRecord): Gene {
     m = reportModel(j)
   const partIds = (record?.partIds ?? m.ids.slice(0, 3)) as Trio<string>
   const beast = record ?? b.customSpecies[partIds.join('|')]
-  const marks =
-    record?.marks ??
-    j.scroll?.last?.marks ??
-    partIds.map((id, i) => b.reels[i]?.slots.find((x) => x.partId === id)?.enchant ?? 'none')
+  const marks = record
+    ? (record.marks ?? ['none', 'none', 'none'])
+    : (j.scroll?.last?.marks ??
+      partIds.map((id, i) => b.reels[i]?.slots.find((x) => x.partId === id)?.enchant ?? 'none'))
   return {
     v: 1,
-    seed: record?.originSeed ?? j.initialSeed,
-    casingId: record?.casingId ?? b.machineId,
-    beastName: record?.name ?? m.name,
+    seed: record ? (record.originSeed ?? 0) : j.initialSeed,
+    casingId: record ? (record.casingId ?? 'bronze') : b.machineId,
+    beastName:
+      Array.from((record?.name ?? m.name).replace(/[\p{Cc}\p{Cf}]/gu, '').trim())
+        .slice(0, 18)
+        .join('') || '本命兽',
     partIds,
     enchants: marks as Trio<SlotEnchantType>,
     talentId: beast?.bonusTalentId ?? '',

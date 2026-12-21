@@ -11,7 +11,7 @@ import {
   type BattleState,
 } from '../src/engine/combatReducer'
 import { createJourney, journeyReducer } from '../src/engine/journey'
-import { offers } from '../src/engine/trades'
+import { offers, signDeal } from '../src/engine/trades'
 import { stories } from '../src/data/journey'
 import { forecast } from '../src/ui/Forecast'
 import { planFlow } from '../src/engine/mechanics'
@@ -170,7 +170,7 @@ for (const [story, event] of stories.entries())
       j.scene = 'event'
       j.map[0] = [{ kind: 'event', story, path: null }]
       const b = j.battle
-      b.relics = ['taiji', 'xuanyuan']
+      b.relics = ['taiji', 'die']
       const opts = offers(b, event.trade)
       const seen = new Set<string>()
       const chosen = opts
@@ -207,3 +207,14 @@ for (const [story, event] of stories.entries())
         assert.equal(preview(result).xMult, 1.22 ** 2 * preview({ ...result, relics: [] }).xMult)
       }
     })
+
+test('熔宝只吞普通法宝，保留首领、精英与旧我残魂', () => {
+  const s = setup('taiji', 'xuanyuan', 'scroll', 'remnant')
+  const a = { type: 'trade' as const, slots: [] }
+  assert.equal(signDeal(s, 'melt', a), undefined)
+  assert.deepEqual(s.relics, ['taiji', 'xuanyuan', 'scroll', 'remnant'])
+  s.relics.push('die', 'ash')
+  assert.ok(signDeal(s, 'melt', a))
+  assert.deepEqual(s.relics, ['xuanyuan', 'scroll', 'remnant', 'reliquary'])
+  assert.equal(s.melted, 3)
+})

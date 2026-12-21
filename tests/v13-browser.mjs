@@ -1,6 +1,7 @@
 // Chrome with fresh, isolated profiles. Seeded saves jump to rare moments.
 // All decisions, hover states and file downloads go through the actual UI.
-import { encodeGene, geneFor } from '../src/engine/shareCode.ts'
+import { decodeGene, encodeGene, geneFor } from '../src/engine/shareCode.ts'
+import { stories } from '../src/data/journey.ts'
 import { populate } from '../src/engine/ecology.ts'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -72,7 +73,7 @@ async function shot(name, ms = 0) {
   await p.screenshot({ path: out + '/' + name + '.jpg', quality: 91 })
   console.log(name)
 }
-async function fresh(j, width = 1440, height = 900, archive = {}, touch = false) {
+async function fresh(j, width = 1440, height = 900, archive = {}, touch = false, veteran = true) {
   if (p) await p.close()
   p = await browser.newPage({
     viewport: { width, height },
@@ -89,11 +90,15 @@ async function fresh(j, width = 1440, height = 900, archive = {}, touch = false)
     if (!r.failure()?.errorText?.includes('ABORTED')) errors.push(r.url().slice(0, 180))
   })
   await p.addInitScript(
-    ({ j, record }) => {
+    ({ j, record, veteran }) => {
+      if (!j && !veteran) {
+        localStorage.clear()
+        return
+      }
       localStorage.setItem('shanhai.tutorial', 'true')
       localStorage.setItem(
         'shanhai.settings',
-        JSON.stringify({ veteran: true, mute: false, music: true, speed: 1, motion: true }),
+        JSON.stringify({ veteran, mute: false, music: true, speed: 1, motion: true }),
       )
       localStorage.setItem('shanhai.v2.journal', JSON.stringify(record))
       if (j) {
@@ -101,7 +106,7 @@ async function fresh(j, width = 1440, height = 900, archive = {}, touch = false)
         localStorage.setItem('shanhai.v1.run', JSON.stringify(j))
       }
     },
-    { j, record: { ...journal, ...archive } },
+    { j, veteran, record: { ...journal, ...archive } },
   )
   await p.goto(url)
   await L('.title-menu').waitFor()
@@ -112,8 +117,54 @@ async function fresh(j, width = 1440, height = 900, archive = {}, touch = false)
     await p.mouse.move(0, 0)
   }
 }
+async function downloadReport(name) {
+  const [file] = await Promise.all([p.waitForEvent('download'), click('.report-png')])
+  const path = out + '/' + name + '.png'
+  await file.saveAs(path)
+  const { width, height } = await sharp(path).metadata()
+  assert.deepEqual([width, height], [1080, 1620])
+  if (!offline) {
+    await p.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+    await click('.copy-gene')
+    await p.getByText('基因签已复制').waitFor()
+    const gene = await p.evaluate(() => navigator.clipboard.readText())
+    assert.ok(decodeGene(gene))
+    return gene
+  }
+}
 try {
-  let j = board('xingxing', 5)
+  await fresh(null, 1440, 900, {}, false, false)
+  assert.equal(await p.locator('.title-menu button').count(), 2)
+  assert.equal(await p.locator('.gene-open').count(), 0)
+  await shot('new', 450)
+  await click('.path-campaign')
+  await L('.novice-start').waitFor()
+  assert.equal(await p.locator('.gear-open,.begin input,.begin select').count(), 0)
+  await shot('bronze', 350)
+  await p.keyboard.press('Escape')
+  await p.locator('.footnotes').getByText('设置', { exact: true }).click()
+  await click('.veteran')
+  await shot('settings', 380)
+  await p.keyboard.press('Escape')
+  await L('.gene-open').waitFor()
+  assert.equal(await p.locator('.title-menu button').count(), 5)
+  await shot('veteran', 500)
+  await click('.path-campaign')
+  await L('.gear-open').waitFor()
+  await click('.begin summary')
+  assert.equal(await p.locator('.begin option:disabled').count(), 0)
+  let j = createJourney({ seed: 12 })
+  j.scene = 'event'
+  j.map[0] = [{ kind: 'event', story: stories.findIndex((x) => x.trade === 'melt'), path: null }]
+  j.battle.relics = ['taiji', 'xuanyuan', 'die', 'scroll', 'remnant']
+  await fresh(j)
+  assert.match(await L('.deal-list').innerText(), /1\.49/)
+  assert.doesNotMatch(await L('.deal-list').innerText(), /轩辕|残魂|山海图/)
+  await shot('trade', 400)
+  await click('.j-foot .j-confirm')
+  await delay(160)
+  assert.deepEqual((await save()).battle.relics, ['xuanyuan', 'scroll', 'remnant', 'reliquary'])
+  j = board('xingxing', 5)
   const b = j.battle
   b.hp = 21
   b.enemyMaxHp = b.enemyHp = 16000
@@ -183,14 +234,23 @@ try {
   await click('.attack-btn')
   await L('.return-wild').waitFor()
   await shot('end', 400)
+  const savedGene = await downloadReport('report')
+  if (savedGene) assert.equal(decodeGene(savedGene).seed, j.initialSeed)
   await click('.return-wild > button')
   await click('.return-wild div button')
   await delay(240)
   const l = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v4.legacy')))
   assert.equal(l.releasedBeasts[0].name, pet.name)
   await click('header .logo')
+  await p.locator('.footnotes').getByText('战绩', { exact: true }).click()
+  await click('.library-tabs button', 2)
+  await shot('heirlooms', 350)
+  const gene =
+    (await downloadReport('archive')) ?? encodeGene(geneFor(j, { ...pet, originSeed: j.initialSeed }))
+  assert.equal(decodeGene(gene).beastName, pet.name)
+  assert.equal(decodeGene(gene).seed, j.initialSeed)
+  await p.keyboard.press('Escape')
   await click('.gene-open')
-  const gene = encodeGene(geneFor(j, pet))
   await p.locator('textarea').fill(gene)
   await L('.challenge-gene').waitFor()
   await shot('gene', 300)
@@ -247,7 +307,69 @@ try {
   assert.equal(await p.locator('.blotted').count(), 2)
   await p.mouse.move(0, 0)
   await shot('chain', 300)
-  // Additional encounters
+  j = board('xingxing', 3)
+  j.battle.hp = 20
+  j.battle.reels[2].currentIndex = 1
+  j.battle.reels[1].locked = j.battle.reels[2].locked = true
+  await fresh(j, 1440, 900)
+  await L('.animal [data-mood~="watch"][data-mood~="danger"]').waitFor()
+  await shot('watch', 370)
+  await click('.spin-btn')
+  await settled()
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  const weather = async () => L('canvas.weather').evaluate((c) => c.toDataURL())
+  const still = await weather()
+  await delay(170)
+  assert.ok(still === (await weather()))
+  await p.emulateMedia({ reducedMotion: 'no-preference' })
+  await delay(290)
+  assert.ok(still !== (await weather()))
+  j = board('dijiang', 4)
+  for (const r of j.battle.reels) r.blinded = true
+  await fresh(j, 800, 850)
+  const box = await L('.game').boundingBox()
+  assert.ok(box.width <= 801 && box.width > box.height)
+  await L('.reel').hover()
+  await L('.reel', 1).focus()
+  await L('.blind-halo').waitFor()
+  await shot('blind', 320)
+  await click('.topbar [aria-label="设置"]')
+  await shot('split', 370)
+  await fresh(board(), 390, 844, {}, true)
+  assert.ok((await L('.rotate-tip').isVisible()) && (await L('.quick-look').isVisible()))
+  await shot('phone', 460)
+  await L('.rotate-tip').tap()
+  await L('.quick-look').tap()
+  await L('.reel').tap()
+  await L('.inspection').waitFor()
+  await shot('touch', 320)
+  j = board('xingtian', 3)
+  j.battle.stage = 2
+  j.battle.enemyHp = 1
+  j.battle.spell.attack = 3000
+  await fresh(j, 1280, 800, {}, false, false)
+  await click('.attack-btn')
+  await L('.root-button').waitFor()
+  assert.equal(
+    await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v2.journal')).firstActCleared),
+    true,
+  )
+  j = board('xingxing', 3)
+  j.battle.hp = 1
+  j.battle.enemyHp = j.battle.enemyMaxHp = 9000
+  j.battle.intent.attack = 1000
+  await fresh(j, 1280, 800, {}, false, false)
+  assert.equal(await p.locator('.root-button').count(), 0)
+  await click('.attack-btn')
+  await click('.attack-btn')
+  await L('.unseal-list').waitFor()
+  await shot('unseal', 1000)
+  assert.equal(
+    await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v2.journal')).runsCompleted),
+    1,
+  )
+  await click('header .logo')
+  await L('.gene-open').waitFor()
   assert.deepEqual(errors, [])
   console.log('Chrome OK')
 } finally {
