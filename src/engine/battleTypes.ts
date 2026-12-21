@@ -1,0 +1,149 @@
+import type { Clash } from './clash'
+import type { CustomSpeciesRecord, ReelState } from '../types/game'
+
+export interface SpeciesRecord extends CustomSpeciesRecord {
+  growth?: number
+  bossName?: string
+  maxKillDamage?: number
+}
+
+export interface ExpeditionTraits {
+  lamp?: boolean
+  campaign?: boolean
+  arts?: string[]
+  charm?: string
+  severed?: number
+}
+export interface BattleConfig {
+  seed: number
+  enemyId: string
+  machineId?: string
+  trial?: number
+  path?: 'fire' | 'water' | null
+  bonusMult?: number
+  hp?: number
+  maxHp?: number
+  deck?: string[]
+  relics?: string[]
+  reels?: ReelState[]
+  customSpecies?: Record<string, SpeciesRecord>
+  spirits?: Record<string, { level: number; uses: number }>
+}
+
+export interface BattleState extends Required<BattleConfig> {
+  campaign?: boolean
+  arts?: string[]
+  charm?: string
+  severed?: number
+  lamp?: boolean
+  openRecast?: boolean
+  echoed?: boolean
+  pulsed?: boolean
+  phase: 'initial' | 'modify' | 'won' | 'lost'
+  turn: number
+  shield: number
+  energy: number
+  spinsLeft: number
+  freeLocks: number
+  hand: string[]
+  drawPile: string[]
+  discardPile: string[]
+  exhaustPile: string[]
+  costs: number[]
+  enemyHp: number
+  enemyMaxHp: number
+  enemyShield: number
+  intent: { name: string; attack: number; shield: number; description: string }
+  pendingSpecies: string | null
+  daylight: boolean
+  reversed: boolean
+  stage: number
+  shadow: ReelState[]
+  log: string[]
+  next: {
+    energy: number
+    draws: number
+    discount: number
+    spins: number
+    locks: number
+    weak: boolean
+    singleDiscount: number
+  }
+  spell: {
+    casts?: number
+    bank?: Partial<Record<'energy' | 'draws' | 'spins' | 'locks', number>>
+    attack: number
+    shield: number
+    mult: number
+    triple: boolean
+    bind: boolean
+    respins: number
+    discards: number
+    freeSpin: boolean
+    discount: number
+  }
+  pins: number[]
+  revived: boolean
+  curse: number
+  previousLocks: string[]
+  captive: Record<string, number>
+  swallowed: number
+  law: 'cycle' | 'shield' | null
+}
+
+export type BattleAction =
+  | { type: 'spin' }
+  | { type: 'lock'; reel: number }
+  | {
+      type: 'card'
+      index: number
+      reel?: number
+      direction?: -1 | 1
+      slot?: number
+      choice?: 'attack' | 'shield'
+    }
+  | { type: 'attack' }
+  | { type: 'promote'; name: string; talent: 'soul' | 'blood' | 'armor' }
+
+export type FormationKind = 'spirit' | 'custom' | 'pure' | 'cycle' | 'pair' | 'mixed'
+export interface Formation {
+  kind: FormationKind
+  name: string
+  baseMult: number
+  recipeId?: string
+  signature?: string
+  matched: number[]
+  description: string
+}
+export interface Preview {
+  lawMet: boolean
+  clash: Clash
+  formation: Formation
+  baseAttack: number
+  baseShield: number
+  mult: number
+  xMult: number
+  damage: number
+  shield: number
+  hpDamage: number
+  healing: number
+  selfDamage: number
+  devoured: number
+  trueDamage: number
+  enemyShieldAfter: number
+  stunned: boolean
+}
+
+export type VisualEvent =
+  | { type: 'spin'; reels: number[]; suspense: number | null }
+  | { type: 'land'; reel: number; partId: string }
+  | { type: 'lock'; reel: number; locked: boolean }
+  | { type: 'card'; cardId: string }
+  | { type: 'charm'; reel: number }
+  | { type: 'devour'; amount: number }
+  | { type: 'seal'; text: string }
+  | { type: 'strike'; result: Preview }
+  | { type: 'evolve'; reel: number; partId: string }
+  | { type: 'enemy'; damage: number; blocked: number; name: string }
+  | { type: 'revive' }
+  | { type: 'turn' | 'won' | 'lost' | 'stage' }

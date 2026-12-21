@@ -1,0 +1,189 @@
+import { cards, enemies, initialDeck, initialSlots, machines, parts } from '../data'
+import { arcanaIds } from '../data/arcana'
+import { ascendedIds } from '../data/ascended'
+import type { ReelAxisType } from '../types/game'
+import type { JourneyState } from './journey'
+import { initialReels } from './setup'
+import { charms } from './roots'
+export const axes = ['head', 'body', 'tail', 'wing', 'aura'] as const
+export type Gear = { deck: string[]; axes: Record<ReelAxisType, string[]>; charm: string }
+export type Legacy = {
+  wins: number
+  elites: number
+  bosses: number
+  kills: string[]
+  feats: number
+  found: string[]
+  spirits: number
+  counters: number
+  evolutions: number
+}
+export const blankLegacy = (): Legacy => ({
+  wins: 0,
+  elites: 0,
+  bosses: 0,
+  kills: [],
+  feats: 0,
+  found: [],
+  spirits: 0,
+  counters: 0,
+  evolutions: 0,
+})
+export function basicGear(machine = 'bronze'): Gear {
+  const slots = structuredClone(initialSlots)
+  for (const r of initialReels(machine)) slots[r.axis] = r.slots.map((t) => t.partId)
+  return { deck: initialDeck.slice(), axes: slots, charm: '' }
+}
+export const goals = ['wins', 'elites', 'bosses', 'feats', 'spirits', 'counters', 'evolutions'] as const
+type Need = [(typeof goals)[number], number]
+const names = {
+  wins: '游历胜场',
+  elites: '降伏精英',
+  bosses: '击败首领',
+  feats: '达成战功',
+  spirits: '真灵出击',
+  counters: '双克破招',
+  evolutions: '部位进化',
+}
+const cardNeeds: Need[] = [
+  ['wins', 1],
+  ['wins', 3],
+  ['elites', 1],
+  ['feats', 2],
+  ['bosses', 1],
+  ['wins', 7],
+  ['wins', 9],
+  ['counters', 4],
+  ['evolutions', 2],
+  ['bosses', 2],
+  ['wins', 15],
+  ['wins', 21],
+  ['bosses', 5],
+  ['wins', 33],
+]
+const partNeeds: Need[] = [
+  ['wins', 2],
+  ['wins', 4],
+  ['elites', 1],
+  ['bosses', 1],
+  ['bosses', 2],
+  ['feats', 3],
+  ['wins', 8],
+  ['counters', 3],
+  ['wins', 11],
+  ['spirits', 4],
+  ['bosses', 3],
+  ['wins', 16],
+  ['elites', 4],
+  ['wins', 22],
+  ['bosses', 5],
+  ['evolutions', 7],
+  ['wins', 30],
+  ['wins', 34],
+  ['bosses', 8],
+  ['wins', 42],
+]
+const charmNeeds: Need[] = [
+  ['wins', 2],
+  ['elites', 1],
+  ['bosses', 1],
+  ['wins', 14],
+  ['spirits', 5],
+  ['bosses', 6],
+]
+export const needs: Record<string, Need> = {}
+arcanaIds.forEach((id, i) => (needs[id] = cardNeeds[i]))
+ascendedIds.forEach((id, i) => (needs[id] = partNeeds[i]))
+charms.forEach(([id], i) => (needs[id] = charmNeeds[i]))
+export const heirloomPoints = (l: Legacy) => Math.min(4, Math.floor(l.bosses / 2))
+const native: Record<string, Need> = {
+  bind: ['wins', 1],
+  remake: ['wins', 2],
+  blood: ['wins', 4],
+  wild: ['elites', 1],
+  pick: ['bosses', 1],
+  triple: ['feats', 4],
+  graft: ['evolutions', 1],
+}
+const basics = Object.values(initialSlots).flat()
+export function requirement(id: string): Need | undefined {
+  if (needs[id] || native[id]) return needs[id] || native[id]
+  const p = parts[id]
+  if (!p) return
+  if (basics.includes(id))
+    return p.axis === 'wing' ? ['bosses', 1] : p.axis === 'aura' ? ['bosses', 2] : undefined
+  if (p.tier === 'evolved' || p.id === 'genesis') return
+  return p.act === 3 ? ['bosses', 3] : p.act === 2 ? ['bosses', 2] : ['elites', 2]
+}
+export function reason(id: string, l: Legacy) {
+  if (l.found.includes(id)) return ''
+  const req = requirement(id)
+  if (!req) return parts[id]?.tier === 'evolved' || id === 'genesis' ? '战中获得后收录' : ''
+  return l[req[0]] >= req[1] ? '' : names[req[0]] + ' ' + l[req[0]] + ' / ' + req[1]
+}
+export const catalog = () => [
+  ...Object.keys(cards).filter((id) => id !== 'repair'),
+  ...Object.keys(parts).filter((id) => parts[id].tier !== 'junk'),
+  ...charms.map((c) => c[0]),
+]
+export function getLabel(id: string) {
+  return parts[id]?.name ?? cards[id]?.name ?? charms.find((c) => c[0] === id)?.[1] ?? id
+}
+export const cardCap = (id: string) =>
+  cards[id]?.rarity === 'starter' ? 3 : cards[id]?.rarity === 'rare' ? 1 : 2
+export const minSlots = (axis: ReelAxisType, machine: string) =>
+  axis === 'wing' || axis === 'aura' || machine === 'kunlun' ? 3 : 4
+export const maxSlots = (axis: ReelAxisType, machine: string) =>
+  axis === 'wing' || axis === 'aura' ? 5 : machines[machine].slots
+export function gearError(g: Gear, machine: string, l: Legacy): string {
+  if (!g || !Array.isArray(g.deck) || g.deck.length < 7 || g.deck.length > 12)
+    return '起始牌库需保留 7 至 12 张'
+  if (
+    g.deck.some(
+      (id) =>
+        !cards[id] || id === 'repair' || reason(id, l) || g.deck.filter((d) => d === id).length > cardCap(id),
+    )
+  )
+    return '牌张重复或尚未领悟'
+  if (g.deck.filter((id) => cards[id].rarity === 'rare').length > 3) return '珍稀牌至多三张'
+  if (g.charm && (!charms.some((c) => c[0] === g.charm) || reason(g.charm, l))) return '信物尚未获得'
+  for (const a of axes) {
+    const row = g.axes?.[a]
+    if (!Array.isArray(row) || row.length < minSlots(a, machine) || row.length > maxSlots(a, machine))
+      return '该轴槽位数超出机匣限制'
+    const base = basicGear(machine).axes[a]
+    if (
+      row.some(
+        (id) =>
+          parts[id]?.axis !== a ||
+          parts[id].tier === 'junk' ||
+          (!base.includes(id) && reason(id, l)) ||
+          row.filter((i) => i === id).length > (parts[id].tier === 'common' ? 2 : 1),
+      )
+    )
+      return '部位重复或尚未领悟'
+    if (row.filter((id) => !base.includes(id) && parts[id].tier !== 'common').length > 1)
+      return '每轴限带一个额外珍稀或进化部位'
+  }
+  return ''
+}
+export function award(j: JourneyState, feat = false) {
+  const b = j.battle,
+    l = j.legacy!
+  const rank = enemies[b.enemyId].rank
+  const gained = rank === 'boss' ? 3 : rank === 'elite' ? 2 : 1
+  const pool = catalog()
+  const locked = pool.filter((id) => reason(id, l))
+  if (feat) l.feats++
+  l.wins++
+  if (rank === 'boss') l.bosses++
+  if (rank === 'elite') l.elites++
+  if (!l.kills.includes(b.enemyId)) l.kills.push(b.enemyId)
+  l.spirits += j.metrics.seal ?? 0
+  l.counters += j.metrics.break ?? 0
+  l.evolutions += j.metrics.evolve ?? 0
+  const items = [...b.deck, ...b.reels.flatMap((r) => r.slots.map((s) => s.partId))]
+  l.found = Array.from(new Set([...l.found, ...items.filter((id) => !needs[id] && pool.includes(id))]))
+  j.points = (j.points ?? 0) + gained
+  j.growth = { gained, unlocks: locked.filter((id) => !reason(id, l)) }
+}

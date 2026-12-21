@@ -1,0 +1,53 @@
+import type { TrueSpiritRecipe } from '../types/game'
+import { byId } from './registry'
+
+export const recipes = byId<TrueSpiritRecipe>([
+  {
+    id: 'taotie',
+    assetKey: 'taotie',
+    name: '饕餮',
+    sealText: '饕餮',
+    requiredPartIds: { head: ['face'], body: ['sheep'], tail: ['claw'] },
+    baseMult: 5,
+    multPerLevel: 1.5,
+    ultimateEffectKey: 'taotie_devour_enemy_shield',
+    description: '出击前吞尽敌方护盾，等量增加基础攻击。',
+    loreText: '羊身人面，目在腋下。遇坚逾喜，啖金如泥。',
+  },
+  {
+    id: 'fuzhu',
+    assetKey: 'fuzhu',
+    name: '夫诸',
+    sealText: '夫诸',
+    requiredPartIds: { head: ['deer', 'fuzhuHead'], body: ['horse'], tail: ['fish'] },
+    baseMult: 5,
+    multPerLevel: 1.5,
+    ultimateEffectKey: 'fuzhu_flood',
+    description: '回复 8 点气运，敌方下回合攻击减半。',
+    loreText: '敖岸之山，有白兽四角。其行无声，所至为泽。',
+  },
+  {
+    id: 'yinglong',
+    assetKey: 'yinglong',
+    name: '应龙',
+    sealText: '应龙',
+    requiredPartIds: { head: ['snake', 'dragonHead'], body: ['dragon'], tail: ['fish', 'thunderTail'] },
+    baseMult: 5.5,
+    multPerLevel: 1.5,
+    ultimateEffectKey: 'yinglong_lightning',
+    description: '降下两道天雷，各造成基础攻击 40% 的穿盾伤害。',
+    loreText: '居南极，振翼为云。两霆俱下，裂石而江河生。',
+  },
+  {
+    id: 'fox',
+    assetKey: 'fox',
+    name: '九尾天狐',
+    sealText: '九尾天狐',
+    requiredPartIds: { head: ['fox', 'qingqiu'], body: ['horse'], tail: ['brush'] },
+    baseMult: 5,
+    multPerLevel: 1.5,
+    ultimateEffectKey: 'fox_charm',
+    description: '下回合增加 2 次转动，所有手牌费用减 1。',
+    loreText: '青丘之下，九尾曳月。闻其音者，一梦而历三春。',
+  },
+])

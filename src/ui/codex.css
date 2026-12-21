@@ -1,0 +1,538 @@
+.cx-book {
+  width: 1280px;
+  height: 565px;
+}
+.cx-nav,
+.cx-nav button,
+.cx-heading,
+.cx-status,
+.cx-status span,
+.cx-legend,
+.cx-legend span,
+.cx-invite,
+.cx-inscription,
+.cx-talents strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cx-nav,
+.cx-invite {
+  gap: 28px;
+  height: 46px;
+  margin-bottom: 18px;
+}
+.cx-nav:before,
+.cx-nav:after,
+.cx-invite:before,
+.cx-invite:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b99767);
+}
+.cx-nav:after,
+.cx-invite:after {
+  transform: scaleX(-1);
+}
+.cx-nav button {
+  gap: 10px;
+  height: 46px;
+  min-width: 180px;
+  color: #d2c4aa;
+  letter-spacing: 2px;
+  font-size: 21px;
+}
+.cx-nav button[aria-pressed='true'] {
+  background: linear-gradient(90deg, transparent, #a6864557, transparent);
+  color: #ffe2a5;
+  box-shadow:
+    0 1px #d4a457,
+    0 -1px #ad834d7a;
+}
+.cx-nav small {
+  font: 20px Georgia;
+  color: var(--gold);
+}
+.cx-scrolls {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.cx-recipe,
+.cx-talents button,
+.cx-folio {
+  position: relative;
+  border: 1px solid #a88756b3;
+  box-shadow:
+    0 9px 18px #0005,
+    inset 0 0 0 4px #0b1517,
+    inset 0 0 0 5px #b19d702e;
+  background:
+    linear-gradient(#0a1b20ab, #0b181bdb 60%, #0b1419f5),
+    url('/art/jade.webp') center/cover;
+  animation: come 0.32s both;
+}
+.cx-recipe {
+  height: 457px;
+  display: grid;
+  grid-template-rows: 160px 48px 130px 65px auto;
+  padding: 5px;
+}
+.cx-recipe:nth-child(2),
+.cx-talents button:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.cx-recipe:nth-child(3),
+.cx-talents button:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.cx-recipe:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.cx-taotie {
+  --haze: #ba553f88;
+}
+.cx-fuzhu {
+  --haze: #468aa888;
+}
+.cx-yinglong {
+  --haze: #2e987a99;
+}
+.cx-fox {
+  --haze: #c18c5388;
+}
+.cx-recipe.awakened {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 4px #12191a,
+    inset 0 0 0 5px #d8b26c90,
+    0 0 29px #e7b4581c;
+}
+.cx-recipe .corner,
+.cx-talents .corner {
+  width: 26px;
+  height: 26px;
+}
+.cx-plate,
+.cx-portrait {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.cx-plate:before,
+.cx-portrait:before,
+.cx-empty:before {
+  content: '';
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #06181b, transparent 45%),
+    radial-gradient(ellipse, var(--haze, #29544599), #08121680),
+    url('/art/land.webp') center 30% / cover;
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.cx-plate .zodiac,
+.cx-portrait .zodiac {
+  left: auto;
+  top: auto;
+  width: 212px;
+  opacity: 0.54;
+  color: #f5d991;
+  filter: none;
+  z-index: -1;
+}
+.cx-plate .creature,
+.cx-portrait .creature {
+  position: relative;
+  width: 85%;
+  filter: drop-shadow(0 7px 5px #01070ada);
+  transition: transform 0.4s;
+}
+.cx-plate:hover .creature {
+  transform: scale(1.05);
+}
+.cx-plate > .lucide {
+  position: absolute;
+  bottom: 4px;
+  right: 10px;
+  color: #ebca96;
+}
+.cx-verse {
+  position: absolute;
+  inset: 0;
+  background: #091113d9;
+  display: grid;
+  place-items: center;
+  white-space: pre-line;
+  padding: 24px;
+  line-height: 1.7;
+  animation: ink 0.2s;
+  color: #ffefcb;
+}
+.cx-heading {
+  gap: 15px;
+  font: 36px var(--brush);
+  color: #ffe5b4;
+  letter-spacing: 2px;
+}
+.cx-heading b {
+  font: 25px Georgia;
+  color: var(--gold);
+  letter-spacing: 0;
+}
+.cx-stamp {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  font: 21px/1 var(--brush);
+  background: #ae291c;
+  color: #ffe7bb;
+  padding: 7px 6px;
+  writing-mode: vertical-rl;
+  outline: 1px solid #ffbf7c;
+  outline-offset: -4px;
+  transform: rotate(6deg);
+  pointer-events: none;
+}
+.cx-parts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 6px 7px 0;
+  font-size: 18px;
+}
+.cx-parts > div {
+  position: relative;
+}
+.cx-parts > div + div:before {
+  content: '+';
+  position: absolute;
+  left: -6px;
+  top: 18px;
+  color: #bc955e;
+  font-size: 22px;
+}
+.cx-parts .fits {
+  color: var(--jade);
+}
+.cx-icon {
+  position: relative;
+  margin: 0 auto 7px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 3px;
+  border: 1px solid #907346;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #66533855, #08100f);
+}
+.cx-icon img {
+  display: block;
+  width: 53px;
+  height: 51px;
+  object-fit: contain;
+}
+.fits .cx-icon {
+  border-color: var(--jade);
+  background: #25634e63;
+  box-shadow: 0 0 12px #2bd39b52;
+}
+.cx-icon svg {
+  position: absolute;
+  bottom: 0;
+  right: -3px;
+  background: #074833;
+  border: 1px solid;
+  border-radius: 50%;
+}
+.cx-parts small {
+  display: block;
+  font-size: 15px;
+  color: #cfc1a7;
+}
+.cx-book .cx-recipe p {
+  margin: 0;
+  padding: 0 10px;
+  line-height: 1.55;
+  font-size: 18px;
+  text-wrap: balance;
+  align-self: center;
+}
+.cx-recipe p span {
+  display: block;
+}
+.cx-yinglong p span:last-child {
+  font-size: 17px;
+}
+.cx-status {
+  margin: 0 19px;
+  gap: 19px;
+  border-top: 1px solid #93734755;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #baa888;
+}
+.cx-status strong {
+  color: var(--gold);
+}
+.cx-status span {
+  gap: 12px;
+}
+.cx-status i {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border: 1px solid var(--line);
+  background: #050c0d;
+}
+.cx-status .filled {
+  background: var(--gold);
+  box-shadow: 0 0 7px #ebb651a8;
+}
+.cx-legend {
+  height: 58px;
+  padding-top: 8px;
+  gap: 60px;
+  color: #d9c8af;
+  font-size: 18px;
+}
+.cx-legend span {
+  gap: 8px;
+}
+.cx-legend span:first-child {
+  color: var(--jade);
+}
+.cx-legend span:last-child {
+  color: var(--gold);
+}
+
+.cx-empty,
+.cx-entries {
+  height: 500px;
+  animation: ink 0.33s;
+}
+.cx-empty {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  justify-content: center;
+  align-items: center;
+}
+.cx-empty:before {
+  opacity: 0.46;
+  mask-image: radial-gradient(ellipse, #000, transparent 72%);
+}
+.cx-empty svg,
+.cx-empty small {
+  color: var(--gold);
+}
+.cx-empty strong {
+  font: 43px var(--brush);
+  letter-spacing: 3px;
+  margin: 14px 0;
+}
+.cx-entries {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 20px;
+}
+.cx-index {
+  overflow: auto;
+  text-align: left;
+  padding: 6px;
+}
+.cx-index button {
+  display: flex;
+  gap: 15px;
+  width: 100%;
+  align-items: center;
+  padding: 13px 14px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-bottom-color: #9c78465c;
+  font: 26px/1.1 var(--brush);
+}
+.cx-index button[aria-pressed='true'] {
+  background: linear-gradient(110deg, #66422280, #5c41141a);
+  color: #ffdb96;
+  border-color: #bfa06d;
+}
+.cx-index .creature {
+  width: 83px;
+  flex: none;
+}
+.cx-index small {
+  display: block;
+  margin-top: 7px;
+  color: #c4b295;
+  font: 16px/1.4 var(--serif);
+}
+.cx-index span,
+.cx-inscription {
+  overflow-wrap: anywhere;
+}
+.cx-index .lucide {
+  margin-left: auto;
+  color: var(--gold);
+}
+.cx-folio,
+.cx-birth {
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  align-items: center;
+}
+.cx-portrait {
+  height: 100%;
+  overflow: visible;
+}
+.cx-portrait:before {
+  mask-image: radial-gradient(ellipse, #000 12%, transparent 72%);
+  inset: 0 -32px;
+}
+.cx-portrait .creature {
+  width: 96%;
+  transform-origin: 50% 100%;
+  animation: breathe 5s infinite;
+}
+.cx-portrait .zodiac {
+  width: 94%;
+}
+.cx-manuscript {
+  padding: 25px 38px 25px 12px;
+  text-align: left;
+  line-height: 1.6;
+}
+.cx-inscription {
+  gap: 13px;
+  justify-content: start;
+  color: #ffdfa3;
+  letter-spacing: 1px;
+  font: 36px var(--brush);
+}
+.cx-inscription .seal {
+  font-size: 19px;
+  padding: 6px 4px;
+  flex: none;
+}
+.cx-origin {
+  color: #c9b18b;
+  letter-spacing: 1px;
+  font-size: 18px;
+  margin-top: 10px;
+}
+.cx-book .cx-manuscript p {
+  font-size: 20px;
+  margin: 19px 0;
+  line-height: 1.8;
+}
+.cx-history {
+  font-size: 18px;
+  color: #d9c9ae;
+}
+.cx-history b {
+  font: 25px Georgia;
+  color: #f4c776;
+}
+.cx-gift {
+  border-top: 1px solid #b39c6a66;
+  padding-top: 16px;
+  margin-top: 20px;
+  font-size: 18px;
+}
+.cx-gift strong {
+  font: 26px var(--brush);
+  display: block;
+  margin-bottom: 6px;
+  color: var(--jade);
+}
+
+.cx-promote {
+  width: 1080px;
+}
+.cx-birth {
+  height: 272px;
+  padding: 0 60px;
+  grid-template-columns: 41% 1fr;
+  gap: 30px;
+  overflow: hidden;
+}
+.cx-birth .cx-portrait .zodiac {
+  width: 71%;
+}
+.cx-witness {
+  letter-spacing: 3px;
+  color: #ebc892;
+}
+.cx-birth label {
+  display: block;
+  position: relative;
+  margin: 18px auto;
+  border-bottom: 1px solid #c4a46d;
+}
+.cx-birth label svg {
+  position: absolute;
+  right: 10px;
+  top: 18px;
+  color: var(--gold);
+  pointer-events: none;
+}
+.cx-birth input {
+  text-align: center;
+  padding: 8px 42px;
+  font: 35px/1.25 var(--brush);
+  letter-spacing: 1px;
+  color: #ffedc8;
+  background: linear-gradient(0deg, #b3803026, transparent);
+  border: none;
+  width: 100%;
+}
+.cx-birth input::placeholder {
+  color: #cbaa7daa;
+}
+.cx-invite {
+  margin: 10px auto 18px;
+  color: var(--gold);
+  font-size: 21px;
+  letter-spacing: 4px;
+}
+.cx-talents {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.cx-soul {
+  --tint: var(--jade);
+}
+.cx-blood {
+  --tint: #ff9676;
+}
+.cx-armor {
+  --tint: #f8cc82;
+}
+.cx-talents button {
+  padding: 28px 25px;
+  text-wrap: balance;
+  font-size: 19px;
+  line-height: 1.6;
+}
+.cx-talents strong {
+  color: var(--tint);
+  font: 34px var(--brush);
+  letter-spacing: 3px;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.cx-talents button:hover,
+.cx-talents button:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--tint);
+  box-shadow:
+    0 0 24px #f0cd7024,
+    inset 0 0 28px #a77c3444;
+}

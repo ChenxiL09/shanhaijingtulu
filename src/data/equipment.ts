@@ -1,0 +1,118 @@
+import type { EnchantDefinition, MachineDefinition, RelicDefinition, TrialDefinition } from '../types/game'
+import { byId } from './registry'
+import { rules } from './rules'
+
+export const enchants = {
+  crimson_gold: {
+    id: 'crimson_gold',
+    name: '赤金漆',
+    price: 80,
+    description: '重演部位。游历中槽位强化与独立乘区只计一次。',
+  },
+  soul_jade: {
+    id: 'soul_jade',
+    name: '镇魂玉',
+    price: 65,
+    description: '转到此槽时自动锁定，不消耗锁魂钉。',
+  },
+  omni_pattern: {
+    id: 'omni_pattern',
+    name: '万象纹',
+    price: 75,
+    description: '可匹配任意五行。游历中百搭合计最多补一克。',
+  },
+} satisfies Record<EnchantDefinition['id'], EnchantDefinition>
+
+export const relics = byId<RelicDefinition>([
+  {
+    id: 'xuanyuan',
+    hookKey: 'xuanyuan',
+    name: '轩辕残片',
+    rarity: 'elite',
+    xMult: 1.3,
+    description: '纯血大妖与真灵伤害 ×1.3。',
+  },
+  {
+    id: 'taiji',
+    hookKey: 'taiji',
+    name: '太极阴阳鱼',
+    rarity: 'common',
+    description: '每重转一次，本回合各部位基础攻击 +5。',
+  },
+  {
+    id: 'scroll',
+    hookKey: 'scroll',
+    name: '山海图残卷',
+    rarity: 'boss',
+    xMult: 1.5,
+    description: '上古真灵与自创真灵伤害 ×1.5。',
+  },
+  {
+    id: 'staff',
+    hookKey: 'staff',
+    name: '夸父手杖',
+    rarity: 'event',
+    description: '交出所有水系部位，每回合转动次数 +2。',
+  },
+  {
+    id: 'stone',
+    hookKey: 'stone',
+    name: '女娲补天石',
+    rarity: 'boss',
+    description: '每场首次气运耗尽时，回复 30% 气运并免费重转全部滚轮。游历中触发后碎裂。',
+  },
+])
+
+const standard = {
+  hp: rules.hp,
+  spins: rules.spins,
+  locks: rules.locks,
+  draw: rules.draw,
+  slots: 6,
+  evolutionDiscount: 0,
+  promotionCount: 3,
+}
+
+export const machines = byId<MachineDefinition>([
+  { ...standard, id: 'bronze', name: '青铜古轮', description: '每轴六槽，每回合三转一锁，抽四张牌。' },
+  {
+    ...standard,
+    id: 'fox',
+    name: '青丘灵盘',
+    description: '每回合两转一锁，抽六张牌。进化所需次数减一。',
+    spins: 2,
+    draw: 6,
+    evolutionDiscount: 1,
+  },
+  {
+    ...standard,
+    id: 'kunlun',
+    name: '昆仑精铸',
+    description: '每轴精简为四槽，初始气运降至 55。',
+    hp: 55,
+    slots: 4,
+  },
+  {
+    ...standard,
+    id: 'abyss',
+    name: '归墟邪匣',
+    description: '自带鬼面，同一异种出击两次即可晋升真灵。',
+    promotionCount: 2,
+  },
+  { ...standard, id: 'sky', name: '无字天盘', description: '全局基础倍率 +1。每战过后有一个槽位随机变异。' },
+])
+
+export const trials: TrialDefinition[] = [
+  { level: 1, name: '凶兆', description: '敌人攻击提高 10%。' },
+  { level: 2, name: '铁衣', description: '敌人开战时获得 20 点护盾。' },
+  { level: 3, name: '迷途', description: '首回合少抽一张牌。' },
+  { level: 4, name: '石雨', description: '每轴额外塞入一格顽石。' },
+  { level: 5, name: '血潮', description: '敌方气血提高 20%。' },
+  { level: 6, name: '灵枯', description: '首回合灵气减一。' },
+  { level: 7, name: '失钉', description: '不再获得基础锁魂钉。' },
+  { level: 8, name: '覆甲', description: '敌人每回合另获 10 点护盾。' },
+  { level: 9, name: '震怒', description: '精英和首领的攻击额外提高 20%。' },
+  { level: 10, name: '蛰伏', description: '部位进化所需次数加一。' },
+  { level: 11, name: '寸晷', description: '每回合转动次数减一，至少保留一次。' },
+  { level: 12, name: '终劫', description: '混沌开启第三阶段。' },
+]

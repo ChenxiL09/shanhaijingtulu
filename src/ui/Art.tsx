@@ -1,0 +1,362 @@
+import { partEngraving } from './beastInlay'
+import { art } from './artSource'
+import { arcanaArt } from './arcanaArt'
+import { memo, useId } from 'react'
+import { Barb, Aegis, Metalwork, Heaven, jewel, EchoNeck, Filigree } from './beastRegalia'
+export { EnemyBeast } from './beastRegalia'
+import { parts, inlays } from '../data'
+import { currentPart } from '../engine/evaluator'
+import type { ReelState } from '../types/game'
+
+// Use fragments rather than extra image downloads to distinguish inlaid
+// variants. This also works on the portable edition's embedded WebP URLs.
+export const partArt = (id: string) =>
+  partEngraving(id) ?? art('parts/' + parts[id].assetKey) + (inlays[id] ? '#inlay-' + id : '')
+const variantStyles = Object.entries(inlays)
+  .filter(([, v]) => v.socket !== 'spine' && v.socket !== 'forepaw')
+  .map(
+    ([id, v]) =>
+      'img[src$="#inlay-' +
+      id +
+      '"], .game img[src$="#inlay-' +
+      id +
+      '"], .creature .slice.art-' +
+      id +
+      '{filter:url(#ink-cut) hue-rotate(' +
+      v.tint +
+      'deg) saturate(.82) drop-shadow(0 3px 5px #0007)}',
+  )
+  .join('\n')
+export const cardArt = (id: string) => arcanaArt(id) ?? art('cards/' + id)
+
+export function Corners() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <svg
+          key={i}
+          className={'corner cr' + i}
+          width="37"
+          height="37"
+          viewBox="0 0 37 37"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden
+        >
+          <path d="M1 36V12h11V1h24M6 28V6h22M12 6l6 6-6 6-6-6" />
+          <path fill="currentColor" d="M12 10l2 2-2 2-2-2zM2 2h4v4H2zM1 34l2-5H1M34 1l-5 2V1" />
+        </svg>
+      ))}
+    </>
+  )
+}
+
+export const Zodiac = memo(function Zodiac() {
+  return (
+    <svg className="zodiac" viewBox="-250 -250 500 500" aria-hidden>
+      <g fill="none" stroke="currentColor">
+        {[232, 224, 218, 202, 166, 162, 158, 126].map((r) => (
+          <circle key={r} r={r} strokeWidth={r === 202 || r === 166 ? 2.5 : 1.2} />
+        ))}
+        <circle r="230" strokeWidth={4} strokeDasharray="1.5,6.03" />
+        {Array.from({ length: 120 }, (_, i) => (
+          <path
+            key={i}
+            transform={'rotate(' + 3 * i + ')'}
+            d={'M0 -219v' + (i % 5 ? 7 : 15)}
+            strokeWidth={i % 5 ? 1.3 : 3}
+          />
+        ))}
+        {Array.from('子丑寅卯辰巳午未申酉戌亥').map((r, i) => (
+          <g key={i} transform={'rotate(' + i * 30 + ')'}>
+            <text
+              stroke="none"
+              fill="currentColor"
+              fontFamily="var(--brush)"
+              textAnchor="middle"
+              y="-175"
+              fontSize="23"
+            >
+              {r}
+            </text>
+            <path
+              transform="rotate(15)"
+              d="M0 -166v-14l-4-4 4-4 4 4-4 4m0 -8v-14M0 -159L80 -138V-80L0 -158"
+            />
+            <path d="M0 -241l4 8-4 8-4-8z" fill="currentColor" />
+          </g>
+        ))}
+        {Array.from({ length: 8 }, (_, i) => (
+          <g key={i} transform={'rotate(' + 45 * i + ')'}>
+            {[0, 1, 2].map((x) => (
+              <path
+                key={x}
+                strokeWidth={5}
+                transform={'translate(0 ' + 8 * x + ')'}
+                d={(i >> x) & 1 ? 'M-17 -150h34' : 'M-17 -150h14m6 0h14'}
+              />
+            ))}
+          </g>
+        ))}
+      </g>
+    </svg>
+  )
+})
+
+// The native artboard is 600×360. Each torso defines its sockets, independent
+// of the size of the creature on the arena, in a journal or on a reward card.
+type Pose = [neckX: number, neckY: number, tailX: number, tailY: number, wingX: number, wingY: number]
+const sockets: Record<string, Pose> = {
+  sheep: [435, 160, 161, 203, 303, 167],
+  horse: [433, 156, 164, 203, 304, 176],
+  serpent: [432, 150, 171, 208, 317, 155],
+  turtle: [439, 185, 171, 214, 297, 156],
+  beast: [441, 172, 169, 201, 300, 163],
+  obsidian: [444, 170, 171, 204, 295, 161],
+  dragon: [439, 155, 164, 190, 318, 150],
+  basilisk: [438, 155, 170, 195, 315, 160],
+  iron: [443, 172, 165, 198, 293, 156],
+  jadeShell: [436, 175, 162, 210, 306, 154],
+  blaze: [437, 158, 173, 198, 319, 158],
+  rot: [434, 164, 164, 205, 305, 165],
+}
+const feet: Record<string, [number, number, number, number]> = {
+  sheep: [153, 332, 342, 334],
+  horse: [154, 339, 353, 340],
+  serpent: [153, 335, 345, 338],
+  turtle: [160, 331, 354, 335],
+  beast: [156, 337, 351, 339],
+  obsidian: [151, 339, 350, 342],
+  dragon: [161, 332, 355, 335],
+  basilisk: [158, 335, 355, 336],
+  iron: [161, 329, 355, 332],
+  jadeShell: [158, 345, 352, 345],
+  blaze: [160, 347, 354, 347],
+  rot: [155, 344, 348, 347],
+}
+
+export function Creature({
+  ids,
+  broken = false,
+  spirit,
+  tier = 0,
+}: {
+  ids: string[]
+  broken?: boolean
+  spirit?: string
+  tier?: number
+}) {
+  const prefix = useId()
+  const [head, body, tail, wing, aura] = ids
+  const torso = parts[body]?.assetKey
+  const [hx, hy, tx, ty, wx, wy] = sockets[torso] ?? sockets.sheep
+  const [bx, by, fx, fy] = feet[torso] ?? feet.sheep
+  const rank = tier
+    ? Math.min(4, Math.max(Math.floor(tier), spirit ? 3 : parts[head]?.tier === 'evolved' ? 2 : 1))
+    : 0
+  const cub = rank === 1
+  const scale = [1, 0.68, 0.87, 0.98, 1.055][rank]
+  const color = jewel[parts[aura || head].element]
+  const long = ['deer', 'snake', 'marsh', 'fuzhuHead', 'dragonHead', 'xiangliuHead', 'moonFox'].includes(
+    parts[head]?.assetKey,
+  )
+  const img = (id: string, x: number, y: number, width: number, height: number) =>
+    id && (
+      <image
+        href={partArt(id)}
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        preserveAspectRatio="none"
+        className={'slice art-' + id + ' tier-' + parts[id].tier}
+      />
+    )
+  const paw = inlays[tail]?.socket === 'forepaw'
+  const dorsal = inlays[wing]?.socket === 'spine'
+  const plumes = {
+    metal: 'wings',
+    wood: 'swift',
+    water: 'iceWing',
+    fire: 'dijiangWing',
+    earth: 'plume',
+    wild: 'swift',
+  }
+  const feather = plumes[parts[head].element]
+  const echo = !broken && rank === 4 && !['face', 'xiangliuHead'].includes(head)
+  const headPiece = img(head, hx - 91, hy - (long ? 139 : 119), long ? 229 : 224, long ? 237 : 222)
+  const white = !broken && head === 'tiger' && body === 'sheep' && tail === 'claw'
+  return (
+    <svg
+      className={'creature beast-rank-' + rank}
+      role="img"
+      aria-label={ids.map((id) => parts[id].name).join('、')}
+      viewBox="0 0 600 360"
+      overflow="visible"
+      style={{ color }}
+    >
+      <Metalwork id={prefix} color={color} />
+      {(aura || rank >= 3) && <Heaven id={prefix} x={307} y={173} r={rank === 4 ? 159 : 138} tier={rank} />}
+      {aura && <g opacity=".65">{img(aura, 149, 6, 227, 230)}</g>}
+      <g transform={'translate(300 348) scale(' + scale + ') translate(-300 -348)'}>
+        {rank >= 3 && (!wing || dorsal) && (
+          <g transform={'translate(' + (wx + 22) + ' ' + wy + ') rotate(-3)'}>
+            {feather === 'plume' ? (
+              <g transform="scale(-1 1)">{img(feather, 0, -180, 284, 194)}</g>
+            ) : (
+              img(feather, -288, -180, 312, 220)
+            )}
+          </g>
+        )}
+        {rank === 2 && !wing && !spirit && (
+          <g transform={'translate(' + wx + ' ' + wy + ') rotate(9)'}>
+            {img(parts[head].element === 'fire' ? 'dijiangWing' : 'wings', -164, -98, 178, 133)}
+          </g>
+        )}
+        {wing && !dorsal && (
+          <g transform={'translate(' + wx + ' ' + wy + ') scale(' + (wing === 'plume' ? -1 : 1) + ' 1)'}>
+            {img(wing, wing === 'plume' ? -20 : -257, -166, 276, 198)}
+          </g>
+        )}
+        {dorsal && img(wing, wx - 142, wy - 149, 187, 178)}
+        {spirit ? (
+          <image
+            key={spirit}
+            className="spirit-art"
+            href={art('spirits/' + spirit)}
+            width="570"
+            height="350"
+            x="22"
+            y="8"
+            preserveAspectRatio="xMidYMax meet"
+          />
+        ) : white && !cub ? (
+          <image href={art('beast')} width="600" height="308" y="45" />
+        ) : (
+          <>
+            {echo && <EchoNeck id={prefix} x={hx - 127} y={86} />}
+            {echo && (
+              <g
+                transform={
+                  'translate(' + (hx - 128) + ' 79) scale(.69) rotate(-19) translate(' + -hx + ' ' + -hy + ')'
+                }
+                style={{ filter: 'brightness(.86) saturate(1.4)' }}
+              >
+                {headPiece}
+              </g>
+            )}
+            {img(
+              paw
+                ? (
+                    {
+                      flameHeel: 'cinder',
+                      gouMang: 'brush',
+                      goldHook: 'thunderTail',
+                      kuiniu: 'claw',
+                    } as Record<string, string>
+                  )[tail]
+                : tail,
+              tx - (cub ? 112 : 174),
+              ty - (cub ? 108 : 177),
+              cub ? 156 : 216,
+              cub ? 142 : 212,
+            )}
+            <g transform={cub ? 'translate(22 63) scale(.91 .81)' : undefined}>
+              {img(body, 108, 103, 383, 245)}
+              {(rank > 1 || inlays[body]) && (
+                <Aegis
+                  id={prefix}
+                  transform={
+                    'translate(' + (hx - 85) + ' ' + (hy + 20) + ') scale(' + (rank >= 3 ? 1.1 : 0.82) + ')'
+                  }
+                />
+              )}
+              {(rank > 1 || inlays[body]) && (
+                <Filigree id={prefix} x={hx - 98} y={hy + 17} carved={!!inlays[body]} />
+              )}
+              {paw &&
+                [
+                  [bx, by],
+                  [fx, fy],
+                ].map(([x, y], i) => <g key={i}>{img(tail, x - 36, y - 79, 86, 89)}</g>)}
+            </g>
+            {!broken && (
+              <g
+                transform={
+                  cub
+                    ? 'translate(' +
+                      (hx - 30) +
+                      ' ' +
+                      (hy + 40) +
+                      ') scale(1.13) translate(' +
+                      -hx +
+                      ' ' +
+                      -hy +
+                      ')'
+                    : undefined
+                }
+              >
+                {inlays[head] && (
+                  <Barb
+                    id={prefix}
+                    transform={'translate(' + (hx - 23) + ' ' + (hy - 48) + ') rotate(-58) scale(1.14)'}
+                  />
+                )}
+                {!echo && (rank >= 2 || inlays[head]) && (
+                  <Barb
+                    id={prefix}
+                    transform={'translate(' + (hx - 15) + ' ' + (hy - 52) + ') rotate(-39) scale(1.49)'}
+                  />
+                )}
+                {headPiece}
+              </g>
+            )}
+          </>
+        )}
+      </g>
+    </svg>
+  )
+}
+
+export function Beast({ reels, spirit, tier }: { reels: ReelState[]; spirit?: string; tier?: number }) {
+  if (reels[0].blinded) return <div className="blind-beast">无相</div>
+  return (
+    <Creature
+      spirit={spirit}
+      tier={tier}
+      ids={reels.map((r) => currentPart(r).id)}
+      broken={reels[0].brokenTurns > 0}
+    />
+  )
+}
+
+export const Motes = memo(function Motes() {
+  return (
+    <div className="motes" aria-hidden>
+      {Array.from({ length: 54 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: ((i * 173) % 100) + '%',
+            bottom: ((i * 11) % 80) + '%',
+            animationDelay: -(i * 1.93) + 's',
+            animationDuration: 6 + (i % 9) + 's',
+          }}
+        />
+      ))}
+    </div>
+  )
+})
+
+export function SpriteFilter() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
+      <style>{variantStyles}</style>
+      <filter id="ink-cut" colorInterpolationFilters="sRGB">
+        <feComponentTransfer>
+          <feFuncA type="table" tableValues="0 0 0 .12 .40 .62 .8 .94 1" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+  )
+}

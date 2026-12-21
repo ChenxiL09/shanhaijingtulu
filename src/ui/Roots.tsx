@@ -1,0 +1,490 @@
+import { useState } from 'react'
+import {
+  CircleDot,
+  Coins,
+  Feather,
+  Compass,
+  HeartPulse,
+  Split,
+  Leaf,
+  Zap,
+  Link,
+  Flame,
+  Orbit,
+  Infinity,
+  Hand,
+  Star,
+  LockKeyhole,
+  Sparkles,
+  ScrollText,
+  X,
+} from 'lucide-react'
+import { cards, elementNames, parts, machines } from '../data'
+import {
+  axes,
+  basicGear,
+  gearError,
+  heirloomPoints,
+  reason,
+  getLabel,
+  cardCap,
+  catalog,
+  maxSlots,
+  minSlots,
+  type Gear,
+  type Legacy,
+} from '../engine/legacy'
+import { lines, nodes, charms, canLearn } from '../engine/roots'
+import type { JourneyAction, JourneyState } from '../engine/journey'
+import { partArt, cardArt, Corners } from './Art'
+import { sound } from './audio'
+import './roots.css'
+const icons = [
+  Compass,
+  Feather,
+  Hand,
+  Split,
+  Orbit,
+  Leaf,
+  Link,
+  HeartPulse,
+  Star,
+  Infinity,
+  ScrollText,
+  Coins,
+  Flame,
+  CircleDot,
+  Zap,
+]
+const groups = ['手牌', '兽首', '兽身', '足尾', '翼饰', '天象', '信物']
+const charmIcons = [Flame, HeartPulse, Split, Orbit, Feather, Star]
+function mark(id: string) {
+  if (cards[id] || parts[id]) return <img src={cards[id] ? cardArt(id) : partArt(id)} alt="" />
+  const Icon = charmIcons[charms.findIndex((c) => c[0] === id)] ?? Sparkles
+  return <Icon size={38} />
+}
+function info(id: string) {
+  const p = parts[id]
+  return p
+    ? elementNames[p.element] +
+        '　攻 ' +
+        p.baseAttack +
+        '　盾 ' +
+        p.baseShield +
+        (p.addMult ? '　+' + p.addMult + ' 倍' : '') +
+        '　' +
+        (p.description || p.loreFragment)
+    : cards[id]
+      ? cards[id].cost + ' 灵气　' + cards[id].description
+      : charms.find((c) => c[0] === id)?.[2]
+}
+function library(i: number) {
+  return catalog().filter((id) =>
+    i === 0 ? !!cards[id] : i === 6 ? charms.some((c) => c[0] === id) : parts[id]?.axis === axes[i - 1],
+  )
+}
+export function Workshop({
+  machine,
+  legacy: l,
+  gear,
+  save,
+  close,
+}: {
+  machine: string
+  legacy: Legacy
+  gear?: Gear
+  save: (g: Gear) => void
+  close: () => void
+}) {
+  const [draft, update] = useState<Gear>(() => structuredClone(gear ?? basicGear(machine)))
+  const [tab, group] = useState(0),
+    [at, slot] = useState(0),
+    [tip, show] = useState(''),
+    [error, warn] = useState('')
+  const a = axes[tab - 1],
+    list = tab === 0 ? draft.deck : tab === 6 ? (draft.charm ? [draft.charm] : []) : draft.axes[a]
+  const base = basicGear(machine)
+  const limit = tab === 0 ? 12 : tab === 6 ? 1 : maxSlots(a, machine)
+  const min = tab === 0 ? 7 : tab === 6 ? 0 : minSlots(a, machine)
+  const locked = (id: string) => (a && base.axes[a].includes(id) ? '' : reason(id, l))
+  const pool = library(tab).sort((x, y) => Number(!!locked(x)) - Number(!!locked(y)))
+  const focus = tip || list[at] || pool[0]
+  function swap(step: number) {
+    if (!a || at >= list.length) return
+    const next = structuredClone(draft)
+    const row = next.axes[a]
+    const to = (at + step + row.length) % row.length
+    const id = row[at]
+    row[at] = row[to]
+    row[to] = id
+    update(next)
+    slot(to)
+    show(id)
+    warn('')
+    sound('land', id)
+  }
+  function edit(id?: string) {
+    if (id && locked(id)) {
+      show(id)
+      warn(locked(id))
+      return
+    }
+    const next = structuredClone(draft)
+    const row = tab === 0 ? next.deck : next.axes[a]
+    if (tab === 6) next.charm = id ?? ''
+    else if (id) row[at] = id
+    else row.splice(at, 1)
+    const why = gearError(next, machine, l)
+    warn(why)
+    if (why) return
+    update(next)
+    slot(id ? at : Math.max(at - 1, 0))
+    show(id || '')
+    sound('lock')
+  }
+  return (
+    <div className="veil" onClick={(e) => e.stopPropagation()}>
+      <section className="workshop modal" role="dialog" aria-label="整备机匣">
+        <Corners />
+        <button aria-label="取消整备" className="close" onClick={close}>
+          <X />
+        </button>
+        <div className="artisan">
+          <h2>整备机匣</h2>
+          <strong>{machines[machine].name}</strong>游历 {l.wins} 胜　·　首领 {l.bosses}　·　初始悟点{' '}
+          {heirloomPoints(l)}
+        </div>
+        <div className="gear-tabs">
+          {groups.map((n, i) => (
+            <button
+              key={n}
+              className={i === tab ? 'on' : ''}
+              onClick={() => {
+                group(i)
+                slot(0)
+                warn('')
+                show('')
+              }}
+            >
+              {n}
+              <small>
+                {library(i).filter((id) => !reason(id, l)).length}/{library(i).length}
+              </small>
+            </button>
+          ))}
+        </div>
+        <div className="gear-layout">
+          <aside>
+            <h3>
+              已装入　{list.length} / {limit}
+            </h3>
+            <p>
+              {tab === 0
+                ? '7 至 12 张，珍稀牌至多三张。'
+                : tab === 6
+                  ? '只可携带一种信物，整局有效。'
+                  : (tab === 4 ? '通关南山后展开。' : tab === 5 ? '通关西山后展开。' : '') +
+                    '至少 ' +
+                    min +
+                    ' 槽。'}
+            </p>
+            <div className="gear-current">
+              {list.map((id, i) => (
+                <button
+                  className={at === i ? 'on' : ''}
+                  key={i}
+                  onClick={() => {
+                    slot(i)
+                    show(id)
+                    warn('')
+                  }}
+                >
+                  {mark(id)}
+                  {getLabel(id)}
+                </button>
+              ))}
+              {list.length < limit && (
+                <button
+                  className={at === list.length ? 'on' : ''}
+                  onClick={() => {
+                    slot(list.length)
+                    show('')
+                    warn('')
+                  }}
+                >
+                  ＋ 添入
+                </button>
+              )}
+            </div>
+            <div>
+              {a && (
+                <>
+                  <button
+                    className="disrobe"
+                    title="与上一槽交换"
+                    disabled={at >= list.length}
+                    onClick={() => swap(-1)}
+                  >
+                    前移
+                  </button>
+                  <button
+                    className="disrobe"
+                    title="与下一槽交换"
+                    disabled={at >= list.length}
+                    onClick={() => swap(1)}
+                  >
+                    后移
+                  </button>
+                </>
+              )}
+              <button
+                className="disrobe"
+                disabled={at >= list.length || list.length <= min}
+                onClick={() => edit()}
+              >
+                卸下所选
+              </button>
+              <button
+                className="disrobe"
+                onClick={() => {
+                  update(basicGear(machine))
+                  slot(0)
+                  show('')
+                  warn('')
+                }}
+              >
+                恢复初始
+              </button>
+            </div>
+            <p>先点左侧槽位，再从右侧换入。{tab > 0 && tab < 6 ? '每轴可带一件额外珍稀或进化部位。' : ''}</p>
+          </aside>
+          <article>
+            <div className="engrams">
+              {pool.map((id) => (
+                <button
+                  key={id}
+                  className={(locked(id) ? 'sealed ' : '') + (id === focus ? 'bright' : '')}
+                  title={info(id)}
+                  onMouseEnter={() => show(id)}
+                  onFocus={() => show(id)}
+                  onClick={() => edit(id)}
+                >
+                  {mark(id)}
+                  <b>{getLabel(id)}</b>
+                  <small>
+                    {locked(id) ? (
+                      <>
+                        <LockKeyhole size={12} />
+                        {locked(id)}
+                      </>
+                    ) : cards[id] ? (
+                      cards[id].cost + ' 灵气 · 限 ' + cardCap(id) + ' 张'
+                    ) : parts[id] ? (
+                      elementNames[parts[id].element] +
+                      '　攻 ' +
+                      parts[id].baseAttack +
+                      ' 盾 ' +
+                      parts[id].baseShield
+                    ) : (
+                      '可佩戴'
+                    )}
+                  </small>
+                </button>
+              ))}
+            </div>
+            <div className="gear-detail">
+              {mark(focus)}
+              <span>
+                <b>{getLabel(focus)}</b>　{info(focus)}
+              </span>
+            </div>
+          </article>
+        </div>
+        <footer>
+          <span>{error || '新局采用此配置。已开始的游历不受影响。'}</span>
+          <button className="confirm" onClick={() => save(draft)}>
+            保存整备
+          </button>
+        </footer>
+      </section>
+    </div>
+  )
+}
+
+export function Talents({ j, dispatch }: { j: JourneyState; dispatch: (a: JourneyAction) => void }) {
+  const [mode, tab] = useState(0),
+    [at, select] = useState(0),
+    [drop, pick] = useState(0)
+  const b = j.battle,
+    l = j.legacy!,
+    arts = b.arts ?? [],
+    points = j.points ?? 0
+  const unlocked = mode === 1 ? library(0).filter((id) => !reason(id, l)) : []
+  const allowed = j.scene !== 'battle' && j.scene !== 'ending'
+  const [active, name, desc, cost] = nodes[at],
+    learned = arts.includes(active),
+    ready = canLearn(arts, at)
+  const news = j.growth?.unlocks ?? []
+  const bank = catalog().filter((id) => !reason(id, l))
+  return (
+    <section className="constellations">
+      <div className="root-tabs gear-tabs">
+        {['天赋树', '改编牌库', '解锁图鉴'].map((name, i) => (
+          <button key={name} className={i === mode ? 'on' : ''} onClick={() => tab(i)}>
+            {name}
+          </button>
+        ))}
+        <b>
+          悟点　{points}　　 妖丹　{j.gold}
+        </b>
+      </div>
+      {mode === 0 ? (
+        <>
+          <div className="grove">
+            {lines.map((name, line) => (
+              <div className={'grove-row line-' + line} key={name}>
+                <strong>{name}</strong>
+                <svg viewBox="0 0 900 138">
+                  <path
+                    d="M58 69 H123 C182 69 155 26 236 26 H316 Q397 26 460 69 M123 69 C182 69 155 112 236 112 H316 Q397 112 460 69 H758"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeDasharray="2 5"
+                  />
+                </svg>
+                {nodes.map(([id, title, ex, n], i) => {
+                  if (Math.floor(i / 5) !== line) return null
+                  const got = arts.includes(id),
+                    can = canLearn(arts, i)
+                  const Icon = icons[i]
+                  return (
+                    <button
+                      key={id}
+                      data-node={i}
+                      title={ex}
+                      className={
+                        'star-node n' +
+                        (i % 5) +
+                        (at === i ? ' on' : '') +
+                        (got ? ' learnt' : can ? ' lit' : '')
+                      }
+                      onClick={() => select(i)}
+                    >
+                      <i>
+                        <Icon size={28} />
+                      </i>
+                      <span>
+                        {title}
+                        <small>{got ? '已悟' : can ? n + ' 点' : '未启'}</small>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+          <div className="vow">
+            <b>{name}</b>
+            <span>{desc}</span>
+            <button
+              className="confirm"
+              disabled={!allowed || !ready || points < cost}
+              onClick={() => dispatch({ type: 'learn', index: at })}
+            >
+              {learned
+                ? '已领悟'
+                : !allowed
+                  ? '战间领悟'
+                  : !ready
+                    ? '需前置'
+                    : points < cost
+                      ? '尚缺 ' + (cost - points) + ' 点'
+                      : '领悟 · ' + cost + ' 点'}
+            </button>
+          </div>
+          <p>
+            从左至右点亮，分岔任选一路即可汇合。天赋仅本局有效，每累计击败两位首领，新局多 1 悟点，至多 4 点。
+          </p>
+        </>
+      ) : mode === 1 ? (
+        <div className="study">
+          <div className="study-deck">
+            {b.deck.map((id, i) => (
+              <button className={i === drop ? 'on' : ''} onClick={() => pick(i)} key={i}>
+                {mark(id)}
+                {getLabel(id)}
+              </button>
+            ))}
+          </div>
+          <div className="vow">
+            <b>{getLabel(b.deck[drop])}</b>
+            <span>
+              {!allowed
+                ? '战斗结束后才可改编。'
+                : '选中左侧手牌，点击下方牌替换，或删至最少六张。每次 25 妖丹。'}
+            </span>
+            <button
+              className="confirm"
+              disabled={!allowed || j.gold < 25 || b.deck.length <= 6}
+              onClick={() => {
+                dispatch({ type: 'edit', drop })
+                pick(0)
+              }}
+            >
+              删去此牌
+            </button>
+          </div>
+          <div className="engrams">
+            {unlocked.map((id) => (
+              <button
+                disabled={
+                  !allowed ||
+                  j.gold < 25 ||
+                  b.deck[drop] === id ||
+                  b.deck.filter((x) => x === id).length >= (cards[id].rarity === 'rare' ? 1 : 3)
+                }
+                key={id}
+                title={info(id)}
+                onClick={() => dispatch({ type: 'edit', drop, id })}
+              >
+                {mark(id)}
+                <b>{getLabel(id)}</b>
+                <small>{cards[id].cost} 灵气 · 换入</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="register">
+          <p>
+            已收录 {bank.length} / {catalog().length}　·　{l.wins} 胜　·　精英 {l.elites}　·　首领 {l.bosses}
+            　·　战功 {l.feats}　·　信物 {getLabel(b.charm || '无')}
+          </p>
+          <div className="engrams">
+            {catalog()
+              .sort(
+                (x, y) =>
+                  Number(news.includes(y)) - Number(news.includes(x)) ||
+                  Number(!!reason(y, l)) - Number(!!reason(x, l)),
+              )
+              .map((id) => (
+                <button key={id} title={info(id)} className={reason(id, l) ? 'sealed' : ''}>
+                  {mark(id)}
+                  <b>{getLabel(id)}</b>
+                  <small>{reason(id, l) || (news.includes(id) ? '新收录' : '已获得')}</small>
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+      <div className="root-caption">
+        {news.length
+          ? '新收录　' +
+            news.slice(0, 6).map(getLabel).join('　·　') +
+            (news.length > 6 ? ' 等' + news.length + '件' : '')
+          : '解锁与信物永久保留，可在游历开局时整备。'}
+      </div>
+    </section>
+  )
+}

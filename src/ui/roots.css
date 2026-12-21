@@ -1,0 +1,567 @@
+.game .decree {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 38px;
+  white-space: nowrap;
+  background: linear-gradient(90deg, transparent, #081116de 12% 88%, transparent);
+  border-image: linear-gradient(90deg, transparent, #a58052, transparent) 1;
+  border-bottom: 1px solid;
+  color: #f9d593;
+  z-index: 7;
+  font-size: 19px;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+.decree.warning {
+  color: #ff9c7b;
+  background: linear-gradient(90deg, transparent, #48130ce6 12% 88%, transparent);
+}
+.game .root-button {
+  font-size: 19px;
+  gap: 5px;
+  letter-spacing: 1px;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+header:has(.root-button) {
+  gap: 18px;
+  padding: 0 26px 10px;
+}
+header:has(.root-button) .chapter {
+  padding-left: 14px;
+  letter-spacing: 0;
+  font-size: 18px;
+}
+header:has(.root-button) .topbar {
+  gap: 18px;
+}
+header:has(.root-button) .relics {
+  gap: 4px;
+}
+.root-button.lit {
+  color: #ffda88;
+  filter: drop-shadow(0 0 7px #ff8d2b);
+}
+.harvest {
+  position: absolute;
+  right: 30px;
+  top: 12px;
+  z-index: 5;
+  color: var(--gold);
+  border-bottom: 1px solid #977147;
+  padding: 12px 18px;
+  font-size: 18px;
+  background: linear-gradient(to left, #090b0edb, transparent);
+}
+.harvest:hover,
+.gear-open:hover,
+.disrobe:hover {
+  color: white;
+  text-shadow: 0 0 12px #ffc251;
+}
+.gear-open {
+  color: #f2d098;
+  margin-right: 30px;
+  border: 1px solid #b78852;
+  padding: 13px 27px;
+  background: linear-gradient(90deg, #1d2e2d, #183730, #1d2e2d);
+  vertical-align: 6px;
+}
+.begin > .veil {
+  inset: -140px -180px;
+  background: radial-gradient(ellipse, #041011 58%, transparent 83%);
+  backdrop-filter: none;
+}
+.game .workshop,
+.game .panel-roots {
+  width: 1380px;
+  height: 774px;
+  padding: 26px 44px;
+  background:
+    radial-gradient(ellipse at 65% 15%, #143137d9, #090f12fc 78%),
+    url('/art/land3.webp') center / cover;
+}
+.game .workshop .artisan {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  color: var(--gold);
+}
+.workshop .artisan h2,
+.game .panel-roots h2 {
+  font: 48px var(--brush);
+  letter-spacing: 7px;
+  margin: 0;
+}
+.gear-tabs,
+.gear-tabs button,
+.gear-current button,
+.workshop footer,
+.engrams button,
+.gear-detail,
+.vow,
+.study-deck button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.gear-tabs {
+  margin-top: 16px;
+  border-block: 1px solid #c0995a55;
+  justify-content: space-around;
+}
+.gear-tabs button {
+  width: 100%;
+  gap: 12px;
+  padding: 10px 0;
+  letter-spacing: 2px;
+  font-size: 21px;
+}
+.gear-tabs button small {
+  color: var(--gold);
+  font-size: 15px;
+}
+.gear-tabs button.on,
+.gear-current .on,
+.study-deck .on,
+.gear-current button:hover,
+.gear-tabs button:hover,
+.study-deck button:hover {
+  background: linear-gradient(90deg, transparent, #a42d13cd, transparent);
+  color: #ffe1a1;
+}
+.gear-layout {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 385px 1fr;
+  gap: 22px;
+  text-align: left;
+}
+.gear-layout aside {
+  border-right: 1px solid #ab955859;
+  padding-right: 18px;
+}
+.gear-layout h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 30px var(--brush);
+}
+.game .gear-layout p {
+  font-size: 16px;
+  margin: 7px 0;
+  line-height: 1.6;
+  color: #ccb997;
+}
+.gear-current {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  height: 324px;
+  align-content: start;
+}
+.gear-current button,
+.study-deck button {
+  gap: 8px;
+  font-size: 17px;
+  height: 50px;
+  border-bottom: 1px solid #dab47755;
+}
+.gear-current img,
+.study-deck img {
+  height: 44px;
+  width: 54px;
+  object-fit: contain;
+}
+.disrobe {
+  padding: 8px 15px;
+  background: #101b1b;
+  color: var(--gold);
+  border: 1px solid #977147;
+  font-size: 17px;
+  margin: 5px 10px 0 0;
+}
+.engrams {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 400px;
+  gap: 9px;
+  overflow: auto;
+  padding-right: 8px;
+  align-content: start;
+  scrollbar-color: #a38958 transparent;
+}
+.engrams button {
+  background: linear-gradient(130deg, #163f41aa, #0c1419);
+  height: 91px;
+  border: 1px solid #9d854d65;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  grid-template-rows: 1fr 1fr;
+  position: relative;
+  padding: 5px 2px;
+}
+.engrams button:hover,
+.engrams button.bright {
+  border-color: #f7c47e;
+  background: linear-gradient(120deg, #604c27, #181811);
+}
+.engrams button > img,
+.engrams button > svg {
+  grid-row: span 2;
+  width: 69px;
+  height: 76px;
+  object-fit: contain;
+  color: var(--gold);
+  margin: auto;
+}
+.engrams button > svg {
+  width: 42px;
+}
+.engrams b {
+  align-self: end;
+  font-size: 20px;
+  font-weight: 600;
+  color: #f4d49d;
+}
+.engrams small {
+  font-size: 14px;
+  color: #a3dacb;
+  white-space: nowrap;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+}
+.engrams .sealed {
+  background: #091112;
+}
+.engrams .sealed img,
+.engrams .sealed > svg {
+  filter: brightness(0.53) saturate(0.4);
+}
+.engrams .sealed small {
+  color: #d6b587;
+}
+.engrams .sealed b {
+  color: #b6afa3;
+}
+.gear-detail {
+  height: 99px;
+  margin-top: 13px;
+  border-top: 1px solid #c19e6354;
+  gap: 20px;
+  justify-content: start;
+}
+.gear-detail img {
+  width: 100px;
+  height: 90px;
+  object-fit: contain;
+}
+.gear-detail span {
+  line-height: 1.6;
+  font-size: 18px;
+}
+.gear-detail b {
+  color: var(--gold);
+}
+.workshop footer {
+  gap: 42px;
+  border-top: 1px solid #bea46f77;
+  justify-content: end;
+  color: #e4c697;
+  padding-top: 8px;
+}
+.workshop footer .confirm,
+.vow button.confirm {
+  background: url('/art/lacquer.webp') center / 100% 100%;
+  font: 27px var(--brush);
+  letter-spacing: 3px;
+  width: 214px;
+  height: 64px;
+}
+.root-tabs {
+  justify-content: start;
+  gap: 20px;
+  margin-top: 12px;
+}
+.root-tabs button {
+  width: 219px;
+}
+.root-tabs b {
+  margin-left: auto;
+  margin-right: 24px;
+  color: var(--gold);
+}
+.grove {
+  position: relative;
+}
+.grove-row {
+  height: 144px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  --tint: #83e8da;
+  border-bottom: 1px solid #daa25929;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tint) 7%, transparent),
+    transparent
+  );
+}
+.line-1 {
+  --tint: #e3be74;
+}
+.line-2 {
+  --tint: #ff937a;
+}
+.grove-row > strong {
+  font: 36px var(--brush);
+  color: var(--tint);
+  width: 170px;
+  letter-spacing: 8px;
+}
+.grove-row > svg {
+  position: absolute;
+  left: 161px;
+  top: 0;
+  width: 970px;
+  color: var(--tint);
+  opacity: 0.7;
+}
+.star-node {
+  position: absolute;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  color: #a99f8f;
+  text-align: left;
+  white-space: nowrap;
+}
+.star-node i {
+  display: grid;
+  place-items: center;
+  border: 2px solid #685e48;
+  outline: 1px solid #736849;
+  outline-offset: 4px;
+  width: 51px;
+  height: 51px;
+  background: radial-gradient(circle, #253231, #0c1214);
+  border-radius: 50%;
+}
+.star-node.n0 {
+  left: 195px;
+}
+.star-node.n1 {
+  left: 420px;
+  top: 11px;
+}
+.star-node.n2 {
+  left: 420px;
+  bottom: 11px;
+}
+.star-node.n3 {
+  left: 686px;
+}
+.star-node.n4 {
+  left: 967px;
+}
+.star-node.n4 i {
+  width: 71px;
+  height: 71px;
+  border-radius: 22% 50%;
+  transform: rotate(45deg);
+}
+.star-node.n4 i svg {
+  transform: rotate(-45deg);
+}
+.star-node span {
+  font: 26px var(--brush);
+  background: #0f1d20dd;
+  padding: 2px 7px;
+}
+.star-node small {
+  display: block;
+  font: 15px var(--serif);
+  padding-top: 3px;
+}
+.star-node.lit,
+.star-node:hover,
+.star-node.on {
+  color: var(--ivory);
+}
+.star-node.lit i {
+  border-color: var(--tint);
+  color: var(--tint);
+}
+.star-node.learnt i,
+.star-node.learnt {
+  color: var(--tint);
+  border-color: var(--tint);
+}
+.star-node.learnt i {
+  background: radial-gradient(circle, color-mix(in srgb, var(--tint) 35%, #112324), #091316);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tint) 46%, transparent);
+}
+.star-node.on i {
+  outline-color: white;
+  filter: drop-shadow(0 0 8px var(--tint));
+}
+.star-node.on span {
+  color: var(--tint);
+}
+.vow {
+  gap: 22px;
+  min-height: 87px;
+  padding: 0 27px;
+  background: linear-gradient(90deg, transparent, #20423d80, transparent);
+}
+.vow b {
+  font: 34px var(--brush);
+  color: var(--gold);
+}
+.vow span {
+  font-size: 19px;
+  max-width: 720px;
+  text-align: left;
+}
+.vow button.confirm {
+  margin-left: auto;
+}
+.constellations > p,
+.register p,
+.root-caption {
+  margin: 5px 0;
+  color: #c1ad8e;
+  font-size: 17px;
+}
+.root-caption {
+  color: var(--gold);
+  margin-top: 10px;
+}
+.study-deck {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: auto;
+  max-height: 126px;
+  gap: 5px;
+  margin-top: 9px;
+}
+.study-deck button {
+  width: 168px;
+}
+.study .engrams,
+.register .engrams {
+  height: 335px;
+  grid-template-columns: repeat(6, 1fr);
+}
+.register .engrams {
+  height: 510px;
+}
+.game .constellations .register p {
+  margin: 12px auto;
+}
+
+.reels:has(.rolling.suspense) {
+  z-index: 9;
+  animation: listen-in calc(1.18s / var(--pace)) cubic-bezier(0.2, 0.87, 0.24, 1) both;
+}
+@keyframes listen-in {
+  0% {
+    transform: scale(1);
+  }
+  65% {
+    transform: scale(1.078);
+    filter: drop-shadow(0 0 15px #eba33888);
+  }
+  94% {
+    transform: scale(1.075);
+  }
+  100% {
+    transform: scale(1.015);
+  }
+}
+.game.simple .reels {
+  animation: none;
+}
+
+.workshop .disrobe {
+  padding-inline: 11px;
+  margin-right: 7px;
+}
+.game .debt-note,
+.due-next {
+  color: #ffb781;
+}
+.due-next {
+  position: absolute;
+  left: 28px;
+  top: 22px;
+  z-index: 3;
+  font-size: 18px;
+  background: linear-gradient(90deg, #230b05d8, transparent);
+  padding: 6px 24px;
+}
+
+.shadow .echo-match,
+.shadow .grounded {
+  outline: 1px solid #ff985b;
+  box-shadow: inset 0 0 17px #e64e1377;
+}
+.shadow .grounded {
+  outline-color: #ffe297;
+  box-shadow:
+    inset 0 0 17px #dd9e3b80,
+    0 0 10px #ffa64395;
+}
+
+.resources .oath {
+  position: absolute;
+  top: -25px;
+  left: 0;
+  right: 0;
+  font-size: 16px;
+  white-space: nowrap;
+  text-align: center;
+  color: #f2d198;
+  letter-spacing: 0;
+  background: linear-gradient(90deg, transparent, #321d0fdf 30% 75%, transparent);
+  padding: 3px 0;
+}
+.resources .oath.hot {
+  color: #ff9e78;
+}
+
+.combat.foe-chaos:has(.shadow) .decree {
+  left: 592px;
+  font-size: 18px;
+  top: 12px;
+}
+.combat .shadow {
+  z-index: 3;
+  top: 5px;
+  left: 898px;
+  pointer-events: none;
+}
+.combat .shadow > span {
+  font-size: 15px;
+}
+.combat .shadow img {
+  height: 36px;
+}
+.combat .shadow > div > div {
+  padding-block: 2px;
+  background: #160b1df2;
+}
+.combat .shadow > div {
+  margin-top: 2px;
+}
+.combat .shadow .grounded {
+  background: linear-gradient(#5c3813, #26181b);
+  color: #ffdc93;
+}
+.combat .shadow .echo-match {
+  color: #ff987b;
+}

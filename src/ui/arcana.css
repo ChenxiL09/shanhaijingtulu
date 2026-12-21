@@ -1,0 +1,99 @@
+.card-image.engraved {
+  background-color: #282012;
+  mask-image: linear-gradient(black 65%, transparent);
+  border-radius: 3px;
+}
+.hand .card .spell-note {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 208px);
+  left: calc(50% - var(--offset) / 1.04);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  width: max-content;
+  font: 16px/1.25 var(--serif);
+  color: var(--ivory);
+  text-shadow: 0 2px 3px #000;
+  padding: 8px 44px;
+  background: linear-gradient(90deg, transparent, #051716f5 9% 91%, transparent);
+  border: solid transparent;
+  border-width: 1px 0;
+  border-image: linear-gradient(90deg, transparent, #cda769 19% 81%, transparent) 1;
+  pointer-events: none;
+}
+.hand .card .spell-note.denied {
+  color: #ffb595;
+}
+.hand .card .spell-note b {
+  color: var(--gold);
+  margin-right: 18px;
+  font-weight: 400;
+}
+.hand .card:is(:hover, :focus-visible) .spell-note {
+  display: block;
+}
+.option-row button .arcana-roll {
+  font-size: 15px;
+  max-width: 186px;
+  color: #e2c48c;
+  line-height: 1.45;
+}
+.card .card-info.compact {
+  font-size: 13.5px;
+  line-height: 1.2;
+  top: 142px;
+  left: 8px;
+  right: 8px;
+}
+/* Keep the bottom lock ledge readable even while inspecting a card. */
+.hand-area .hand .card:is(:hover, :focus-visible) {
+  transform: translate(var(--offset), -5px) scale(1.04);
+}
+.combat:has(.tilted) .hand .card .spell-note {
+  bottom: calc(100% + 270px);
+}
+
+/* Hit areas stay put even when the focus card lifts over its neighbour. */
+.hand .grip {
+  position: absolute;
+  left: calc(50% + var(--offset) - var(--grip) / 2);
+  top: 2px;
+  width: var(--grip);
+  height: 218px;
+  overflow: visible;
+}
+.hand .grip > .card {
+  display: block;
+  left: calc(50% - 85px);
+  top: 0;
+  pointer-events: none;
+  transform: translateY(var(--dip)) rotate(var(--turn));
+}
+.hand .grip:first-child:before,
+.hand .grip:last-child:after {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: calc(85px - var(--grip) / 2);
+}
+.hand .grip:last-child:after {
+  left: 100%;
+  right: auto;
+}
+.game .grip:is(:hover, :focus-visible) > .card {
+  z-index: 12;
+  transform: translateY(-6px) scale(1.04);
+  filter: brightness(1.07);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 23px #ffd47e77;
+}
+.game .grip:enabled:active > .card {
+  transform: translateY(-4px) scale(1) rotate(-1deg);
+}
+.game .grip:is(:hover, :focus-visible) .spell-note {
+  display: block;
+}
+.game .grip:enabled:hover > .card:after {
+  opacity: 1;
+}

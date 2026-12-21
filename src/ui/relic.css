@@ -1,0 +1,581 @@
+/* The timber bed and the cast housing share a horizon. Only the inner cylinder turns. */
+.combat .console:before {
+  inset: 10px 0 0;
+  background-image:
+    repeating-linear-gradient(179deg, #a9855733 0, #0003 2px, #0002 5px, transparent 7px),
+    url('/art/iron.webp');
+  background-position: center;
+  background-size:
+    100% 100%,
+    140% 190%;
+  opacity: 0.27;
+  mix-blend-mode: luminosity;
+  mask-image: linear-gradient(transparent, #000 38%, #000 95%);
+}
+.combat .console {
+  background: linear-gradient(transparent, #120f0e 19%, #141919, #060a0b);
+}
+.combat .wheel-bed {
+  top: 353px;
+}
+.wheel-bed .instruction {
+  height: 54px;
+  padding-bottom: 9px;
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+.combat .reels {
+  position: relative;
+  gap: 0;
+  padding: 6px 0 0;
+}
+.cast-bronze {
+  position: absolute;
+  z-index: 3;
+  left: -34px;
+  top: -12px;
+  width: 1050px;
+  height: 174px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px #030302);
+}
+.combat .reel,
+.combat .reel:enabled:hover {
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(#060705, #27302d 31%, #35413b 40%, #141b19 72%, #100e0d 73%, #261d15);
+  box-shadow:
+    inset 0 7px 17px #060505,
+    inset 0 -10px 18px #000e,
+    0 13px 18px #000;
+  transition: filter 0.2s;
+  transform: none;
+}
+.combat .reel:before {
+  background-size: 132% 210%;
+  background-position: center;
+  opacity: 0.29;
+}
+.combat .reel + .reel:after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  z-index: 2;
+  background:
+    linear-gradient(#080706aa, #0000 32% 59%, #080500bc),
+    linear-gradient(
+      90deg,
+      #1b0d06,
+      #c59758 14%,
+      #503e26 23%,
+      #14120c 38%,
+      #806549 56%,
+      #c2a075 72%,
+      #45301c 84%,
+      #150f0a
+    );
+  box-shadow:
+    3px 0 8px #000a,
+    -4px 0 7px #0008;
+}
+.combat .reel:enabled:hover {
+  background: linear-gradient(#0c0e0b, #665438 34%, #31291a 70%, #21150a 75%, #140d08);
+}
+.combat .reel.locked,
+.combat .reel.suspense {
+  background: linear-gradient(#231607, #66411b 30%, #84541f 42%, #2b190b 74%, #7b3512);
+}
+.combat .reel .axis {
+  z-index: 2;
+  box-shadow: 1px 5px 6px #0008;
+}
+.combat .reel.counter-axis .axis {
+  background: #26554b;
+  color: white;
+  outline-color: #64d3b3;
+  border-color: #8ed6ad;
+}
+.combat .reel.vulnerable .axis {
+  background: #5e1912;
+  color: #ffb690;
+  outline-color: #d85f3e;
+}
+.combat .window {
+  mask-image: linear-gradient(transparent, #000 10% 93%, #000a);
+}
+.combat .lock-row {
+  font-size: 17px;
+  letter-spacing: 2px;
+  margin-top: -5px;
+}
+.counter-tag {
+  color: #91ffdb;
+  font: 20px var(--brush);
+  text-shadow: 0 0 8px #12bd96;
+}
+.peep {
+  position: absolute;
+  inset: 0;
+  perspective: 570px;
+  overflow: hidden;
+}
+.cylinder {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(-186px);
+}
+.cylinder > .face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  animation: none;
+  background: linear-gradient(#100f0c 0%, #26342f 24%, #5e605033 50%, #121919 98%, #b9924a);
+  border-top: 1px solid #dbb5666e;
+}
+.cylinder > .face img {
+  filter: none;
+}
+.reel.rolling .lock-row {
+  opacity: 0.45;
+}
+.reel.rolling .window:before,
+.reel.seated .window:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: plus-lighter;
+  background: linear-gradient(
+    167deg,
+    transparent 9%,
+    #fef4cc30 32%,
+    #fff8 42%,
+    #ffbd5145 50%,
+    transparent 81%
+  );
+}
+.reel.rolling .window:before {
+  opacity: 0.32;
+}
+.reel.seated .window:before {
+  animation: flare calc(0.23s / var(--pace)) cubic-bezier(0.12, 0.83, 0.28, 1) both;
+}
+.reel.seated .face {
+  animation: detent calc(0.19s / var(--pace)) ease-out both;
+}
+.reel.locked .lock-row {
+  animation: pin-down calc(0.27s / var(--pace)) cubic-bezier(0.18, 0.84, 0.29, 1) both;
+}
+.slag {
+  position: absolute;
+  top: 70%;
+  height: 2px;
+  left: 50%;
+  pointer-events: none;
+  z-index: 4;
+  mix-blend-mode: plus-lighter;
+}
+.slag i {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  height: 9px;
+  width: 2px;
+  box-shadow:
+    0 0 4px #ffb339,
+    0 0 9px #ff6f00;
+  background: linear-gradient(white 30%, #fff5af80, transparent);
+  animation: eject calc(0.245s / var(--pace)) cubic-bezier(0.16, 0.93, 0.22, 1) both;
+}
+@keyframes eject {
+  0% {
+    opacity: 0.3;
+    transform: scale(0);
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.35);
+  }
+}
+@keyframes detent {
+  0% {
+    transform: translateY(0);
+  }
+  17% {
+    transform: translateY(10px) scaleY(0.94);
+  }
+  51% {
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: translateY(1.5px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes flare {
+  from {
+    opacity: 0.77;
+    transform: scaleY(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(1.6);
+  }
+}
+@keyframes pin-down {
+  0% {
+    transform: translateY(-10px);
+    filter: brightness(3);
+  }
+  28% {
+    transform: translateY(3px);
+  }
+  54% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.seating .reels:has(.seated) .cast-bronze {
+  animation: rail-settle calc(0.21s / var(--pace)) ease-out both;
+}
+@keyframes rail-settle {
+  11% {
+    transform: translateY(4px);
+  }
+  32% {
+    transform: translateY(-1px);
+  }
+  61% {
+    transform: translateY(1px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.spinning .animal,
+.seating .animal {
+  filter: drop-shadow(0 7px 4px #000a) brightness(0.81);
+}
+.spinning .arena .zodiac,
+.seating .arena .zodiac {
+  opacity: 1;
+  animation: wind-up calc(1.1s / var(--pace)) cubic-bezier(0.22, 0.8, 0.32, 1) both;
+}
+@keyframes wind-up {
+  from {
+    transform: rotate(-81deg) scale(0.94);
+  }
+  to {
+    transform: rotate(0) scale(1);
+  }
+}
+.spin-btn img.whirl {
+  animation: ratchet calc(1s / var(--pace)) cubic-bezier(0.33, 0.66, 0.17, 1) both;
+}
+@keyframes ratchet {
+  0% {
+    transform: rotate(20deg);
+  }
+  9% {
+    transform: rotate(-16deg) scale(0.94);
+  }
+  89% {
+    transform: rotate(366deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.combat .moves {
+  bottom: 25px;
+}
+.combat .lookup {
+  margin-top: 37px;
+}
+.combat .attack-btn {
+  height: 85px;
+}
+.attack-btn > small {
+  position: absolute;
+  width: 210px;
+  bottom: -17px;
+  left: 26px;
+  font: 17px var(--serif);
+  letter-spacing: 1px;
+  text-shadow: 0 0 7px #000;
+}
+.attack-btn.danger {
+  animation: danger-ink 1s ease-in-out infinite alternate;
+}
+@keyframes danger-ink {
+  to {
+    filter: drop-shadow(0 0 9px #f74335);
+  }
+}
+.red-ink,
+.duel.danger {
+  color: #ff845d;
+}
+.defended,
+.duel.good {
+  color: #86efca;
+}
+.combat .villain {
+  top: 15px;
+  width: 246px;
+  right: 24px;
+}
+.combat .villain .foe-name {
+  font-size: 45px;
+  line-height: 1.3;
+  margin: 3px 0 11px;
+  letter-spacing: 3px;
+}
+.combat .villain .hp {
+  margin-bottom: 13px;
+}
+.combat .villain .intent {
+  margin-top: 9px;
+}
+.villain .duel {
+  margin-top: 13px;
+  line-height: 1.45;
+}
+.villain .foretell {
+  font-size: 17px;
+  color: #c4bfae;
+  line-height: 1.35;
+  margin-top: 10px;
+}
+.combat .villain .enemy-skill,
+.combat .villain .alert {
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 7px 0;
+}
+.villain > .tip {
+  top: 46%;
+  left: -200px;
+  width: 260px;
+  transition: opacity 0.15s;
+}
+.sigil {
+  display: grid;
+  place-items: center;
+  font: 25px var(--brush);
+  letter-spacing: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--el);
+  border: 1px solid currentColor;
+  box-shadow: inset 0 0 11px color-mix(in srgb, var(--el), transparent 65%);
+  border-radius: 50%;
+  background: #131516;
+}
+.combat .receipt {
+  top: 14px;
+  width: 253px;
+  left: 26px;
+}
+.combat .receipt .shape-name {
+  line-height: 1.27;
+}
+.combat .meter {
+  height: 48px;
+}
+.combat .battle-goal {
+  position: absolute;
+  top: -24px;
+  left: 460px;
+  right: 460px;
+  font-size: 16px;
+  text-align: center;
+  color: #f2d29b;
+  letter-spacing: 2px;
+  z-index: 17;
+  background: linear-gradient(90deg, transparent, #0a1113ec 12% 88%, transparent);
+  pointer-events: none;
+}
+.game:has(.battle-goal) header .turn {
+  top: -8px;
+}
+.combat .skill-banner {
+  pointer-events: none;
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  font: 35px var(--brush);
+  color: #fffacf;
+  letter-spacing: 6px;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #201104ce 30% 70%, transparent);
+  padding: 6px 56px;
+  animation: announce calc(0.75s / var(--pace)) cubic-bezier(0.14, 0.92, 0.24, 1) both;
+}
+.combat.retaliation .skill-banner {
+  color: #ff9874;
+}
+@keyframes announce {
+  0% {
+    opacity: 0.6;
+    transform: translate(-50%, -9px) scale(1.7);
+  }
+  17%,
+  68% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.92);
+  }
+}
+.combat .callout {
+  white-space: nowrap;
+}
+.combat.striking .callout,
+.combat.retaliation .callout {
+  font-size: 80px;
+  color: #fff9dc;
+  text-shadow:
+    0 1px #ffd96b,
+    0 5px 0 #883505,
+    0 0 22px #ff7b11,
+    0 4px 2px #000;
+  animation: blow-number calc(0.57s / var(--pace)) cubic-bezier(0.15, 0.82, 0.22, 1) both;
+}
+.combat.retaliation .callout {
+  font-size: 58px;
+  color: #fff;
+}
+@keyframes blow-number {
+  0% {
+    transform: translate(-50%, -42%) scale(2);
+    opacity: 0.4;
+  }
+  15% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-50%, -62%) scale(1.08);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -91%) scale(0.92);
+    opacity: 0.15;
+  }
+}
+.game.simple .slag,
+.game.simple .window:before {
+  display: none;
+}
+.game.simple .skill-banner {
+  transform: translateX(-50%);
+}
+.game .target .option-row p {
+  line-height: 1.5;
+}
+.reel .tip {
+  bottom: calc(100% + 16px);
+}
+.game .hand .card:enabled:active {
+  transform: translate(var(--offset), -10px) scale(1.02) rotate(-2deg);
+}
+.game .hand .card {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 0.82, 0.18, 1.2),
+    filter 0.18s ease-out;
+}
+.hand .card:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+      110deg,
+      transparent 35%,
+      #ffedb830 45%,
+      #fff8 50%,
+      #ffe58c38 55%,
+      transparent 65%
+    )
+    0 0/300% 100%;
+  mix-blend-mode: plus-lighter;
+}
+.hand .card:enabled:hover:after {
+  animation: foil 0.55s ease-out;
+}
+@keyframes foil {
+  from {
+    opacity: 0.2;
+    background-position: 100% 0;
+  }
+  30% {
+    opacity: 0.64;
+  }
+  to {
+    opacity: 0;
+    background-position: 0% 0;
+  }
+}
+.spin-btn {
+  touch-action: none;
+}
+.spin-btn .ratchet-meter {
+  position: absolute;
+  pointer-events: none;
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 4px #ff8c14) drop-shadow(0 0 10px #d55b20);
+}
+.spin-btn.dragging {
+  animation: none;
+  cursor: grabbing;
+}
+.spin-btn.dragging .ratchet-meter {
+  opacity: calc(0.2 + var(--pressure, 0) * 0.8);
+}
+.spin-btn.dragging img {
+  transition: transform 0.092s cubic-bezier(0.19, 0.88, 0.35, 1);
+  transform: rotate(var(--torque, -14deg)) scale(0.96);
+}
+.spin-btn.dragging small {
+  font-size: 0;
+}
+.spin-btn.dragging small:before {
+  content: '松手转动';
+  font-size: 16px;
+  color: #fff1ac;
+}
+.combat:has(.spin-btn.dragging) .reels .axis {
+  filter: brightness(1.4);
+  box-shadow: 0 0 8px #d1822d;
+}
+.game .target .nudge-col button {
+  row-gap: 1px;
+  padding: 8px 12px;
+}
+.game .target .option-row p span {
+  font-size: 16px;
+}

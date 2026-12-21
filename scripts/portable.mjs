@@ -1,0 +1,59 @@
+// Pack the same tested Vite output for double-click play with no web server.
+// Binary assets are shared between element sources and CSS to keep only one
+// copy of each WebP. There are no remote requests or runtime module imports.
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+
+const read = (path) => readFileSync(path, 'utf8')
+const data = (file, mime) => 'data:' + mime + ';base64,' + readFileSync(file).toString('base64')
+const assets = Object.fromEntries(
+  readdirSync('dist/art', { recursive: true })
+    .filter((f) => f.endsWith('.webp'))
+    .map((f) => [f.replaceAll('\\', '/').slice(0, -5), data(join('dist/art', f), 'image/webp')]),
+)
+const entry = read('dist/index.html')
+const jsPath = entry.match(/<script[^>]* src="([^"]+\.js)"/)?.[1]
+const cssPath = entry.match(/<link rel="stylesheet"[^>]* href="([^"]+\.css)"/)?.[1]
+if (!jsPath || !cssPath) throw Error('Missing Vite entry')
+const js = read(join('dist', jsPath))
+const styles = read(join('dist', cssPath)).replace(/url\(([^)]+)\)/g, (original, path) => {
+  if (path.startsWith('#')) return original
+  if (path.endsWith('.woff2')) return 'url(' + data(join('dist', dirname(cssPath), path), 'font/woff2') + ')'
+  const key = path.split('/art/')[1]?.slice(0, -5)
+  if (!assets[key]) throw Error('Unknown stylesheet dependency ' + path)
+  return 'var(--image-' + key + ')'
+})
+const notices = [
+  'react',
+  'react-dom',
+  'scheduler',
+  'lucide-react',
+  '@fontsource/ma-shan-zheng',
+  '@fontsource/noto-serif-sc',
+]
+  .map((id) => id + '\n' + read(join('node_modules', id, 'LICENSE')))
+  .join('\n\n')
+writeFileSync('dist/LICENSES.txt', notices)
+const source = entry
+  .replace(/<link rel="(?:stylesheet|icon)"[^>]*>|<script[^>]*><\/script>/g, '')
+  .replace('</head>', () => '<style>' + styles + '</style></head>')
+  .replace(
+    '</body>',
+    () => `<script type="text/plain" id="licenses">${notices}</script>
+    <script>
+    window.shanhaiArt=${JSON.stringify(assets)}
+    for(const [key, value] of Object.entries(window.shanhaiArt)){
+      if(!key.includes('/'))document.documentElement.style.setProperty('--image-'+key,'url('+value+')')
+    }
+    </script>
+    <script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script></body>`,
+  )
+mkdirSync('builds', { recursive: true })
+writeFileSync('builds/山海造化轮.html', source)
+console.log(
+  '离线版已生成 · ' +
+    Object.keys(assets).length +
+    ' 张图 · ' +
+    (Buffer.byteLength(source) / 1048576).toFixed(1) +
+    ' MiB',
+)

@@ -1,0 +1,161 @@
+import { reapStrike, saveHand } from './roots'
+import { finishLocks, shadowIntent } from './bosses'
+import { reviveHp } from './clash'
+import { tideIndex } from './pressure'
+import { axisNames, recipes } from '../data'
+import type { BattleAction, BattleState, VisualEvent } from './battleTypes'
+import { canSpin, charm, playCard, spin, toggleLock } from './controls'
+import { recordStrike, speciesNameLimit, talents } from './progression'
+import { resolveAttack, phaseFloor } from './resolution'
+import { beginTurn, clearReels, makeSlot } from './setup'
+
+export { createBattle, nextBattle, startReel } from './setup'
+export { canSpin, cardCost } from './controls'
+export { preview, resolveAttack } from './resolution'
+export type { BattleAction, BattleState, BattleConfig, VisualEvent, Preview } from './battleTypes'
+
+function survive(s: BattleState, events: VisualEvent[]) {
+  if (s.hp > 0) return true
+  if (s.relics.includes('stone') && !s.revived) {
+    s.revived = true
+    if (s.campaign) {
+      s.relics.splice(s.relics.indexOf('stone'), 1)
+      s.log.unshift('女娲补天石碎裂，护住一命')
+    }
+    s.freeLocks += s.pins.length
+    s.pins = []
+    for (const r of s.reels) r.locked = false
+    events.push({ type: 'revive' })
+    spin(s, events, true)
+    // Finish the rescue at the advertised HP, even if its free spin landed
+    // on a cursed bone. A preview must not have to inspect a future roll.
+    s.hp = reviveHp(s)
+    if (s.hp > 0) return true
+  }
+  s.hp = 0
+  s.phase = 'lost'
+  s.pendingSpecies = null
+  events.push({ type: 'lost' })
+  return false
+}
+
+function attack(s: BattleState, events: VisualEvent[]) {
+  if (s.enemyId === 'fox') {
+    charm(s, events)
+    if (!survive(s, events)) return
+  }
+  const { result, next, curse } = resolveAttack(s)
+  const { formation, hpDamage, shield, enemyShieldAfter, healing, selfDamage, devoured } = result
+  s.next = next
+  reapStrike(s, result)
+  s.curse = curse
+  if (formation.recipeId) events.push({ type: 'seal', text: recipes[formation.recipeId].sealText })
+  else if (formation.kind === 'custom') events.push({ type: 'seal', text: formation.name })
+  if (result.clash.interrupted && hpDamage < s.enemyHp) events.push({ type: 'seal', text: '破招' })
+  if (devoured) events.push({ type: 'devour', amount: devoured })
+  const floor = phaseFloor(s)
+  s.enemyHp = Math.max(0, s.enemyHp - hpDamage)
+  const mirror = floor > 0 && s.enemyHp === floor
+  if (mirror) {
+    s.stage++
+    if (s.stage === 2) s.shadow = structuredClone(s.reels)
+  }
+  s.enemyShield = enemyShieldAfter
+  s.shield = shield
+  s.hp = Math.min(s.maxHp, s.hp + healing - selfDamage)
+  events.push({ type: 'strike', result })
+  s.log.unshift('第' + s.turn + '回合 · ' + formation.name + ' · 伤害 ' + hpDamage + ' · 护盾 ' + shield)
+  recordStrike(s, result, events)
+  if (!survive(s, events)) return
+  if (s.enemyHp === 0) {
+    s.captive = {}
+    s.swallowed = 0
+    clearReels(s.reels)
+    s.phase = 'won'
+    events.push({ type: 'won' })
+    return
+  }
+  const { intent, enemyId: id } = s
+  if (id === 'xingtian' && s.stage === 1 && s.enemyHp <= s.enemyMaxHp / 2) {
+    s.stage = 2
+    s.enemyShield += 80
+    events.push({ type: 'stage' })
+  }
+  for (const hit of result.clash.hits) {
+    s.hp -= hit.damage
+    s.shield -= hit.blocked
+    events.push({ type: 'enemy', ...hit })
+  }
+  if (!result.stunned) s.enemyShield += intent.shield
+  if (id === 'xingxing' && result.clash.loss) next.spins--
+  if (!result.stunned && (id === 'gudiao' || id === 'gudiaoElite') && s.turn % 2 === 0) {
+    s.reels[1].slots.push(makeSlot('rot-' + s.turn, 'rot'))
+  }
+  saveHand(s)
+  for (const r of s.reels) {
+    if (r.brokenTurns) r.brokenTurns--
+  }
+  finishLocks(s, hpDamage, events, result.stunned)
+  if (s.campaign && id === 'gonggong' && !result.stunned) {
+    const axis = s.reels[tideIndex(s.turn)]
+    if (!axis.locked) {
+      axis.brokenTurns = 1
+      events.push({ type: 'seal', text: '封' + axisNames[axis.axis] })
+    }
+  }
+  if (!result.stunned && id === 'xingtian' && s.stage === 1 && s.turn % 4 === 0) s.reels[0].brokenTurns = 1
+  if (s.hp <= 0 && (s.revived || !s.relics.includes('stone'))) {
+    survive(s, events)
+    return
+  }
+  beginTurn(s)
+  if (mirror) events.push({ type: 'stage' }, { type: 'seal', text: s.stage === 2 ? '七窍开' : '重镜' })
+  if (mirror && s.stage === 2 && s.lamp) {
+    s.lamp = false
+    s.hand.push('pick')
+    s.costs.push(0)
+    s.freeLocks++
+    s.log.unshift('照影灯 · 获得零费偷天换日、锁魂钉 +1')
+    events.push({ type: 'seal', text: '照影' })
+  }
+  if (s.shadow.length) shadowIntent(s, mirror && s.stage === 2, next.weak)
+  if (s.reversed && s.turn === 2) events.push({ type: 'seal', text: '天倾' })
+  events.push({ type: 'turn' })
+  survive(s, events)
+}
+
+export function combatReducer(state: BattleState, action: BattleAction): [BattleState, VisualEvent[]] {
+  const unchanged: [BattleState, VisualEvent[]] = [state, []]
+  if (state.pendingSpecies) {
+    if (action.type !== 'promote' || !Object.hasOwn(talents, action.talent)) return unchanged
+    const s = structuredClone(state)
+    const record = s.customSpecies[state.pendingSpecies]
+    record.bonusTalentId = action.talent
+    record.isPromoted = true
+    record.name = action.name.trim().slice(0, speciesNameLimit) || record.name
+    s.pendingSpecies = null
+    return [s, [{ type: 'seal', text: record.name }]]
+  }
+  if (action.type === 'promote' || (action.type !== 'spin' && state.phase !== 'modify')) return unchanged
+  const s = structuredClone(state)
+  const events: VisualEvent[] = []
+  switch (action.type) {
+    case 'spin':
+      if (!canSpin(s)) return unchanged
+      spin(s, events)
+      break
+    case 'lock':
+      if (!toggleLock(s, action.reel, events)) return unchanged
+      break
+    case 'card':
+      if (!playCard(s, action, events)) return unchanged
+      break
+    case 'attack':
+      attack(s, events)
+      return [s, events]
+    default:
+      return unchanged
+  }
+  survive(s, events)
+  return [s, events]
+}

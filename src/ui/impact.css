@@ -1,0 +1,30 @@
+.arena > .impact,
+.arena > .impact-halo {
+  position: absolute;
+  inset: 0;
+  width: 1600px;
+  height: 460px;
+  z-index: 4;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent 14%, #000 23% 79%, transparent 87%),
+    linear-gradient(transparent 0%, #000 7% 77%, transparent 93%);
+  mask-composite: intersect;
+}
+.arena > .impact-halo {
+  mix-blend-mode: plus-lighter;
+}
+.game.simple .arena > .impact {
+  display: block;
+  opacity: 0.54;
+}
+.combat:is(.striking, .retaliation) .animal .creature,
+.combat:is(.striking, .retaliation) .foe img {
+  animation-play-state: paused;
+}
+.combat:is(.striking, .retaliation) :is(.animal, .foe) {
+  will-change: transform;
+}
+.combat:is(.striking, .retaliation) .arena :is(.animal, .foe) {
+  animation: none;
+}

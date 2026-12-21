@@ -1,0 +1,92 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createBattle, nextBattle, combatReducer, preview } from '../src/engine/combatReducer'
+import { journeyReducer, createJourney } from '../src/engine/journey'
+import { offerings } from '../src/data/journey'
+import { bloodCost } from '../src/engine/pressure'
+
+test('延寿首卷免费，后两卷需要支付妖丹，余额不足不消费', () => {
+  const j = createJourney({ seed: 32 })
+  const early = journeyReducer(j, { type: 'choose', index: 1 })
+  assert.equal(early.battle.maxHp, j.battle.maxHp + 10)
+  assert.equal(early.gold, j.gold)
+  j.act = 2
+  j.gold = 89
+  assert.equal(journeyReducer(j, { type: 'choose', index: 1 }), j)
+  j.gold = 91
+  assert.equal(journeyReducer(j, { type: 'choose', index: 1 }).gold, 1)
+})
+
+test('终卷灯只能在最终祭坛购买一次，开镜补一枚钉与一张零费牌', () => {
+  const j = createJourney({ seed: 124 })
+  j.gold = offerings.lampPrice
+  j.scene = 'altar'
+  const cmd = { type: 'lamp' } as const
+  assert.equal(journeyReducer(j, cmd), j)
+  j.act = 4
+  j.gold--
+  assert.equal(journeyReducer(j, cmd), j)
+  j.gold++
+  const lamp = journeyReducer(j, cmd)
+  assert.equal(lamp.gold, 0)
+  assert.equal(journeyReducer(lamp, cmd), lamp)
+  const opening = nextBattle(lamp.battle, 'chaos')
+  opening.phase = 'modify'
+  opening.spell.attack = 40000
+  opening.spell.shield = 200
+  const normal = combatReducer({ ...opening, lamp: false }, { type: 'attack' })[0]
+  const lit = combatReducer(opening, { type: 'attack' })[0]
+  assert.equal(lit.stage, 2)
+  assert.equal(lit.lamp, false)
+  assert.deepEqual(lit.hand, [...normal.hand, 'pick'])
+  assert.equal(lit.costs.at(-1), 0)
+  assert.equal(lit.freeLocks, normal.freeLocks + 1)
+})
+
+test('锁同形可破镜，需承担同位反噬。翼与象不能充作锚点', () => {
+  const b = createBattle({ seed: 103, enemyId: 'chaos', campaign: true })
+  b.phase = 'modify'
+  b.stage = 2
+  b.shadow = structuredClone(b.reels)
+  const early = preview(b)
+  assert.equal(early.clash.recoil, 30)
+  assert.equal(early.stunned, false)
+  b.reels[0].locked = true
+  const solved = preview(b)
+  assert.equal(solved.stunned, true)
+  assert.equal(solved.clash.recoil, 30)
+  assert.equal(solved.clash.incoming, 0)
+  assert.equal(solved.xMult, early.xMult * 5)
+  b.reels[0].currentIndex = 2
+  assert.equal(preview(b).stunned, false)
+  assert.equal(preview(b).clash.recoil, 20)
+})
+
+test('首领每回合两张后反噬，计入预估，不重复扣气运', () => {
+  for (const campaign of [false, true]) {
+    let s = createBattle({ seed: 1, enemyId: 'gonggong', campaign, deck: ['nudge', 'nudge', 'nudge'] })
+    s.phase = 'modify'
+    s.energy = 3
+    s.spell.shield = 200
+    s.reels[0].locked = true
+    for (let i = 0; i < 3; i++) {
+      s = combatReducer(s, { type: 'card', reel: 0, index: 0, direction: 1 })[0]
+      assert.equal(bloodCost(s), campaign && i === 2 ? 8 : 0)
+    }
+    const p = preview(s)
+    const next = combatReducer(s, { type: 'attack' })[0]
+    assert.equal(next.hp, p.clash.hpAfter)
+    assert.equal(bloodCost(next), 0)
+  }
+})
+
+test('归脉每场只在首次带进化部位出击时回复', () => {
+  const b = createBattle({ seed: 22, enemyId: 'gonggong', campaign: true, arts: ['pulse'] })
+  b.phase = 'modify'
+  b.reels[0].slots[0].partId = 'fuzhuHead'
+  assert.equal(preview(b).healing, 2)
+  const next = combatReducer(b, { type: 'attack' })[0]
+  assert.equal(next.pulsed, true)
+  assert.equal(preview({ ...b, pulsed: true }).healing, 0)
+  assert.equal(nextBattle(next, 'luwu').pulsed, undefined)
+})

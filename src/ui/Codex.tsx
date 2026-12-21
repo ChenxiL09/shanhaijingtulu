@@ -1,0 +1,249 @@
+import { useState } from 'react'
+import { BookOpen, Check, ChevronRight, Feather, Flame, PenLine, Shield, Waves } from 'lucide-react'
+import { machines, parts, recipes } from '../data'
+import { talentBonus } from '../data/naming'
+import type { BattleAction, BattleState, SpeciesRecord } from '../engine/battleTypes'
+import { currentPart, matchesRecipe, valid, spiritMultiplier } from '../engine/evaluator'
+import { speciesLore, spiritGoal, talents, speciesNameLimit } from '../engine/progression'
+import type { TrueSpiritRecipe } from '../types/game'
+import { Corners, Creature, Zodiac, partArt } from './Art'
+import './codex.css'
+
+type Talent = keyof typeof talents
+const marks = { soul: Waves, blood: Flame, armor: Shield }
+const axes = ['head', 'body', 'tail'] as const
+
+function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecipe }) {
+  const [reading, read] = useState(false)
+  const spirit = state.spirits[recipe.id]
+  const mult = spiritMultiplier(recipe, spirit?.level ?? 1)
+  const visible = state.phase === 'modify' && !state.reels.some((r) => r.blinded)
+  const complete = visible && matchesRecipe(state.reels, recipe.id)
+  const sealed = state.enemyId === 'chaos' && state.stage === 1
+  const pieces = axes.map((axis, i) => {
+    const ids = recipe.requiredPartIds[axis]
+    const r = state.reels[i]
+    const p = visible && valid(r) ? currentPart(r) : null
+    const matched = p && ids.some((id) => id === p.id || id === p.parentId)
+    return { ids, matched, wild: complete && !matched && r.tempWildThisTurn }
+  })
+
+  return (
+    <article className={'cx-recipe cx-' + recipe.id + (spirit ? ' awakened' : '')}>
+      <button
+        className="cx-plate"
+        aria-pressed={reading}
+        aria-label={recipe.name + '志异'}
+        onClick={() => read(!reading)}
+      >
+        <Zodiac />
+        <Creature ids={pieces.map((p) => p.ids[0])} spirit={recipe.id} />
+        {reading && <span className="cx-verse">{recipe.loreText.replace('。', '。\n')}</span>}
+        <BookOpen size={19} />
+      </button>
+      <div className="cx-heading">
+        {recipe.name}
+        <b>×{mult.toFixed(1)}</b>
+      </div>
+      <div className="cx-parts">
+        {pieces.map(({ ids, matched, wild }) => (
+          <div key={ids[0]} className={matched || wild ? 'fits' : ''}>
+            <div className="cx-icon" title={wild ? '百变画皮替代' : undefined}>
+              <span className={'art-' + ids[0]}>
+                <img src={partArt(ids[0])} alt="" />
+              </span>
+              {(matched || wild) && <Check aria-label={wild ? '画皮替代' : '已匹配'} size={18} />}
+            </div>
+            {parts[ids[0]].name}
+            {ids.slice(1).map((id) => (
+              <small key={id}>或{parts[id].name}</small>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p>
+        {(state.campaign && recipe.id === 'fuzhu'
+          ? '回复 4 点气运，敌方下回合攻击减半。'
+          : recipe.description
+        )
+          .split(/(?<=，)/)
+          .map((sentence) => (
+            <span key={sentence}>{sentence}</span>
+          ))}
+      </p>
+      <div className="cx-status">
+        {spirit ? <strong>已觉醒 · {spirit.level} 阶</strong> : '未觉醒'}
+        <span aria-label={'升阶进度 ' + (spirit?.uses ?? 0) + '/' + spiritGoal}>
+          {Array.from({ length: spiritGoal }, (_, i) => (
+            <i className={i < (spirit?.uses ?? 0) ? 'filled' : ''} key={i} />
+          ))}
+        </span>
+      </div>
+      {complete && <div className="cx-stamp">{sealed ? '封禁' : '相合'}</div>}
+      <Corners />
+    </article>
+  )
+}
+
+function Species({ state, entries }: { state: BattleState; entries: SpeciesRecord[] }) {
+  const [signature, select] = useState('')
+  const record = entries.find((entry) => entry.signatureHash === signature) ?? entries[0]
+  const goal = Math.max(
+    2,
+    machines[state.machineId].promotionCount - Number(state.arts?.includes('kin') ?? false),
+  )
+  if (!record)
+    return (
+      <div className="cx-empty">
+        <Feather size={68} strokeWidth={1.2} />
+        <strong>此卷尚待落笔</strong>
+        <span>以同一组首、躯、尾出击 {goal} 次，即可为异种赐名，选取天赋。</span>
+        <small>上古真灵、断首与废槽不计入异种。</small>
+      </div>
+    )
+
+  const talent = talents[record.bonusTalentId as Talent]
+  return (
+    <div className="cx-entries">
+      <div className="cx-index">
+        {entries.map((entry) => (
+          <button
+            key={entry.signatureHash}
+            aria-pressed={entry === record}
+            onClick={() => select(entry.signatureHash)}
+          >
+            <Creature ids={entry.partIds} />
+            <span>
+              {entry.name}
+              <small>{entry.isPromoted ? '自创真灵' : '出击 ' + entry.strikeCount + ' / ' + goal}</small>
+            </span>
+            <ChevronRight size={20} />
+          </button>
+        ))}
+      </div>
+      <article key={record.signatureHash} className="cx-folio">
+        <div className="cx-portrait">
+          <Zodiac />
+          <Creature ids={record.partIds} />
+        </div>
+        <div className="cx-manuscript">
+          <div className="cx-inscription">
+            <i className="seal">{record.isPromoted ? '真灵' : '异种'}</i>
+            {record.name}
+          </div>
+          <div className="cx-origin">{record.partIds.map((id) => parts[id].name).join('　·　')}</div>
+          <p>{speciesLore(record)}</p>
+          <div className="cx-history">
+            出击 <b>{record.strikeCount}</b> 次　 最高伤害 <b>{record.maxDamageDealt}</b>
+          </div>
+          <div className="cx-gift">
+            {talent ? (
+              <>
+                <strong>
+                  {talent.name}　×{(talentBonus.mult + (record.growth ?? 0)).toFixed(1)}
+                </strong>
+                {talent.description}
+              </>
+            ) : (
+              <>再以此形出击 {goal - record.strikeCount} 次，即可晋升真灵。</>
+            )}
+          </div>
+        </div>
+        <Corners />
+      </article>
+    </div>
+  )
+}
+
+export function Codex({ state }: { state: BattleState }) {
+  const [custom, showCustom] = useState(false)
+  const entries = Object.values(state.customSpecies).sort(
+    (a, b) =>
+      Number(b.isPromoted) - Number(a.isPromoted) ||
+      b.strikeCount - a.strikeCount ||
+      b.maxDamageDealt - a.maxDamageDealt,
+  )
+  return (
+    <div className="cx-book">
+      <nav className="cx-nav" aria-label="图鉴分卷">
+        <button aria-pressed={!custom} onClick={() => showCustom(false)}>
+          <BookOpen /> 上古真灵
+        </button>
+        <button aria-pressed={custom} onClick={() => showCustom(true)}>
+          <Feather /> 自创异种 <small>{entries.length}</small>
+        </button>
+      </nav>
+      {custom ? (
+        <Species state={state} entries={entries} />
+      ) : (
+        <>
+          <div className="cx-scrolls">
+            {Object.values(recipes).map((recipe) => (
+              <Recipe key={recipe.id} recipe={recipe} state={state} />
+            ))}
+          </div>
+          <div className="cx-legend">
+            <span>
+              <Check size={19} /> 当前相合的部位，进化后仍可用
+            </span>
+            <span>以真灵击败敌人或累计出击 {spiritGoal} 次，即可升阶。</span>
+            <span>
+              <BookOpen size={19} /> 点兽影读志异
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Promote({ state, play }: { state: BattleState; play: (action: BattleAction) => void }) {
+  const record = state.pendingSpecies ? state.customSpecies[state.pendingSpecies] : null
+  const [name, rename] = useState(record?.name ?? '')
+  if (!record) return null
+  return (
+    <div className="cx-promote">
+      <div className="cx-birth">
+        <div className="cx-portrait">
+          <Zodiac />
+          <Creature ids={record.partIds} />
+        </div>
+        <div>
+          <div className="cx-witness">同形出击 {record.strikeCount} 次　·　真灵初成</div>
+          <label>
+            <PenLine size={23} />
+            <input
+              value={name}
+              onChange={(e) => rename(e.target.value)}
+              aria-label="真灵名"
+              maxLength={speciesNameLimit}
+              placeholder={record.name}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </label>
+          <div className="cx-origin">{record.partIds.map((id) => parts[id].name).join('　·　')}</div>
+        </div>
+      </div>
+      <div className="cx-invite">赐名后，择一项冠名天赋</div>
+      <div className="cx-talents">
+        {(Object.keys(talents) as Talent[]).map((id) => {
+          const Mark = marks[id]
+          return (
+            <button
+              key={id}
+              className={'cx-' + id}
+              onClick={() => play({ type: 'promote', name: name.trim() || record.name, talent: id })}
+            >
+              <Corners />
+              <strong>
+                <Mark size={32} />
+                {talents[id].name}
+              </strong>
+              <span>{talents[id].description}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
