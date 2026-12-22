@@ -506,29 +506,6 @@ header:has(.root-button) .relics {
   margin: 12px auto;
 }
 
-.reels:has(.rolling.suspense) {
-  z-index: 9;
-  animation: listen-in calc(1.18s / var(--pace)) cubic-bezier(0.2, 0.87, 0.24, 1) both;
-}
-@keyframes listen-in {
-  0% {
-    transform: scale(1);
-  }
-  65% {
-    transform: scale(1.078);
-    filter: drop-shadow(0 0 15px #d39f4f88);
-  }
-  94% {
-    transform: scale(1.075);
-  }
-  100% {
-    transform: scale(1.015);
-  }
-}
-.game.simple .reels {
-  animation: none;
-}
-
 .workshop .disrobe {
   padding-inline: 11px;
   margin-right: 7px;

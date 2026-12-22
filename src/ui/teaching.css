@@ -212,32 +212,6 @@ header .laws {
 .game header .turn {
   pointer-events: none;
 }
-.game .combat .villain {
-  top: 15px;
-  width: 253px;
-  right: 26px;
-}
-.game .villain .hp {
-  margin: 6px 0 10px;
-}
-.game .enemy-skill {
-  margin: 6px 0;
-  font-size: 16px;
-  color: #ecd29f;
-  background: #141311cf;
-  border-block: 1px solid #b8884a59;
-  padding: 4px 0;
-}
-.game .villain :is(.alert, .duel, .foretell) {
-  margin-top: 6px;
-  font-size: 16px;
-}
-.combat .attack-btn:enabled {
-  box-shadow: 0 0 19px #d99e433b;
-}
-.game .spin-btn:enabled img {
-  filter: drop-shadow(0 0 12px #cfa056a1);
-}
 .game .machines button {
   padding: 13px 11px;
   gap: 7px;

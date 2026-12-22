@@ -30,8 +30,7 @@ const themes: Record<AttackKind, keyof typeof pigment> = {
 
 type Props = { motion: Motion; speed: number; state: BattleState; simple?: boolean; intensity?: number }
 
-// Animate only the wrappers. The sprites keep their existing independent
-// sockets, ground positions and idle animation on either side of a strike.
+// The camera, bodies and socket joints share the contact and release poses.
 function choreograph(
   arena: HTMLElement,
   ink: Ink,
@@ -78,19 +77,6 @@ function choreograph(
     frame(0.86),
     frame(1),
   ]
-  // Both readouts are nested in the moving arena. Cancel the camera around
-  // the same pivot so names and health bars stay legible at peak zoom.
-  const stationary = Array.from(arena.querySelectorAll<HTMLElement>('.receipt, .villain'), (panel) => {
-    const transformOrigin = `${arena.offsetWidth / 2 - panel.offsetLeft}px ${arena.offsetHeight / 2 - panel.offsetTop}px`
-    return panel.animate(
-      camera.map(({ offset, transform }) => ({
-        offset,
-        transformOrigin,
-        transform: new DOMMatrix(transform).inverse().toString(),
-      })),
-      timing,
-    )
-  })
   return [
     source
       ?.querySelector('.joint-neck')
@@ -130,28 +116,40 @@ function choreograph(
       ],
       timing,
     ),
-    target?.animate(
-      [
-        { offset: 0, filter: 'none' },
-        { offset: contact, filter: 'none' },
-        { offset: contact + 0.008, filter: 'brightness(3.7) saturate(0)' },
-        { offset: release, filter: 'brightness(2.3) saturate(.65)' },
-        { offset: release + 0.08, filter: 'brightness(1.2) saturate(1.45)' },
-        { offset: 0.83, filter: 'none' },
-        { offset: 1, filter: 'none' },
-      ],
-      timing,
-    ),
+    source
+      ?.querySelector('.joint-tail')
+      ?.animate(
+        [
+          { transform: 'rotate(0deg)' },
+          { offset: contact * 0.85, transform: 'rotate(12deg)' },
+          { offset: release, transform: 'rotate(-8deg)' },
+          { transform: 'rotate(0deg)' },
+        ],
+        timing,
+      ),
+    source
+      ?.querySelector('.joint-wing')
+      ?.animate(
+        [
+          { transform: 'rotate(0deg)' },
+          { offset: contact * 0.65, transform: 'rotate(12deg)' },
+          { offset: contact, transform: 'rotate(-18deg)' },
+          { offset: release, transform: 'rotate(-18deg)' },
+          { transform: 'rotate(0deg)' },
+        ],
+        timing,
+      ),
     arena.animate(camera, timing),
-    ...stationary,
   ]
 }
 
 export function Impact({ motion, state, speed, simple = false, intensity = 1 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const halo = useRef<HTMLCanvasElement>(null)
-  const scratch = useRef<HTMLCanvasElement>()
+
   const { cue, result, incoming: counter } = motion
+  // Scale the ink backing store independently of the DOM and the actors.
+  const compact = window.matchMedia('(pointer:coarse)').matches
+  const width = compact ? 960 : 1440
   useLayoutEffect(() => {
     const el = canvas.current
     const seal = cue === 'seal-hit',
@@ -160,19 +158,11 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
     const arena = el.parentElement
     const ctx = el.getContext('2d')
     if (!ctx || !arena) return
-    const bloom = halo.current?.getContext('2d')
+    ctx.setTransform(width / 1600, 0, 0, width / 1600, 0, 0)
     const { hit, total } = impactTiming(cue, result, state)
     const level = incoming || seal ? 0 : grade(state, result)
     const kind = level === 1 ? 'claw' : attackKind(state, incoming, result)
     const simpleMode = simple || intensity <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Downsample only the programmatic ink layer, never a game sprite. A
-    // separate additive pass lets light spill over the scene behind it.
-    if (!scratch.current) {
-      scratch.current = document.createElement('canvas')
-      scratch.current.width = 320
-      scratch.current.height = 92
-    }
-    const blur = scratch.current.getContext('2d')
     const heavy =
       level >= 3 ||
       !!(incoming
@@ -214,12 +204,13 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
     })
     const stop = cue === 'pursuit' ? 39 : level === 4 ? 131 : level === 3 ? 108 : heavy ? 96 : 62
     const actors = seal || simpleMode ? [] : choreograph(arena, ink, hit, total, speed, stop, level)
-    const start = performance.now()
+    const start = motion.startedAt ?? performance.now()
+    const elapsed = Math.max(0, performance.now() - start)
+    for (const actor of actors) if (actor) actor.currentTime = elapsed
     let handle = 0
     const paint = (now: number) => {
-      const ms = (now - start) * speed
+      const ms = Math.max(0, (now - start) * speed)
       ctx.clearRect(0, 0, 1600, 460)
-      bloom?.clearRect(0, 0, 320, 92)
       if (ms >= total) return
       ink.pre = clamp(ms / hit)
       ink.post = clamp((ms - hit - stop) / (total - hit - stop))
@@ -253,14 +244,6 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       }
       if (ms >= hit) burst(ink, seal, simpleMode)
       ctx.restore()
-      if (!simpleMode && blur && bloom) {
-        blur.clearRect(0, 0, 320, 92)
-        blur.drawImage(el, 0, 0, 320, 92)
-        bloom.filter = 'blur(3px)'
-        bloom.globalAlpha = 0.48 * ink.intensity
-        bloom.drawImage(blur.canvas, 0, 0)
-        bloom.filter = 'none'
-      }
       handle = requestAnimationFrame(paint)
     }
     handle = requestAnimationFrame(paint)
@@ -268,19 +251,18 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       cancelAnimationFrame(handle)
       actors.forEach((actor) => actor?.cancel())
       ctx.clearRect(0, 0, 1600, 460)
-      bloom?.clearRect(0, 0, 320, 92)
     }
     // A caption or HP update replaces the visible battle during hit stop.
     // Keep the original pose and clock until the cue itself changes.
-  }, [cue, speed, result, counter, simple, intensity])
+  }, [cue, speed, result, counter, simple, intensity, width])
   const counterBeat =
     motion.beat?.kind === 'counter' || motion.beat?.kind === 'strike'
       ? result?.steps.find((step) => step.kind === 'counter')
       : undefined
   return (
     <>
-      <canvas ref={canvas} className="impact" width="1600" height="460" aria-hidden />
-      <canvas ref={halo} className="impact-halo" width="320" height="92" aria-hidden />
+      <canvas ref={canvas} className="impact" width={width} height={(width * 460) / 1600} aria-hidden />
+
       {motion.sun && <HeavenLight state={state} speed={speed} simple={simple || intensity <= 0} />}
       {counterBeat && (
         <div className={'element-sever' + (result?.clash.interrupted ? ' interrupt' : '')}>

@@ -3,15 +3,16 @@
   mask-image: linear-gradient(black 65%, transparent);
   border-radius: 3px;
 }
-.hand .card .spell-note {
-  display: none;
+.hand .spell-note {
   position: absolute;
-  bottom: calc(100% + 208px);
-  left: calc(50% - var(--offset) / 1.04);
+  z-index: 12;
+  bottom: calc(100% + 251px);
+  left: 50%;
   transform: translateX(-50%);
-  white-space: nowrap;
+  white-space: pre;
+  text-align: center;
   width: max-content;
-  font: 16px/1.25 var(--serif);
+  font: 20px/1.45 var(--serif);
   color: var(--ivory);
   text-shadow: 0 2px 3px #000;
   padding: 8px 44px;
@@ -21,16 +22,13 @@
   border-image: linear-gradient(90deg, transparent, #b89b6e 19% 81%, transparent) 1;
   pointer-events: none;
 }
-.hand .card .spell-note.denied {
+.hand .spell-note.denied {
   color: #e5c697;
 }
-.hand .card .spell-note b {
+.hand .spell-note b {
   color: var(--gold);
   margin-right: 18px;
   font-weight: 400;
-}
-.hand .card:is(:hover, :focus-visible) .spell-note {
-  display: block;
 }
 .option-row button .arcana-roll {
   font-size: 15px;
@@ -45,53 +43,6 @@
   left: 8px;
   right: 8px;
 }
-/* Keep the bottom lock ledge readable even while inspecting a card. */
-.hand-area .hand .card:is(:hover, :focus-visible) {
-  transform: translate(var(--offset), -5px) scale(1.04);
-}
-.combat:has(.tilted) .hand .card .spell-note {
-  bottom: calc(100% + 270px);
-}
-
-/* Hit areas stay put even when the focus card lifts over its neighbour. */
-.hand .grip {
-  position: absolute;
-  left: calc(50% + var(--offset) - 85px);
-  top: 2px;
-  width: var(--grip);
-  height: 218px;
-  overflow: visible;
-}
-.hand .grip > .card {
-  display: block;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  transform: translateY(var(--dip)) rotate(var(--turn));
-}
-/* One button owns the exposed interval, including the visible title.
-   Raising a card must not move the adjacent cards' hit targets. */
-.hand .grip:last-child {
-  width: 170px;
-}
-.game .grip:is(:hover, :focus-visible) > .card {
-  z-index: 12;
-  transform: translateY(-6px) scale(1.04);
-  filter: brightness(1.07);
-  box-shadow:
-    0 0 0 2px var(--gold),
-    0 0 23px #e5bf8677;
-}
-.game .grip:enabled:active > .card {
-  transform: translateY(-4px) scale(1) rotate(-1deg);
-}
-.game .grip:is(:hover, :focus-visible) .spell-note {
-  display: block;
-}
-.game .grip:enabled:hover > .card:after {
-  opacity: 1;
-}
-
 /* 淬炼印只包裹卡面，不改变相邻手牌的悬停和触摸区域。 */
 .card:has(.tempered-title) {
   outline: 2px solid #cfa462;
@@ -117,56 +68,6 @@
     bold 22px/18px var(--serif),
     serif;
   text-shadow: 0 1px 1px #301003;
-}
-
-/* Dense hands use a vertical title on the exposed part of each paper slip. */
-.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-title {
-  writing-mode: vertical-rl;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: row;
-  gap: 4px;
-  top: 56px;
-  left: calc(var(--grip) / 2 - 18px);
-  width: 32px;
-  height: 149px;
-  background:
-    linear-gradient(90deg, #70441a30, transparent 14% 88%, #70441a20),
-    linear-gradient(#c9af87f0, #f6e7c7 36%, #c6af8af5);
-  border: 1px solid #80532180;
-  outline: 1px solid #d9bd919e;
-  outline-offset: 1px;
-  box-shadow: 0 2px 5px #27170955;
-  color: #301f14;
-  text-shadow: 0 1px #ffefcdbb;
-  font-size: 23px;
-  line-height: 30px;
-  white-space: nowrap;
-}
-.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-title em {
-  flex: none;
-  writing-mode: horizontal-tb;
-  margin: 0;
-}
-.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .card-info {
-  visibility: hidden;
-}
-.hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .cost {
-  left: calc(var(--grip) / 2 - 24px);
-}
-.game .hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .tax-tag {
-  top: 31px;
-  left: calc(var(--grip) / 2 - 19px);
-  width: 34px;
-  white-space: nowrap;
-  font-size: 0;
-  line-height: 17px;
-  padding: 0;
-}
-.game .hand:has(.grip:nth-child(6)) .grip:not(:last-child, :hover, :focus-visible) .tax-tag:after {
-  content: '+1';
-  font: bold 15px/17px var(--serif);
 }
 
 .game .card {

@@ -141,196 +141,212 @@ const feet: Record<string, [number, number, number, number]> = {
   rot: [155, 344, 348, 347],
 }
 
-export function Creature({
-  ids,
-  broken = false,
-  spirit,
-  moodState,
-  tier = 0,
-}: {
-  ids: string[]
-  broken?: boolean
-  spirit?: string
-  moodState?: string
-  tier?: number
-}) {
-  const prefix = useId()
-  const [head, body, tail, wing, aura] = ids
-  const torso = moltNames[body] ? parts[body].parentId! : parts[body]?.assetKey
-  const { headAnchor, tailAnchor, wingAnchor, ink } = skeletons[torso] ?? skeletons.sheep
-  const { x: hx, y: hy } = headAnchor
-  const [bx, by, fx, fy] = feet[torso] ?? feet.sheep
-  const rank = tier
-    ? Math.min(
-        4,
-        Math.max(Math.floor(tier), spirit ? 3 : ids.some((id) => parts[id]?.tier === 'evolved') ? 2 : 1),
-      )
-    : 0
-  const cub = rank === 1
-  const scale = [1, 0.68, 0.87, 0.98, 1.055][rank]
-  const color = jewel[parts[aura || head].element]
-  const long = ['deer', 'snake', 'marsh', 'fuzhuHead', 'dragonHead', 'xiangliuHead', 'moonFox'].includes(
-    moltNames[head] ? parts[head].parentId! : parts[head]?.assetKey,
-  )
-  const img = (id: string, x: number, y: number, width: number, height: number) =>
-    id && (
-      <image
-        href={partArt(id)}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        preserveAspectRatio="none"
-        className={'slice art-' + id + ' tier-' + parts[id].tier}
-      />
+export const Creature = memo(
+  function Creature({
+    stage = false,
+    ids,
+    broken = false,
+    spirit,
+    moodState,
+    tier = 0,
+  }: {
+    stage?: boolean
+    ids: string[]
+    broken?: boolean
+    spirit?: string
+    moodState?: string
+    tier?: number
+  }) {
+    const prefix = useId()
+    const [head, body, tail, wing, aura] = ids
+    const torso = moltNames[body] ? parts[body].parentId! : parts[body]?.assetKey
+    const { headAnchor, tailAnchor, wingAnchor, ink } = skeletons[torso] ?? skeletons.sheep
+    const { x: hx, y: hy } = headAnchor
+    const [bx, by, fx, fy] = feet[torso] ?? feet.sheep
+    const rank = tier
+      ? Math.min(
+          4,
+          Math.max(Math.floor(tier), spirit ? 3 : ids.some((id) => parts[id]?.tier === 'evolved') ? 2 : 1),
+        )
+      : 0
+    const cub = rank === 1 && !stage
+    const scale = stage ? [1, 0.96, 0.98, 1, 1.02][rank] : [1, 0.68, 0.87, 0.98, 1.055][rank]
+    const color = jewel[parts[aura || head].element]
+    const long = ['deer', 'snake', 'marsh', 'fuzhuHead', 'dragonHead', 'xiangliuHead', 'moonFox'].includes(
+      moltNames[head] ? parts[head].parentId! : parts[head]?.assetKey,
     )
-  const paw = inlays[tail]?.socket === 'forepaw'
-  const dorsal = inlays[wing]?.socket === 'spine'
-  const plumes = {
-    metal: 'wings',
-    wood: 'swift',
-    water: 'iceWing',
-    fire: 'dijiangWing',
-    earth: 'plume',
-    wild: 'swift',
-  }
-  const mantle: Record<string, string> = {
-    fenghuang: 'plume',
-    bifang: 'dijiangWing',
-    xuanwu: 'iceWing',
-    baize: 'prayer',
-    qilin: 'swift',
-    qiongqi: 'swordRack',
-  }
-  const feather = mantle[spirit ?? ''] ?? plumes[parts[head].element]
-  const echo = !broken && rank === 4 && !['face', 'xiangliuHead'].includes(head)
-  const headPiece = img(head, -95, -(long ? 138 : 114), long ? 232 : 222, long ? 233 : 211)
-  const whole = spirit && ['taotie', 'fuzhu', 'yinglong', 'fox'].includes(spirit)
-  return (
-    <svg
-      data-mood={moodState}
-      className={'creature beast-rank-' + rank}
-      role="img"
-      aria-label={ids.map((id) => parts[id].name).join('、')}
-      viewBox="0 0 600 360"
-      overflow="visible"
-      style={{ color }}
-    >
-      <Metalwork id={prefix} color={color} />
-      {spirit && !whole && <SpiritHalo id={spirit} />}
-      {moodState?.includes('danger') && (
-        <g transform="translate(22 -15) scale(1.22 1.14)">
-          <InkVapour />
-        </g>
-      )}
-      {(aura || rank >= 3) && <Heaven id={prefix} x={307} y={173} r={rank === 4 ? 159 : 138} tier={rank} />}
-      {aura && <g opacity=".65">{img(aura, 149, 6, 227, 230)}</g>}
-      <Ground size={scale} />
-      <g transform={`translate(300 348) scale(${scale}) translate(-300 -348)`}>
-        <g className="woodcut">
-          <g className="ribcage">
-            <Socket at={wingAnchor} kind="wing">
-              {rank >= 3 && (!wing || dorsal) && (
-                <g transform={feather === 'plume' ? 'scale(-1 1)' : undefined}>
-                  {img(feather, feather === 'plume' ? 0 : -288, -185, 311, 214)}
-                </g>
-              )}
-              {rank === 2 &&
-                !wing &&
-                !spirit &&
-                img(parts[head].element === 'fire' ? 'dijiangWing' : 'wings', -170, -105, 189, 143)}
-              {wing && !dorsal && (
-                <g transform={wing === 'plume' ? 'scale(-1 1)' : undefined}>
-                  {img(wing, wing === 'plume' ? -20 : -256, -174, 279, 205)}
-                </g>
-              )}
-              {dorsal && img(wing, -142, -149, 187, 178)}
-            </Socket>
-            {whole ? (
-              <image
-                key={spirit}
-                className="spirit-art"
-                href={art('spirits/' + spirit)}
-                width="582"
-                height="362"
-                x="12"
-                y="-11"
-                preserveAspectRatio="xMidYMax meet"
-              />
-            ) : (
-              <>
-                {echo && (
-                  <>
-                    <EchoNeck id={prefix} x={hx - 127} y={86} />
-                    <g transform={`translate(${hx - 126} 88) scale(.66) rotate(-19)`}>{headPiece}</g>
-                  </>
-                )}
-                <Socket at={tailAnchor} kind="tail">
-                  <g transform={cub ? 'scale(.75)' : undefined}>
-                    {img(
-                      paw
-                        ? (
-                            {
-                              flameHeel: 'cinder',
-                              gouMang: 'brush',
-                              goldHook: 'thunderTail',
-                              kuiniu: 'claw',
-                            } as Record<string, string>
-                          )[tail]
-                        : tail,
-                      -174,
-                      -164,
-                      211,
-                      194,
-                    )}
+    const img = (id: string, x: number, y: number, width: number, height: number) =>
+      id && (
+        <image
+          key={id}
+          href={partArt(id)}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          preserveAspectRatio="none"
+          className={'slice art-' + id + ' tier-' + parts[id].tier}
+        />
+      )
+    const paw = inlays[tail]?.socket === 'forepaw'
+    const dorsal = inlays[wing]?.socket === 'spine'
+    const plumes = {
+      metal: 'wings',
+      wood: 'swift',
+      water: 'iceWing',
+      fire: 'dijiangWing',
+      earth: 'plume',
+      wild: 'swift',
+    }
+    const mantle: Record<string, string> = {
+      fenghuang: 'plume',
+      bifang: 'dijiangWing',
+      xuanwu: 'iceWing',
+      baize: 'prayer',
+      qilin: 'swift',
+      qiongqi: 'swordRack',
+    }
+    const feather = mantle[spirit ?? ''] ?? plumes[parts[head].element]
+    const echo = !stage && !broken && rank === 4 && !['face', 'xiangliuHead'].includes(head)
+    const headPiece = img(head, -95, -(long ? 138 : 114), long ? 232 : 222, long ? 233 : 211)
+    const whole = spirit && ['taotie', 'fuzhu', 'yinglong', 'fox'].includes(spirit)
+    return (
+      <svg
+        data-mood={moodState}
+        className={'creature beast-rank-' + rank}
+        role="img"
+        aria-label={ids.map((id) => parts[id].name).join('、')}
+        viewBox="0 0 600 360"
+        overflow="visible"
+        style={{ color }}
+      >
+        {(!stage || (!whole && !!inlays[head])) && <Metalwork id={prefix} color={color} />}
+        {!stage && spirit && !whole && <SpiritHalo id={spirit} />}
+        {moodState?.includes('danger') && (
+          <g transform="translate(22 -15) scale(1.22 1.14)">
+            <InkVapour />
+          </g>
+        )}
+        {!stage && (aura || rank >= 3) && (
+          <Heaven id={prefix} x={307} y={173} r={rank === 4 ? 159 : 138} tier={rank} />
+        )}
+        {aura && <g opacity={stage ? 0.28 : 0.65}>{img(aura, 149, 6, 227, 230)}</g>}
+        <Ground size={scale} />
+        <g transform={`translate(300 348) scale(${scale}) translate(-300 -348)`}>
+          <g className="woodcut">
+            <g className="ribcage">
+              <Socket at={wingAnchor} kind="wing">
+                {!stage && rank >= 3 && (!wing || dorsal) && (
+                  <g transform={feather === 'plume' ? 'scale(-1 1)' : undefined}>
+                    {img(feather, feather === 'plume' ? 0 : -288, -185, 311, 214)}
                   </g>
-                </Socket>
-                {img(body, 108, 103, 383, 245)}
-                <Socket at={tailAnchor} kind="root">
-                  <Ruff ink={ink} tail />
-                </Socket>
-                {!broken && (
-                  <Socket at={headAnchor} kind="neck">
-                    <Ruff ink={ink} armored={rank > 1 || !!inlays[body]} />
-                    {inlays[head] && (
-                      <Barb id={prefix} transform="translate(-23 -48) rotate(-58) scale(1.14)" />
-                    )}
-                    {!echo && (rank >= 2 || inlays[head]) && (
-                      <Barb id={prefix} transform="translate(-15 -52) rotate(-39) scale(1.49)" />
-                    )}
-                    <g transform={cub ? 'translate(-6 8) scale(1.035)' : undefined}>
-                      {headPiece}
-                      {moodState?.includes('watch') && <WatchEye long={long} />}
+                )}
+                {!stage &&
+                  rank === 2 &&
+                  !wing &&
+                  !spirit &&
+                  img(parts[head].element === 'fire' ? 'dijiangWing' : 'wings', -170, -105, 189, 143)}
+                {wing && !dorsal && (
+                  <g transform={wing === 'plume' ? 'scale(-1 1)' : undefined}>
+                    {img(wing, wing === 'plume' ? -20 : -256, -174, 279, 205)}
+                  </g>
+                )}
+                {dorsal && img(wing, -142, -149, 187, 178)}
+              </Socket>
+              {whole ? (
+                <image
+                  key={spirit}
+                  className="spirit-art"
+                  href={art('spirits/' + spirit)}
+                  width="582"
+                  height="362"
+                  x="12"
+                  y="-11"
+                  preserveAspectRatio="xMidYMax meet"
+                />
+              ) : (
+                <>
+                  {echo && (
+                    <>
+                      <EchoNeck id={prefix} x={hx - 127} y={86} />
+                      <g transform={`translate(${hx - 126} 88) scale(.66) rotate(-19)`}>{headPiece}</g>
+                    </>
+                  )}
+                  <Socket at={tailAnchor} kind="tail">
+                    <g transform={cub ? 'scale(.75)' : undefined}>
+                      {img(
+                        paw
+                          ? (
+                              {
+                                flameHeel: 'cinder',
+                                gouMang: 'brush',
+                                goldHook: 'thunderTail',
+                                kuiniu: 'claw',
+                              } as Record<string, string>
+                            )[tail]
+                          : tail,
+                        -174,
+                        -164,
+                        211,
+                        194,
+                      )}
                     </g>
                   </Socket>
-                )}
-                {(rank > 1 || inlays[body]) && (
-                  <>
-                    <Aegis
-                      id={prefix}
-                      transform={`translate(${hx - 84} ${hy + 26}) scale(${rank >= 3 ? 1.02 : 0.76})`}
-                    />
-                    <Filigree id={prefix} x={hx - 98} y={hy + 17} carved={!!inlays[body]} />
-                  </>
-                )}
-                {rank >= 2 && (!dorsal || rank >= 3) && (
-                  <Socket at={wingAnchor} kind="wing">
-                    <Coverts ink={ink} spirit={spirit} id={prefix} />
+                  {img(body, 108, 103, 383, 245)}
+                  <Socket at={tailAnchor} kind="root">
+                    <Ruff ink={ink} tail />
                   </Socket>
-                )}
-                {paw &&
-                  [
-                    [bx, by],
-                    [fx, fy],
-                  ].map(([x, y], i) => <g key={i}>{img(tail, x - 36, y - 79, 86, 89)}</g>)}
-              </>
-            )}
+                  {!broken && (
+                    <Socket at={headAnchor} kind="neck">
+                      <Ruff ink={ink} armored={!stage && (rank > 1 || !!inlays[body])} />
+                      {inlays[head] && (
+                        <Barb id={prefix} transform="translate(-23 -48) rotate(-58) scale(1.14)" />
+                      )}
+                      {!stage && !echo && (rank >= 2 || inlays[head]) && (
+                        <Barb id={prefix} transform="translate(-15 -52) rotate(-39) scale(1.49)" />
+                      )}
+                      <g transform={cub ? 'translate(-6 8) scale(1.035)' : undefined}>
+                        {headPiece}
+                        {moodState?.includes('watch') && <WatchEye long={long} />}
+                      </g>
+                    </Socket>
+                  )}
+                  {!stage && (rank > 1 || inlays[body]) && (
+                    <>
+                      <Aegis
+                        id={prefix}
+                        transform={`translate(${hx - 84} ${hy + 26}) scale(${rank >= 3 ? 1.02 : 0.76})`}
+                      />
+                      <Filigree id={prefix} x={hx - 98} y={hy + 17} carved={!!inlays[body]} />
+                    </>
+                  )}
+                  {!stage && rank >= 2 && (!dorsal || rank >= 3) && (
+                    <Socket at={wingAnchor} kind="wing">
+                      <Coverts ink={ink} spirit={spirit} id={prefix} />
+                    </Socket>
+                  )}
+                  {paw &&
+                    [
+                      [bx, by],
+                      [fx, fy],
+                    ].map(([x, y], i) => <g key={i}>{img(tail, x - 36, y - 79, 86, 89)}</g>)}
+                </>
+              )}
+            </g>
           </g>
         </g>
-      </g>
-    </svg>
-  )
-}
+      </svg>
+    )
+  },
+  (a, b) =>
+    a.stage === b.stage &&
+    a.tier === b.tier &&
+    a.spirit === b.spirit &&
+    a.broken === b.broken &&
+    a.moodState === b.moodState &&
+    a.ids.length === b.ids.length &&
+    a.ids.every((id, i) => id === b.ids[i]),
+)
 
 export function Totem({ id }: { id: string }) {
   const recipe = recipes[id]
@@ -350,6 +366,7 @@ export function Beast({
   if (reels[0].blinded) return <div className="blind-beast">无相</div>
   return (
     <Creature
+      stage
       spirit={spirit}
       moodState={moodState}
       tier={tier}

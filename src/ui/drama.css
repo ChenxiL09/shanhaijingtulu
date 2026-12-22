@@ -43,6 +43,8 @@
   position: absolute;
   inset: 0;
   z-index: 16;
+  height: var(--drum-top);
+  overflow: hidden;
   pointer-events: none;
   animation: ink-arrive var(--length) ease both;
 }
@@ -59,7 +61,7 @@
 .boss-line {
   position: absolute;
   left: 50%;
-  top: 327px;
+  top: 308px;
   transform: translateX(-50%) rotate(-1deg);
   padding: 7px 50px;
   background: linear-gradient(90deg, transparent, #161412f7 7% 93%, transparent);
@@ -83,7 +85,7 @@
   visibility: hidden;
 }
 .drama:has(.copper-mirror) .boss-line {
-  top: 326px;
+  top: 308px;
 }
 .sever,
 .eyes {
@@ -172,7 +174,6 @@
   }
 }
 .eyes .lid {
-  filter: drop-shadow(0 0 14px #c99e52);
   animation: daybreak var(--length) both;
 }
 .eyes.dusk .lid {
@@ -192,7 +193,6 @@
 }
 .day-blade {
   animation: flashover var(--length) both;
-  filter: drop-shadow(0 0 15px #c99e52);
 }
 @keyframes flashover {
   0%,
@@ -209,15 +209,11 @@
     opacity: 0;
   }
 }
-.game:has(.foe-zhuyin.daylight) .sky {
-  filter: sepia(0.48) brightness(1.36);
-}
-.game:has(.foe-zhuyin:not(.daylight)) .sky {
-  filter: brightness(0.38) saturate(0.64);
-}
+
 .copper-mirror {
   position: absolute;
-  left: 611px;
+  left: 50%;
+  translate: -50% 0;
   top: -16px;
   width: 378px;
   height: 378px;

@@ -106,7 +106,7 @@
 }
 @media (pointer: coarse) {
   .game .tip,
-  .game .hand .grip .spell-note {
+  .game .hand .spell-note {
     display: none !important;
   }
 }
@@ -171,7 +171,7 @@
   font-size: 19px;
   line-height: 1.45;
 }
-.game .hand .grip .spell-note {
+.game .hand .spell-note {
   white-space: pre;
   line-height: 1.55;
   background: linear-gradient(90deg, transparent, #0f1110fa 6% 94%, transparent);

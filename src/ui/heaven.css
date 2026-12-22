@@ -1,14 +1,16 @@
 .heaven-light {
   position: absolute;
-  left: 300px;
+  left: 32%;
+  translate: -50% 0;
   top: 0;
   z-index: 5;
   width: 568px;
-  height: 400px;
+  height: 300px;
   pointer-events: none;
 }
 .heaven-light canvas {
-  mix-blend-mode: plus-lighter;
+  width: 100%;
+  height: 100%;
   mask-image: linear-gradient(transparent, #000 9% 92%, transparent);
 }
 .heaven-light b,
@@ -21,16 +23,16 @@
   text-shadow:
     0 0 7px #e5a94e,
     0 0 21px #e59b29;
-  font: 33px/1.16 var(--brush);
+  font: 25px/1.16 var(--serif);
   text-align: center;
   left: 50%;
-  top: 319px;
+  top: 239px;
   z-index: 6;
   white-space: nowrap;
   animation: element-seal calc(0.41s / var(--pace)) cubic-bezier(0.14, 0.77, 0.22, 1) both;
 }
 .element-sever {
-  left: 1085px;
+  left: 68%;
   top: 254px;
   color: #fffde6;
   text-shadow:

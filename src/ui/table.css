@@ -1,0 +1,1316 @@
+/* 战斗共用一个 900 高的逻辑画面。宽屏增加台面宽度，轴窗始终对准画面中线。 */
+.game.at-table {
+  width: var(--table-width);
+  background: var(--char);
+}
+.game.at-table:before,
+.game.at-table:after,
+.at-table .sky,
+.at-table .motes,
+.at-table header:after {
+  display: none;
+}
+.game.at-table header {
+  height: 68px;
+  padding-block: 0;
+  background: #191916;
+  border-bottom: 2px solid #8d744e;
+}
+.game.at-table .turn {
+  height: 100%;
+}
+.at-table main {
+  height: 832px;
+}
+.combat {
+  --edge: 14.5%;
+  --lip: 310px;
+  --drum-top: calc(var(--lip) + 52px);
+  --shaft: linear-gradient(#362814, #e5ca90 12%, #9e7b48 24%, #655235 49%, #3b2e1f 75%, #bca06a 87%, #251a0e);
+  position: absolute;
+  inset: 0;
+}
+.arena,
+.world,
+.hills,
+.console {
+  position: absolute;
+  inset: 0;
+}
+.arena {
+  bottom: auto;
+  height: calc(var(--lip) + 10px);
+}
+.world {
+  overflow: hidden;
+  background: var(--paper);
+}
+.hills {
+  background:
+    linear-gradient(90deg, #ece4d1 1%, #ece4d1f7 12%, #ece4d138 32% 68%, #ece4d1f7 88%, #ece4d1 99%),
+    linear-gradient(180deg, #f8ebcf3b, #f9edd494),
+    var(--backdrop) center 42% / cover;
+}
+.hills:after {
+  content: '';
+  position: absolute;
+  top: 75px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: linear-gradient(#b43e29, #c45d3ae0 50%, #c77e5244);
+  mask-image: linear-gradient(
+    #000 55%,
+    transparent 58%,
+    #000 60% 67%,
+    transparent 68%,
+    #000 71%,
+    transparent
+  );
+}
+.foe-zhuyin:not(.daylight) .hills:after {
+  background: linear-gradient(#202627, #566965);
+}
+.cranes {
+  position: absolute;
+  width: 137px;
+  top: 65px;
+  left: 50%;
+  color: #282821;
+}
+.world .weather {
+  width: 100%;
+  height: 100%;
+  clip-path: inset(0 19.5%);
+}
+.world .animal,
+.world .dais {
+  left: 32%;
+}
+.world .foe,
+.world .foe-ground {
+  left: 68%;
+}
+.world .animal,
+.world .foe {
+  bottom: 6px;
+  width: 30%;
+  height: 268px;
+  margin-left: -15%;
+  z-index: 2;
+}
+.world .animal .creature,
+.world .spirit-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.world .foe {
+  height: 263px;
+  bottom: 21px;
+}
+.world .dais,
+.world .foe-ground {
+  position: absolute;
+  width: 27%;
+  margin-left: -13.5%;
+  bottom: 0;
+  height: 46px;
+  background: radial-gradient(ellipse at center, #30291ca9, #514c3961 32%, transparent 71%);
+}
+.game .world :is(.creature, .woodcut, .enemy-effigy, .spirit-art, .slice:not(.art-bronzeHide)) {
+  filter: none;
+}
+.game .world .blind-beast {
+  color: var(--ink);
+  text-shadow: none;
+}
+.combat .shadow {
+  left: 68%;
+  translate: -50% 0;
+  color: var(--ink);
+  text-shadow: none;
+}
+.combat .shadow > div {
+  color: var(--paper);
+}
+.combat.foe-chaos:has(.shadow) .foe {
+  height: 195px;
+}
+.game .combat.foe-chaos:has(.shadow) .decree {
+  left: 46%;
+}
+
+/* 攻防与意图为静止的纸面题签。镜头只移动画面里的山水和兽。 */
+.receipt,
+.villain {
+  position: absolute;
+  top: 14px;
+  width: 17.5%;
+  color: var(--ink);
+  font-size: 20px;
+  text-align: center;
+  text-shadow: none;
+  z-index: 4;
+}
+.receipt {
+  left: 1.65%;
+}
+.villain {
+  right: 1.65%;
+}
+.arena button:is(.receipt, .villain):enabled:hover {
+  filter: none;
+}
+.arena button:is(.receipt, .villain):enabled:hover .gauge {
+  outline: 1px solid var(--ochre);
+  outline-offset: 2px;
+}
+.arena .cap {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  font-size: 15px;
+  color: #705737;
+}
+.shape-name,
+.foe-name {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  letter-spacing: 2px;
+  font: bold 39px/60px var(--serif);
+  white-space: nowrap;
+}
+.foe-name .sigil {
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+}
+.arena .gauge {
+  display: block;
+  box-shadow: none;
+  border: 1px solid #513a28;
+  background: #cdbfa7;
+  height: 11px;
+}
+.arena .gauge:before,
+.arena .gauge:after {
+  display: none;
+}
+.arena .gauge div {
+  background: #ca913f;
+}
+.arena .gauge i {
+  background: #a43724;
+}
+.receipt .gauge i {
+  background: #316153;
+}
+.arena .hp,
+.arena .vital {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: var(--ink);
+  font: 24px/42px var(--serif);
+  gap: 7px;
+  height: 45px;
+}
+.arena .vital svg,
+.arena .intent svg {
+  color: #993120;
+}
+.arena .hp small,
+.arena .vital small {
+  font-size: 20px;
+  color: #655743;
+}
+.arena .vital strong {
+  margin-left: auto;
+}
+.arena .hp .guard {
+  margin-left: auto;
+}
+.predictions,
+.arena .intent {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  align-items: center;
+  height: 55px;
+  border-block: 1px solid #8667367d;
+  margin: 2px 0 7px;
+}
+.meter {
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 21px;
+}
+.meter strong,
+.arena .intent strong {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.game .arena :is(.hit, .intent, .alert, .danger, .net) {
+  color: #902817;
+}
+.game .arena :is(.guard, .good) {
+  color: #1f574e;
+}
+.game .arena .net {
+  display: block;
+  font-size: 18px;
+  text-align: left;
+}
+.effect,
+.arena .villain :is(.duel, .foretell, .alert, .enemy-skill, .seal-risk) {
+  display: block;
+  text-align: left;
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.arena .villain :is(.foretell, .enemy-skill, .seal-risk, .alert) {
+  font-size: 16px;
+  color: #57482f;
+  margin-top: 2px;
+  line-height: 1.26;
+}
+.arena .villain .alert,
+.arena .villain .seal-risk {
+  color: #8e2918;
+}
+.arena .villain .seal-risk {
+  position: static;
+  background: none;
+  padding: 0;
+}
+.arena .villain.marked :is(.hp, .intent) {
+  height: 41px;
+  margin: 0 0 3px;
+}
+.arena .villain.marked .foe-name {
+  line-height: 50px;
+}
+.arena .villain.marked .cap {
+  top: 13px;
+}
+.arena .villain.marked .intent strong {
+  font-size: 28px;
+}
+.arena .villain.marked :is(.duel, .alert, .foretell, .enemy-skill, .seal-risk) {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.combat .arena .meter {
+  padding: 0;
+  gap: 5px;
+  letter-spacing: 0;
+}
+.arena .five {
+  translate: 0 -6px;
+}
+.arena .villain .tip {
+  top: 20%;
+  text-shadow: none;
+}
+.arena .villain .tip .guard {
+  color: var(--jade);
+}
+.arena .five {
+  left: 20.7%;
+  top: 18px;
+  width: 54px;
+  height: 54px;
+  outline: none;
+  font-size: 20px;
+  border: 1px solid #443b2d;
+  background: #2d3935;
+  color: var(--paper);
+  text-shadow: none;
+}
+.arena .virtues {
+  top: auto;
+  bottom: 20px;
+  left: 50%;
+  translate: -50% 0;
+  background: #252e28;
+  border: none;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.combat .battle-goal {
+  top: 0;
+}
+
+/* 双轴枕、滚筒纸面与落位线。邻格只是上下文，中央一格参与结算。 */
+.console {
+  top: var(--lip);
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #161616 0, #26251f 14%, transparent 53%, #13151184),
+    radial-gradient(ellipse at center, #42382cee, #1b1a16fc 85%), var(--fibres);
+  box-shadow:
+    0 -3px #28221b,
+    0 -5px #a08756,
+    0 -10px 15px #38271647;
+}
+.wheel-bed {
+  position: absolute;
+  inset: var(--lip) var(--edge) auto;
+}
+.instruction {
+  height: 52px;
+  font: 21px/1.2 var(--serif);
+  letter-spacing: 2px;
+  color: #e9d7b6;
+  gap: 21px;
+}
+.instruction > span {
+  width: 98px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #bfa375);
+  position: relative;
+}
+.instruction > span:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #ceab6e;
+}
+.instruction > span:last-child {
+  rotate: 180deg;
+}
+.tilted .instruction:before {
+  content: '逆转';
+  color: var(--red);
+  letter-spacing: 3px;
+}
+.reels {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+  height: 212px;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #211b13, #645139 4px, #3d2f22 8px, #201b13 12px);
+  box-shadow:
+    0 8px 13px #0e0b08,
+    0 0 0 2px #17100b;
+}
+.rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rail:before,
+.rail:after {
+  content: '';
+  position: absolute;
+  inset: 0 -13px auto;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--shaft);
+  box-shadow: 0 2px 4px #100e0cbb;
+}
+.rail:after {
+  top: auto;
+  bottom: 0;
+}
+.rail i {
+  position: absolute;
+  left: -16px;
+  top: 59px;
+  width: 21px;
+  height: 51px;
+  border-radius: 5px;
+  background: var(--shaft);
+  border: 1px solid #110c05;
+}
+.rail i:last-child {
+  left: auto;
+  right: -16px;
+  rotate: 180deg;
+}
+.rail i:after {
+  content: '';
+  width: 33px;
+  height: 32px;
+  background: #c44329;
+  position: absolute;
+  top: 9px;
+  left: 7px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  z-index: 3;
+}
+.reel {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  text-shadow: none;
+  transition: none;
+}
+.window {
+  position: relative;
+  height: 150px;
+  background: linear-gradient(#eae0cded, #f3e7cbef), var(--fibres);
+  color: var(--ink);
+  overflow: hidden;
+}
+.window:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #17130ef2,
+    #48331d76 12%,
+    #77532a30 19%,
+    #fbf4d832 28%,
+    transparent 38% 63%,
+    #6945211c 71%,
+    #4e371f7a 87%,
+    #120f0cf5
+  );
+  box-shadow:
+    inset 0 0 13px #2c2119bd,
+    inset 2px 0 1px #fff4d4,
+    inset -2px 0 #382b1a;
+}
+.neighbour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  color: #382717;
+  font-size: 19px;
+}
+.neighbour img {
+  height: 40px;
+  width: 68px;
+  object-fit: contain;
+}
+.above {
+  top: -12px;
+}
+.below {
+  bottom: -12px;
+}
+.window > .face {
+  position: absolute;
+  inset: 25px 0;
+  height: 100px;
+}
+.window .face {
+  align-items: center;
+  justify-content: center;
+  border-block: 1px solid #7d654463;
+  padding: 0 10px;
+}
+.face img {
+  width: 44%;
+  height: 94px;
+  object-fit: contain;
+  filter: none;
+}
+.part-label {
+  min-width: 0;
+  margin: 0;
+}
+.part-label b {
+  font-family: var(--serif);
+  font-weight: 700;
+}
+.part-label small {
+  color: #493e2d;
+  font-size: 18px;
+  letter-spacing: 1px;
+  gap: 8px;
+}
+.count4 .part-label b,
+.part-label b.long {
+  font-size: 28px;
+}
+.count5 .part-label b,
+.count4 .part-label b.long {
+  font-size: 24px;
+}
+.count5 .part-label b.long {
+  font-size: 21px;
+  letter-spacing: 0;
+}
+.count5 .face img {
+  width: 39%;
+}
+.count5 .face {
+  gap: 4px;
+  padding: 0 5px;
+}
+.axis {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  z-index: 2;
+  color: #f5e8cd;
+  background: #273630;
+  font: bold 19px/28px var(--serif);
+  border: 1px solid #e3cb95;
+  width: 30px;
+}
+.counter-axis .axis {
+  background: #256657;
+}
+.vulnerable .axis {
+  background: var(--seal);
+}
+.locked .axis {
+  left: 46px;
+}
+.locked .soul-pin {
+  top: -9px;
+  left: 5px;
+}
+.locked .window {
+  outline: 3px solid #9d3b28;
+  outline-offset: -4px;
+}
+.lock-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 44px;
+  font-size: 20px;
+  background: linear-gradient(#2e3029, #1b1d19);
+  border-top: 1px solid #8e774c;
+  color: #eee2c9;
+}
+.lock-row small {
+  color: #c1b393;
+  border-left: 1px solid #97784c;
+  padding-left: 10px;
+  font-size: 17px;
+}
+.locked .lock-row {
+  background: linear-gradient(#923d2b, #612217);
+}
+.locked .lock-row small {
+  color: var(--paper);
+}
+.reel:enabled:hover {
+  filter: none;
+}
+.reel:enabled:hover .lock-row {
+  box-shadow: inset 0 0 0 1px #f1d591;
+  color: #fff6c4;
+}
+.counter-tag {
+  padding-right: 4px;
+}
+.count5 .lock-row {
+  gap: 5px;
+}
+.game .combat .reel .counter-tag {
+  color: #b8d7be;
+  font: 18px var(--serif);
+}
+.reel .molt-badge {
+  z-index: 3;
+}
+.reel .tip {
+  text-shadow: none;
+}
+.reel.rolling .window:before,
+.reel.seated .window:before {
+  mix-blend-mode: normal;
+}
+
+/* 操纵杆以横轴为支点，按钮点击、向下拉和键盘均复用同一转动。 */
+.resources,
+.moves {
+  position: absolute;
+  top: var(--drum-top);
+  width: calc(var(--edge) - 3%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.resources {
+  left: 1.45%;
+  height: 212px;
+  justify-content: space-around;
+}
+.machine {
+  color: var(--paper);
+  font-size: 25px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.machine img {
+  width: 39px;
+}
+.mana,
+.pins {
+  position: relative;
+  gap: 6px;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+.pins {
+  color: #dfc59a;
+}
+.mana strong,
+.pins strong {
+  font: bold 27px var(--serif);
+  margin-left: auto;
+}
+.mana span {
+  flex: 1;
+  gap: 5px;
+  margin-left: 4px;
+}
+.mana i {
+  width: 12px;
+  height: 12px;
+  min-width: 4px;
+  rotate: 45deg;
+  box-shadow: none;
+  border-radius: 2px;
+}
+.pin-gift {
+  position: absolute;
+  right: 0;
+  top: -11px;
+  font-size: 14px;
+  color: #dca663;
+}
+.guide,
+.lookup {
+  color: #c4b392;
+  font-size: 19px;
+  min-height: 44px;
+}
+.moves {
+  right: 1.45%;
+  bottom: 12px;
+}
+.spin-btn {
+  touch-action: none;
+  align-self: center;
+  width: 212px;
+  height: 212px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: none;
+}
+.lever {
+  position: absolute;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.lever .arm {
+  transform-origin: 86px 118px;
+  transform: rotate(calc(76deg * var(--pressure, 0)));
+  transition: transform 0.32s cubic-bezier(0.2, 1.5, 0.45, 1);
+}
+.spin-btn.dragging .arm {
+  transition: none;
+}
+.spin-btn.winding .arm {
+  animation: throw-lever calc(0.6s / var(--pace)) cubic-bezier(0.2, 0.8, 0.35, 1.1) both;
+}
+@keyframes throw-lever {
+  25%,
+  53% {
+    transform: rotate(79deg);
+  }
+}
+.wheel-hub {
+  width: 166px;
+  height: 166px;
+  position: relative;
+  margin: 22px 26px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.wheel-hub img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  transform: rotate(var(--torque, 0deg));
+  transition: transform 0.3s ease-out;
+}
+.spin-btn.dragging img {
+  transition: none;
+}
+.wheel-hub span,
+.wheel-hub small {
+  position: relative;
+  color: #fff0c8;
+  text-shadow:
+    0 2px 3px #151610,
+    0 0 6px #151610;
+  font: bold 31px/1.3 var(--serif);
+}
+.wheel-hub small {
+  font: 18px/1.6 var(--serif);
+}
+.spin-btn:disabled:not(.winding) {
+  opacity: 0.62;
+}
+.attack-btn {
+  position: relative;
+  height: 91px;
+  margin-top: 28px;
+  color: #ffe9c0;
+  background: linear-gradient(105deg, #7b2619f2, #ad3624f5, #7a2718fc), var(--fibres);
+  font: bold 35px var(--serif);
+  letter-spacing: 5px;
+  border: 2px solid #bf7951;
+  outline: 1px solid #deb973b3;
+  outline-offset: -7px;
+  border-radius: 5px;
+}
+.attack-btn:disabled {
+  background: #37332b;
+  color: #b4a48d;
+  border-color: #786747;
+  outline-color: #5b4f39;
+}
+.attack-btn.danger:enabled {
+  background: #692217;
+  border-color: var(--red);
+}
+.game .combat .moves .check-hp {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  font-size: 18px;
+  height: 88px;
+  letter-spacing: 0;
+  gap: 3px;
+  justify-content: center;
+}
+.moves .check-hp small {
+  font-size: 23px;
+}
+.moves .check-hp span {
+  border-bottom: 0;
+}
+.lookup {
+  margin-top: auto;
+}
+
+/* 牌面使用文本的实际行高。说明长时插图让出高度，费用和效果不折叠。 */
+.hand-area {
+  position: absolute;
+  inset: 600px 0 15px;
+  pointer-events: none;
+}
+.hand-area button {
+  pointer-events: auto;
+}
+.hand {
+  position: absolute;
+  inset: 0 var(--edge);
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 223px));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 20px;
+  justify-content: center;
+}
+.grip {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  transition: transform 0.16s;
+}
+.hand .grip .card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  align-items: stretch;
+  transform: rotate(var(--turn));
+}
+.game .hand .grip .card-image {
+  position: relative;
+  inset: auto;
+  flex: 1 1 110px;
+  min-height: 0;
+  background-size: 100% 100%;
+  background-position: center;
+}
+.game .hand .card-title {
+  position: static;
+  flex: none;
+  font: bold 25px/1.36 var(--serif);
+  padding-top: 2px;
+}
+.game .hand .card .card-info {
+  position: static;
+  flex: none;
+  min-height: 51px;
+  color: #29251c;
+  font: 19px/1.26 var(--serif);
+  padding: 0 5px 4px;
+  text-wrap: balance;
+}
+.game .hand .card .card-info.dense {
+  font-size: 17px;
+}
+.game .hand .card .card-info.compact {
+  font-size: 16px;
+}
+.game .hand .grip .cost {
+  top: 4px;
+  left: 4px;
+  text-shadow: none;
+}
+.game .hand .card.tired .cost {
+  background: #37342c;
+  box-shadow: 0 0 0 2px #37342c;
+}
+.game .hand .card.tired .card-image {
+  opacity: 0.68;
+}
+.hand .grip:is(:hover, :active) {
+  filter: none;
+}
+.hand .grip[aria-pressed='true'] .card,
+.hand .grip:focus-visible .card {
+  outline: 4px double var(--seal);
+  outline-offset: -6px;
+}
+@media (hover: hover) {
+  .hand .grip:enabled:hover {
+    transform: translateY(-8px);
+    z-index: 7;
+  }
+  .hand .grip:enabled:hover .card {
+    outline: 3px double var(--ochre);
+    outline-offset: -6px;
+  }
+}
+.combat.packed .hand {
+  gap: 9px 12px;
+}
+.game .packed .hand .card {
+  justify-content: center;
+  padding: 5px 6px;
+}
+.game .packed .grip:not(.blotted) .card-image {
+  display: none;
+}
+.game .packed .hand .card-title {
+  font-size: 21px;
+  line-height: 28px;
+  padding: 0 0 0 22px;
+  letter-spacing: 0;
+}
+.game .packed .hand .grip .cost {
+  width: 27px;
+  height: 27px;
+  font-size: 18px;
+  top: 5px;
+  left: 6px;
+}
+.game .packed .hand .card .card-info {
+  font-size: 17px;
+  line-height: 1.15;
+  padding: 0 2px;
+  min-height: 0;
+}
+.game .packed .hand .card .card-info.dense {
+  font-size: 15px;
+}
+.game .packed .hand .grip .tax-tag {
+  top: 1px;
+  left: auto;
+  right: 4px;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.empty {
+  align-self: center;
+  justify-self: center;
+  white-space: nowrap;
+}
+.hand-area .pile,
+.hand-area .rewind {
+  position: absolute;
+  width: calc(var(--edge) / 2 - 1%);
+  left: 1.1%;
+}
+.hand-area .pile {
+  top: 13px;
+}
+.hand-area .pile:last-child {
+  left: calc(var(--edge) / 2 - 0.1%);
+}
+.hand-area .pile > div {
+  width: 76px;
+  height: 105px;
+}
+.hand-area .pile img {
+  filter: none;
+}
+.hand-area .rewind {
+  bottom: 0;
+  min-height: 46px;
+  width: calc(var(--edge) - 2.2%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 19px;
+}
+
+.at-table .lesson-note {
+  left: 50%;
+  translate: -50% 0;
+}
+.short-screen .combat {
+  --edge: 15%;
+}
+.short-screen .game .hand .card-title {
+  font-size: 28px;
+}
+.short-screen .game .hand .card .card-info {
+  font-size: 23px;
+}
+.short-screen .game .hand .card .card-info.dense {
+  font-size: 20px;
+}
+.short-screen .game .hand .card .card-info.compact {
+  font-size: 19px;
+}
+.short-screen .combat:not(.packed) .hand {
+  gap: 14px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 272px));
+}
+.short-screen .hand .grip .card {
+  transform: none;
+}
+.short-screen .game .packed .hand .card-title {
+  font-size: 22px;
+}
+.short-screen .game .packed .hand .card .card-info {
+  font-size: 17px;
+}
+.short-screen .game .packed .hand .card .card-info.dense {
+  font-size: 15px;
+}
+.short-screen .lock-row {
+  font-size: 23px;
+}
+.short-screen .lock-row small {
+  font-size: 21px;
+}
+.short-screen .count5 .lock-row {
+  font-size: 20px;
+}
+.short-screen .count5 .lock-row small {
+  font-size: 17px;
+}
+.short-screen .wheel-hub small,
+.short-screen .combat :is(.guide, .lookup, .rewind, .check-hp, .instruction, .pile) {
+  font-size: 22px;
+}
+.short-screen .combat :is(.guide, .lookup) {
+  min-height: 55px;
+}
+.short-screen .arena .effect {
+  font-size: 21px;
+}
+.short-screen .arena .villain :is(.duel, .foretell, .alert, .enemy-skill) {
+  font-size: 18px;
+  line-height: 1.22;
+}
+.short-screen .game.at-table .quick-look {
+  min-width: 84px;
+  min-height: 64px;
+  justify-content: center;
+}
+.simple .combat .lever .arm,
+.simple .combat .wheel-hub img {
+  animation: none;
+  transition: none;
+}
+
+/* 选目标时借用上方山景。当前轴面、全手牌和牌费始终留在原位。 */
+.game .combat.aiming > .veil {
+  backdrop-filter: none;
+  background: linear-gradient(#161412a6 37%, transparent 43%);
+  align-items: start;
+  padding-top: 6px;
+}
+.game .combat .target {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 7px 23px;
+  min-width: 850px;
+  max-width: 96%;
+  align-items: center;
+  padding: 15px 30px 19px;
+  max-height: 347px;
+  box-shadow: 0 8px 20px #16141288;
+  animation: none;
+}
+.game .target h2 {
+  font: 28px/1.12 var(--serif);
+  letter-spacing: 2px;
+  margin: 0;
+}
+.game .target .close {
+  top: 10px;
+  right: 14px;
+  width: 61px;
+  height: 54px;
+}
+.game .target > p {
+  margin: 0 52px 0 0;
+  text-align: left;
+  font-size: 19px;
+  line-height: 1.25;
+}
+.target .option-row,
+.target .tabs {
+  grid-column: 1/-1;
+}
+.game .target .tabs {
+  margin: 0;
+  gap: 10px;
+}
+.game .target .tabs button {
+  padding: 5px 18px;
+}
+.game .target .option-row {
+  gap: 12px;
+}
+.game .target .option-row button {
+  min-height: 0;
+  padding: 6px;
+  gap: 2px;
+}
+.game .target .option-row button img {
+  width: 83px;
+  height: 56px;
+}
+.game .target .option-row button strong {
+  font: bold 23px/1.15 var(--serif);
+}
+.game .target .option-row button p {
+  line-height: 1.25;
+}
+.game .target .option-row > button {
+  flex: 1;
+  min-width: 0;
+  max-width: 220px;
+  min-height: 166px;
+}
+.game .target-pick .option-row > button {
+  width: 175px;
+  min-height: 0;
+}
+.game .target-pick .option-row > button img {
+  height: 45px;
+}
+.game .target .nudge-col {
+  gap: 5px;
+  grid-template-rows: 27px repeat(2, 115px);
+  flex: 1;
+  min-width: 248px;
+}
+.game .target .nudge-col button {
+  width: 100%;
+  grid-template-columns: 58px 1fr;
+  grid-template-rows: 24px 24px 1fr;
+  padding: 3px 6px;
+}
+.game .target .nudge-col button img {
+  height: 48px;
+  width: 58px;
+}
+.game .target .nudge-col button p {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.game .target .nudge-col:not(.tempered-nudge) button p br:first-child {
+  display: none;
+}
+.game .target .nudge-col:not(.tempered-nudge) button p svg:first-of-type {
+  margin-left: 8px;
+}
+.game .target .tempered-nudge {
+  grid-template-rows: 26px repeat(4, 58px);
+  min-width: 260px;
+}
+.game .target .tempered-nudge button {
+  grid-template-columns: 90px 1fr;
+  grid-template-rows: 1fr 1fr;
+  font-size: 17px;
+}
+.game .target .tempered-nudge button strong {
+  font-size: 18px;
+}
+.game .target .tempered-nudge button img {
+  display: none;
+}
+.game .target .tempered-nudge button p {
+  grid-column: 2;
+  grid-row: 1/-1;
+  font-size: 16px;
+  line-height: 1.08;
+}
+
+.game .world .enemy-effigy image {
+  filter: none;
+}
+.game .world .effigy-yulu image {
+  filter: hue-rotate(162deg) saturate(1.5) brightness(1.16);
+}
+.game .world .effigy-cangfeng image {
+  filter: hue-rotate(183deg) saturate(0.62) contrast(1.12) brightness(1.3);
+}
+.game .world .creature .slice.art-bronzeHide {
+  filter: sepia(0.6);
+}
+.combat .stamp {
+  top: 54%;
+  padding: 15px 25px;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.combat .villain .rival-name {
+  font-size: 29px;
+}
+.game .combat:not(.packed) .hand .clause {
+  display: block;
+}
+.game .hand .grip .tax-tag {
+  left: auto;
+  right: 6px;
+  top: 5px;
+  animation: none;
+}
+.game .packed .hand .grip .tax-tag {
+  top: 6px;
+  right: 6px;
+}
+.game.at-table .reel.rolling.suspense {
+  outline: 2px solid #eed099;
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.game.at-table .machine img,
+.game.at-table .pile img {
+  opacity: 0.79;
+}
+.game.at-table .attack-btn:enabled:active {
+  transform: translateY(3px);
+}
+.game.at-table .grip:enabled:active {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game:not(.simple) .animal[data-land='head'] .joint-neck {
+    animation: seat-neck calc(0.2s / var(--pace)) both;
+  }
+  .game:not(.simple) .animal[data-land='tail'] .joint-tail {
+    animation: seat-tail calc(0.24s / var(--pace)) both;
+  }
+  .game:not(.simple) .animal[data-land='wing'] .joint-wing {
+    animation: seat-tail calc(0.23s / var(--pace)) both;
+  }
+}
+@keyframes seat-neck {
+  from {
+    transform: rotate(-9deg);
+  }
+  58% {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes seat-tail {
+  from {
+    transform: rotate(13deg);
+  }
+  62% {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+.short-screen .game.at-table .attack-btn {
+  height: 107px;
+  margin-top: 22px;
+}
+.short-screen .game.at-table .moves .check-hp {
+  height: 76px;
+}
+.game.at-table .combat .wheel-bed .reel .twin-mark {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+.game.at-table .combat .count5 .twin-mark {
+  padding-left: 3px;
+}
+.game.at-table .combat .wheel-bed .fox-omen {
+  background: #542839;
+  color: #fff0df;
+  height: 30px;
+  text-shadow: none;
+}
+.game.at-table .combat .wheel-bed .fox-omen img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+.game.at-table .combat .world .impact {
+  mask-image: linear-gradient(90deg, transparent 17%, black 23% 77%, transparent 83%);
+}
+.game.at-table .combat .arena .villain .hp {
+  gap: 4px;
+}
+
+/* The optional portrait hint belongs in the sky, clear of the reels and hand. */
+.sideways .at-table ~ .rotate-tip {
+  top: 50%;
+  left: calc(50% + 255px * var(--scale));
+  transform: translate(-50%, -50%) rotate(90deg);
+  font-size: 13px;
+  gap: 5px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.world .animal .creature.beast-rank-4 {
+  height: 94%;
+}

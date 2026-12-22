@@ -7,7 +7,7 @@ import { following } from '../engine/mechanics'
 import { cycle } from '../engine/evaluator'
 import { freeFirstLock } from '../engine/controls'
 import { art, wheelKey } from './artSource'
-import { useState, useEffect, type CSSProperties } from 'react'
+import { memo, useMemo, useState, useEffect, type CSSProperties } from 'react'
 import {
   Heart,
   LockKeyhole,
@@ -39,7 +39,7 @@ import { SoulPin, Drum, Rail, Crank, FoxOmen, usePull } from './Drum'
 import { useEscape } from './escape'
 import { matchup, foxMove } from '../engine/clash'
 import './relic.css'
-import { Embers, BeatLabel, fireGrade } from './Beats'
+import { BeatLabel } from './Beats'
 import { arcanaHint } from './arcanaPreview'
 import './arcana.css'
 import {
@@ -51,10 +51,10 @@ import {
   type BattleState,
   type BattleAction,
 } from '../engine/combatReducer'
-import { available, currentPart, suspenseAxis, suspenseKind, evaluateFormation } from '../engine/evaluator'
+import { available, currentPart, suspenseKind, evaluateFormation } from '../engine/evaluator'
 import { evolutionGoal, nearestBranch } from '../engine/progression'
 import type { ReelState } from '../types/game'
-import { Beast, EnemyBeast, Zodiac, Corners, partArt, cardArt, PartLore } from './Art'
+import { Beast, EnemyBeast, Corners, partArt, cardArt, PartLore } from './Art'
 import { Molt, MoltBadge } from './Molt'
 import { Ledger, forecast } from './Forecast'
 import { FiveButton } from './Compass'
@@ -87,6 +87,7 @@ export type Panel =
 type Controls = {
   act?: number
   state: BattleState
+  readout?: ReturnType<typeof preview>
   play: (action: BattleAction) => void
   open: (panel: Panel) => void
   notify: (text: string) => void
@@ -113,93 +114,62 @@ export function Gauge({ hp, max, loss = 0 }: { hp: number; max: number; loss?: n
   )
 }
 
-function Receipt({ state: s, motion, open, inspect }: Controls) {
-  const result = motion.result || preview(s)
-  const { formation: f, baseAttack, mult, xMult, hpDamage, shield, healing, selfDamage, damage } = result
+type Readings = Controls & { readout: ReturnType<typeof preview> }
+
+function Receipt({ state: s, motion, readout, open, inspect }: Readings) {
+  const { formation: f, damage, shield, hpDamage, clash } = readout
   const blind = s.reels[0].blinded && !motion.result
   const waiting = s.phase === 'initial' && !motion.result
   const obscure = blind || waiting || !!motion.rolling.length
-  const fire = obscure || motion.result ? 0 : fireGrade(result, s)
+  const effect = waiting
+    ? '转动造化轮，拼合本命兽'
+    : blind
+      ? '听声辨形'
+      : s.enemyId === 'chaos' && f.recipeId
+        ? s.stage === 1
+          ? '古方倍率减半 · 终结技保留'
+          : readout.reflected
+            ? '旧方伤×0.2，双克免镜反'
+            : '古方未入镜 · 终结技保留'
+        : f.recipeId
+          ? s.campaign && f.recipeId === 'fuzhu'
+            ? '回复4气运，敌方下回合攻击减半。'
+            : recipes[f.recipeId].description
+          : f.description
   return (
     <button
       className={'receipt ' + f.kind}
-      onClick={() => (obscure ? open('book') : inspect?.('attack', true))}
       aria-label="查看攻防与倍率明细"
-      onPointerEnter={(e) => {
-        if (e.pointerType === 'mouse' && !obscure) inspect?.('attack')
-      }}
-      onPointerLeave={() => inspect?.(null)}
+      data-inspect={effect}
+      onClick={() => (obscure ? open('book') : inspect?.('attack', true))}
     >
-      <div className="cap"> {s.phase === 'initial' ? '本 命 兽 形' : '当 前 成 形'} </div>
-      <div className="shape-name" style={{ fontSize: f.name.length > 5 ? 30 : 48 }}>
-        {waiting ? '待唤醒' : blind ? '无相' : f.name}
+      <span className="shape-name" style={f.name.length > 5 && !obscure ? { fontSize: 30 } : undefined}>
+        {waiting ? '本命兽' : blind ? '无相' : f.name}
         {!waiting && <i className="seal">{blind ? '隐' : badge[f.kind]}</i>}
-      </div>
-      <div className="effect">
-        {waiting
-          ? '转动轮盘，拼合本命兽'
-          : blind
-            ? '听声辨形'
-            : s.enemyId === 'chaos' && f.recipeId
-              ? s.stage === 1
-                ? '古方倍率减半 · 终结技保留'
-                : result.reflected
-                  ? '旧方伤×0.2，双克免镜反'
-                  : '古方未入镜 · 终结技保留'
-              : f.recipeId
-                ? s.campaign && f.recipeId === 'fuzhu'
-                  ? '回复4气运，敌方下回合攻击减半。'
-                  : recipes[f.recipeId].description
-                : f.description}
-      </div>
-      <div className="divider" />
-      <div
-        className={
-          'formula' +
-          (Math.max(String(baseAttack).length, String(format(mult)).length, String(format(xMult)).length) > 4
-            ? ' crowded'
-            : '')
-        }
-        key={motion.strikeStep}
-      >
-        <b className={motion.strikeStep === 1 ? 'pop' : ''}>{obscure ? '–' : baseAttack}</b>
-        <i>×</i>
-        <b className={motion.strikeStep === 2 ? 'pop' : ''}>{obscure ? '–' : format(mult)}</b>
-        <i>×</i>
-        <b className={motion.strikeStep === 3 ? 'pop' : ''}>{obscure ? '–' : format(xMult)}</b>
-      </div>
-      <div className="formula-label">
-        <span>基础攻</span>
-        <span>倍率</span>
-        <span>增幅</span>
-      </div>
-      <div className="divider" />
-      <div className={'meter hit blaze' + fire}>
-        {!!fire && <Embers grade={fire} />}
-        <Swords />
-        <span>
-          {fire && result.hpDamage >= s.enemyHp
-            ? '可斩杀'
-            : result.attuned && !obscure
-              ? '感应 ×1.15'
-              : '预计伤害'}
+      </span>
+      <Gauge
+        hp={s.hp}
+        max={s.maxHp}
+        loss={obscure || motion.result ? 0 : Math.max(0, s.hp - clash.hpAfter)}
+      />
+      <span className="vital">
+        <Heart size={21} /> 气运{' '}
+        <strong>
+          {s.hp} <small>/ {s.maxHp}</small>
+        </strong>
+      </span>
+      <span className="predictions">
+        <span className="meter hit">
+          <Swords size={22} />攻 <strong>{obscure ? '–' : damage}</strong>
         </span>
-        <strong className={damage >= 10000 ? 'big-value' : ''}>{obscure ? '–' : damage}</strong>
-      </div>
-      <div className="meter guard">
-        <Shield />
-        <span>预计护盾</span>
-        <strong className={shield >= 10000 ? 'big-value' : ''}>{obscure ? '–' : shield}</strong>
-      </div>
-      {!obscure && (
-        <div className="extra">
-          {damage !== hpDamage || hpDamage > s.enemyHp
-            ? '实际损血 ' + Math.min(s.enemyHp, hpDamage) + '　'
-            : ''}
-          {healing ? '回复 ' + healing : ''}
-          {selfDamage ? ' 自损 ' + selfDamage : ''}
-        </div>
+        <span className="meter guard">
+          <Shield size={22} />盾 <strong>{obscure ? '–' : shield}</strong>
+        </span>
+      </span>
+      {!obscure && damage !== hpDamage && (
+        <span className="net">实际扣血 {Math.min(s.enemyHp, hpDamage)}</span>
       )}
+      <span className="effect">{effect}</span>
     </button>
   )
 }
@@ -229,12 +199,50 @@ const traits: Record<string, string> = {
   zhuyin: '每转交换昼夜',
   chaos: '古方减半，自创增幅',
 }
-function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
+function Opponent({ state: s, motion, tier = 2 }: Controls) {
+  const e = enemies[s.enemyId]
+  const foeHP = motion.foeHP ?? s.enemyHp
+  const description = s.rival?.name ?? e.name
+  return (
+    <div className="foe" data-inspect={description}>
+      {s.rival ? (
+        <Creature
+          stage
+          tier={4}
+          ids={s.rival.partIds}
+          moodState={foeHP <= s.enemyMaxHp * 0.35 ? 'cracked' : ''}
+        />
+      ) : (
+        <EnemyBeast
+          stage
+          id={s.enemyId}
+          moodState={
+            foeHP <= s.enemyMaxHp * 0.35 ||
+            s.stage > 1 ||
+            motion.stage ||
+            (motion.result && s.enemyShield > 0 && motion.result.enemyShieldAfter === 0)
+              ? 'cracked'
+              : undefined
+          }
+          intent={s.intent.name}
+          tier={
+            e.rank === 'boss'
+              ? Math.min(4, tier + 1)
+              : e.rank === 'elite'
+                ? Math.min(4, Math.max(2, tier + 1))
+                : tier
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+function Enemy({ state: s, motion, open, readout: p }: Readings) {
   const e = enemies[s.enemyId]
   const description = s.rival
     ? s.rival.name + ' · ' + s.intent.description
     : e.name + '　' + e.description + '　' + pressureHint(s)
-  const p = motion.result ?? preview(s)
   const c = p.clash
   const isBlind = s.reels[0].blinded && !motion.result
   const initial = s.phase === 'initial'
@@ -251,7 +259,6 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
   const foeHP = motion.foeHP ?? s.enemyHp
   return (
     <>
-      <div className="foe-ground" />
       {s.shadow.length > 0 && (
         <div className="shadow" key={s.turn}>
           <span>{s.intent.description}</span>
@@ -274,38 +281,9 @@ function Enemy({ state: s, motion, open, tier = 2 }: Controls) {
           </div>
         </div>
       )}
-      <div className="foe" data-inspect={description}>
-        {s.rival ? (
-          <Creature
-            tier={4}
-            ids={s.rival.partIds}
-            moodState={foeHP <= s.enemyMaxHp * 0.35 ? 'cracked' : ''}
-          />
-        ) : (
-          <EnemyBeast
-            id={s.enemyId}
-            moodState={
-              foeHP <= s.enemyMaxHp * 0.35 ||
-              s.stage > 1 ||
-              motion.stage ||
-              (motion.result && s.enemyShield > 0 && motion.result.enemyShieldAfter === 0)
-                ? 'cracked'
-                : undefined
-            }
-            intent={s.intent.name}
-            tier={
-              e.rank === 'boss'
-                ? Math.min(4, tier + 1)
-                : e.rank === 'elite'
-                  ? Math.min(4, Math.max(2, tier + 1))
-                  : tier
-            }
-          />
-        )}
-      </div>
       <button
         data-inspect={description}
-        className="villain"
+        className={'villain' + (alert || s.sigil ? ' marked' : '')}
         onClick={() => open('log')}
         aria-label="敌方意图与交战记录"
       >
@@ -440,8 +418,7 @@ export function PartInfo({ reel: r, state: s }: { reel: ReelState; state: Battle
   )
 }
 
-function Pearls({ s }: { s: BattleState }) {
-  const chain = s.crossTurn?.elementChain ?? []
+const Pearls = memo(function Pearls({ chain }: { chain: BattleState['crossTurn']['elementChain'] }) {
   const next = chain.length ? following(chain.at(-1)) : null
   const order = cycle.map((_, i) => cycle[(cycle.findIndex((e) => e === (chain[0] ?? 'wood')) + i) % 5])
   return (
@@ -457,7 +434,7 @@ function Pearls({ s }: { s: BattleState }) {
       <b>{next ? '宜' + elementNames[next] : '五德'}</b>
     </div>
   )
-}
+})
 function Cog({ left }: { left: number }) {
   return (
     <svg aria-hidden className="cog" style={{ left: left + '%' }} viewBox="-24 -24 48 48">
@@ -472,15 +449,28 @@ function Cog({ left }: { left: number }) {
     </svg>
   )
 }
-function Reels({ state: s, play, motion, notify, busy, simple, warning }: Controls) {
-  const suspense = suspenseAxis(s)
-  const listening = suspense === null ? null : suspenseKind(s)
-  const now = preview(s)
-  const duel = matchup(s)
+function Reels({
+  state: s,
+  play,
+  motion,
+  notify,
+  busy,
+  simple,
+  warning,
+  readout: now,
+  listening,
+}: Readings & { listening: ReturnType<typeof suspenseKind> }) {
+  const [detail, showDetail] = useState(-1)
+  const duel = useMemo(() => matchup(s), [s])
   // Charm checks 白泽 before moving the face. It may itself complete 白泽.
-  const omen = s.enemyId === 'fox' && evaluateFormation(s).recipeId !== 'baize' ? foxMove(s) : null
-  const hint = () => {
+  const omen = useMemo(
+    () => (!busy && s.enemyId === 'fox' && evaluateFormation(s).recipeId !== 'baize' ? foxMove(s) : null),
+    [s, busy],
+  )
+  const starter = s.phase === 'initial'
+  const hint = useMemo(() => {
     if (motion.rolling.length) return motion.suspense !== null ? '一轴定局' : '造化流转'
+    if (busy) return motion.beat?.label ?? motion.skill ?? '造化流转'
     if (starter)
       return s.turn === 1
         ? actions[0]
@@ -505,7 +495,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
       )
     if (now.clash.shieldCap && now.mult > now.clash.shieldCap && now.clash.loss > 0)
       return '护盾倍率受限　·　锁躯可解除限制'
-    if (suspense !== null && canSpin(s))
+    if (listening !== null && canSpin(s))
       return listening === 'custom' ? '旧灵听牌 · 再转可唤回冠名真灵' : '真灵听牌 · 重转有望唤出真灵'
     const nudge = s.hand.findIndex((id, i) => baseCardId(id) === 'nudge' && cardCost(s, i) <= s.energy)
     if (nudge !== -1) {
@@ -521,8 +511,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
     }
     if (now.clash.loss && canSpin(s)) return '反击将损失 ' + now.clash.loss + ' 气运　·　可锁轴重转或补盾'
     return actions[canSpin(s) ? 1 : 2]
-  }
-  const starter = s.phase === 'initial'
+  }, [s, motion, warning, busy, starter, listening, now])
   const pull = usePull<HTMLDivElement>(!starter || busy, simple, () => play({ type: 'spin' }))
   const lock = (i: number) => {
     if (starter) return
@@ -542,7 +531,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
             ? '过载 +' + s.overloadMult + '　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
             : s.rerollsThisTurn === 2 && canSpin(s)
               ? '再转过载 +0.8　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
-              : hint()}
+              : hint}
         </div>
         <span />
       </div>
@@ -587,6 +576,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
           const broken = r.brokenTurns > 0
           const hidden = broken || r.blinded
           const listen = () => {
+            showDetail(i)
             if (r.blinded && !broken && !rolling && !busy && !starter)
               sound('listen', p.id, 1, { from: reelPan(i, s.reels.length) })
           }
@@ -614,7 +604,9 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
               ].join(' ')}
               key={r.axis}
               onMouseEnter={listen}
+              onMouseLeave={() => showDetail(-1)}
               onFocus={listen}
+              onBlur={() => showDetail(-1)}
               data-inspect={
                 hidden
                   ? '部位已遮蔽'
@@ -674,42 +666,59 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
               {r.blinded && !broken && !starter && <span className="blind-halo" />}
               <div className="axis">{axisNames[r.axis]}</div>
               <div className="window">
-                {rolling && motion.drums?.[i] ? (
-                  <Drum reel={r} run={motion.drums[i]} simple={!!simple} />
-                ) : (
-                  <div className="face" key={slot.uid + slot.partId}>
-                    {hidden ? (
-                      <span className="hidden-mark">{broken ? '断' : '？'}</span>
-                    ) : (
-                      <img className={'art-' + p.id + ' tier-' + p.tier} alt={p.name} src={partArt(p.id)} />
-                    )}
-                    <span className="part-label">
-                      <b className={p.name.length >= 4 ? 'long' : ''}>
-                        {hidden
-                          ? broken
-                            ? s.enemyId === 'xingtian' && i === 0
-                              ? '断首'
-                              : '封' + axisNames[r.axis]
-                            : '盲转'
-                          : p.name}
-                      </b>
-                      <small>
-                        {hidden ? (
-                          broken ? (
-                            '余 ' + r.brokenTurns + ' 回合'
-                          ) : (
-                            '无相'
-                          )
+                {!hidden &&
+                  ([-1, 1] as const).map((direction) => {
+                    const part = r.slots[(r.currentIndex + direction + r.slots.length) % r.slots.length]
+                    return (
+                      <div
+                        key={direction}
+                        aria-hidden="true"
+                        className={'neighbour ' + (direction === -1 ? 'above' : 'below')}
+                      >
+                        {part.tempDisabledTurns ? (
+                          '封'
                         ) : (
                           <>
-                            <i>{special ? '灵' : elementNames[p.element]}</i>
-                            {r.tempWildThisTurn ? '百搭' : genusNames[p.genus]}
+                            <img alt="" src={partArt(part.partId)} />
+                            {parts[part.partId].name}
                           </>
                         )}
-                      </small>
-                    </span>
-                  </div>
-                )}
+                      </div>
+                    )
+                  })}
+                <div className="face" key={slot.uid + slot.partId}>
+                  {hidden ? (
+                    <span className="hidden-mark">{broken ? '断' : '？'}</span>
+                  ) : (
+                    <img className={'art-' + p.id + ' tier-' + p.tier} alt={p.name} src={partArt(p.id)} />
+                  )}
+                  <span className="part-label">
+                    <b className={p.name.length >= 4 ? 'long' : ''}>
+                      {hidden
+                        ? broken
+                          ? s.enemyId === 'xingtian' && i === 0
+                            ? '断首'
+                            : '封' + axisNames[r.axis]
+                          : '盲转'
+                        : p.name}
+                    </b>
+                    <small>
+                      {hidden ? (
+                        broken ? (
+                          '余 ' + r.brokenTurns + ' 回合'
+                        ) : (
+                          '无相'
+                        )
+                      ) : (
+                        <>
+                          <i>{special ? '灵' : elementNames[p.element]}</i>
+                          {r.tempWildThisTurn ? '百搭' : genusNames[p.genus]}
+                        </>
+                      )}
+                    </small>
+                  </span>
+                </div>
+                <Drum reel={r} run={rolling ? motion.drums?.[i] : undefined} simple={!!simple} />
               </div>
               {!hidden && !starter && !busy && <MoltBadge state={s} slot={slot} />}
               {shift && omen && <FoxOmen id={shift} direction={omen.direction} />}
@@ -734,7 +743,7 @@ function Reels({ state: s, play, motion, notify, busy, simple, warning }: Contro
                   </small>
                 )}
               </div>
-              {!busy && (
+              {!busy && detail === i && (
                 <div className="tip">
                   <PartInfo reel={r} state={s} />
                 </div>
@@ -768,17 +777,6 @@ function Resources({ state: s, open }: Controls) {
           {s.machineId === 'fox' ? '青丘免加费' : cardSurcharge(s) ? '灵气 +1 费' : '第 4 张起 +1 费'}
         </div>
       )}
-      <div className="vital">
-        <Heart size={24} fill="currentColor" /> 气运{' '}
-        <strong>
-          {s.hp} <small>/ {s.maxHp}</small>
-        </strong>
-      </div>
-      <Gauge
-        hp={s.hp}
-        max={s.maxHp}
-        loss={s.phase === 'modify' && !s.reels[0].blinded ? Math.max(0, s.hp - preview(s).clash.hpAfter) : 0}
-      />
       <div className="mana">
         <Flame fill="currentColor" />
         灵气{' '}
@@ -823,6 +821,9 @@ function Pile({ label, count, onClick }: { label: string; count: number; onClick
 }
 
 export function CardFace({ id, cost }: { id: string; cost: number }) {
+  const text = cards[id].description
+  // A short two-clause effect can break at punctuation without shortening it.
+  const split = text.length <= 17 ? /^(.{3,8}?[，。])(.{3,9})$/.exec(text) : null
   return (
     <>
       <div className="card-image engraved" style={{ backgroundImage: 'url(' + cardArt(id) + ')' }} />
@@ -847,7 +848,14 @@ export function CardFace({ id, cost }: { id: string; cost: number }) {
               : '')
         }
       >
-        {cards[id].description}
+        {split ? (
+          <span>
+            {split[1]}
+            <span className="clause">{split[2]}</span>
+          </span>
+        ) : (
+          text
+        )}
       </div>
       <Corners />
     </>
@@ -855,6 +863,8 @@ export function CardFace({ id, cost }: { id: string; cost: number }) {
 }
 
 type CardAction = Extract<BattleAction, { type: 'card' }>
+const HandFace = memo(CardFace)
+
 function Target({
   s,
   index,
@@ -885,12 +895,14 @@ function Target({
     const { after, result: res } = projectCard(s, a)
     const blind = s.reels[0].blinded
     const axis = opts.reel == null ? null : s.reels[opts.reel]
+    const badge = axis && id !== 'nudge' && id !== 'pick' ? status(axis) : null
     const growth =
       axis && id === 'foxGuide' && !blind && after !== s
         ? nearestBranch(s, axis.slots[axis.currentIndex])
         : undefined
     return (
       <button
+        className={badge ? 'has-axis-state' : undefined}
         disabled={after === s || (!!axis && !available(axis))}
         key={JSON.stringify(opts)}
         onClick={() => play(a)}
@@ -898,7 +910,7 @@ function Target({
         {partId && !blind && <img className={'art-' + partId} alt="" src={partArt(partId)} />}
         <strong>
           {label}
-          {axis && id !== 'nudge' && id !== 'pick' && status(axis)}
+          {badge}
         </strong>
         <span>{partId && !blind ? parts[partId].name : blind ? '无相' : null}</span>
         {!blind && id === 'foxGuide' && after !== s && (
@@ -934,7 +946,7 @@ function Target({
   }
   return (
     <div className="veil" onClick={close}>
-      <div className="modal target" onClick={(e) => e.stopPropagation()} role="dialog">
+      <div className={'modal target target-' + id} onClick={(e) => e.stopPropagation()} role="dialog">
         <Corners />
         <button className="close" aria-label="取消出牌" onClick={close}>
           <X />
@@ -1066,16 +1078,24 @@ export function Battle(props: Controls) {
     return () => window.removeEventListener('keydown', key)
   })
   const len = s.hand.length
-  const spacing = Math.min(183, 598 / Math.max(1, len - 1))
+  const columns = len <= 6 ? len : Math.ceil(len / 2)
   const glow = motion.cue
-  const readout = motion.result || preview(s)
+  const listening = useMemo(() => (busy || initial ? null : suspenseKind(s)), [s, busy, initial])
+  const focusedCard =
+    !busy && !initial && target === null && !s.blot?.includes(hover) ? cards[s.hand[hover]] : undefined
+  const hint = useMemo(() => focusedCard && forecast(s, hover), [s, hover, focusedCard])
+  const surcharge = cardSurcharge(s) > 0
+  const readout = useMemo(
+    () => props.readout ?? motion.result ?? preview(s),
+    [s, props.readout, motion.result],
+  )
   const form = motion.result?.formation ?? evaluateFormation(s)
   const spirit = form.recipeId
   const cl = readout.clash
   const visible = !s.reels[0].blinded && !motion.rolling.length
   const lethal = visible && !initial && (cl.lethal || !!props.warning)
   const targetDead = readout.hpDamage >= s.enemyHp
-  const fire = !busy && !initial && visible && !lethal ? fireGrade(readout, s) : 0
+
   return (
     <div
       onClickCapture={(e) => {
@@ -1093,6 +1113,8 @@ export function Battle(props: Controls) {
       style={{ '--pace': props.speed } as CSSProperties}
       className={
         'combat ' +
+        (len > 6 ? 'packed ' : '') +
+        (target !== null ? 'aiming ' : '') +
         (busy ? 'animating ' : '') +
         (glow === 'pursuit' ? 'retaliation pursuit' : (glow ?? '')) +
         ' foe-' +
@@ -1102,32 +1124,39 @@ export function Battle(props: Controls) {
       }
     >
       <Drama key={s.enemyId} state={s} motion={motion} simple={props.simple} />
-      <Atmosphere act={props.act ?? 1} quiet={!!props.simple} attack={s.intent.attack} />
       <div className="arena">
-        <Zodiac />
-        <FiveButton />
-        <Pearls s={s} />
-        {motion.cue === 'calamity' && <div className="storm-ring" />}
-        <div className="dais" />
-        <div className="animal">
-          <Beast
-            reels={s.reels}
-            spirit={spirit}
-            tier={props.tier}
-            moodState={
-              (s.hp <= s.maxHp * 0.3 ? 'danger ' : '') +
-              (motion.suspense !== null ||
-              (s.reels.filter((r) => r.locked).length >= 2 && suspenseKind(s) === 'recipe')
-                ? 'watch'
-                : '')
-            }
-          />
+        <div className="world">
+          <div className="hills" />
+          <svg className="cranes" aria-hidden="true" viewBox="0 0 120 50" fill="currentColor">
+            <path d="M29 24Q39 22 43 27Q49 20 59 19Q48 24 44 31Q38 26 29 24M76 11Q84 10 86 14Q91 10 96 11Q90 13 86 17Q82 13 76 11M6 36L12 37L19 34Q14 37 12 40Z" />
+          </svg>
+          <Atmosphere act={props.act ?? 1} quiet={!!props.simple} attack={s.intent.attack} />
+          <div className="foe-ground" />
+          {motion.cue === 'calamity' && <div className="storm-ring" />}
+          <div className="dais" />
+          <div
+            className="animal"
+            data-land={motion.contact == null ? undefined : s.reels[motion.contact]?.axis}
+          >
+            <Beast
+              reels={s.reels}
+              spirit={spirit}
+              tier={props.tier}
+              moodState={
+                (s.hp <= s.maxHp * 0.3 ? 'danger ' : '') +
+                (motion.suspense !== null || listening === 'recipe' ? 'watch' : '')
+              }
+            />
+          </div>
+          <Opponent {...props} />
+          <Impact motion={motion} speed={props.speed} state={s} simple={props.simple} />
         </div>
-        <Receipt {...props} inspect={inspect} />
-        <Enemy {...props} />
-        <Impact motion={motion} speed={props.speed} state={s} simple={props.simple} />
+        <Receipt {...props} readout={readout} inspect={inspect} />
+        <Enemy {...props} readout={readout} />
+        <FiveButton />
+        <Pearls chain={s.crossTurn.elementChain} />
         {motion.evolution && <Molt ids={motion.evolution} />}
-        {motion.skill && <div className="skill-banner">{motion.skill}</div>}
+
         {motion.caption && (
           <div className="callout" key={motion.caption}>
             {motion.caption}
@@ -1154,7 +1183,7 @@ export function Battle(props: Controls) {
         <Ledger state={s} type={(ledger || pinned)!} />
       )}
       <Resources {...props} />
-      <Reels {...props} />
+      <Reels {...props} readout={readout} listening={listening} />
       <div className="hand-area">
         {props.lesson == null && (
           <button
@@ -1170,15 +1199,20 @@ export function Battle(props: Controls) {
           </button>
         )}
         <Pile label="抽牌堆" count={s.drawPile.length} onClick={() => open('draw')} />
-        <div className="hand">
+        <div
+          className="hand"
+          role="group"
+          aria-label={'手牌，共' + len + '张'}
+          style={{ '--columns': Math.max(1, columns) } as CSSProperties}
+        >
           {s.hand.map((id, i) => {
             const d = i - (len - 1) / 2
             const blot = s.blot?.includes(i)
-            const hint = !blot && !initial && !busy && hover === i ? forecast(s, i) : undefined
-            const risk = cardSurcharge(s) > 0
+            const cost = cardCost(s, i)
             return (
               <button
                 className={blot ? 'grip blotted' : 'grip'}
+                aria-pressed={target === i}
                 onMouseEnter={() => over(i)}
                 onMouseLeave={() => over(-1)}
                 onFocus={() => over(i)}
@@ -1188,26 +1222,24 @@ export function Battle(props: Controls) {
                     ? '泼墨糊牌 · 依图识符，出牌或回合结束后散去'
                     : cards[id].name +
                       '　' +
-                      cardCost(s, i) +
+                      cost +
                       ' 灵气　' +
                       cards[id].description +
-                      (risk ? '　连牌 +1 费' : '')
+                      (surcharge ? '　连牌 +1 费' : '')
                 }
                 key={id + i + s.turn}
+                aria-description={blot ? undefined : cost + ' 灵气，' + cards[id].description}
                 aria-label={blot ? '泼墨糊牌 ' + (i + 1) : cards[id].name}
                 onClick={() => cast(i)}
                 disabled={busy}
                 style={
                   {
-                    '--offset': d * spacing + 'px',
-                    '--grip': Math.min(170, spacing) + 'px',
-                    '--dip': Math.min(9, d * d * 3) + 'px',
-                    '--turn': Math.max(-7, Math.min(7, d * 2.7)) * Math.min(1, spacing / 115) + 'deg',
+                    '--turn': (len <= 5 ? d * 1.1 : 0) + 'deg',
                   } as CSSProperties
                 }
               >
-                <span className={'card ' + (cardCost(s, i) > s.energy ? 'tired' : '')}>
-                  <CardFace id={id} cost={cardCost(s, i)} />
+                <span className={'card ' + (cost > s.energy ? 'tired' : '')}>
+                  <HandFace id={id} cost={cost} />
                   {blot && (
                     <svg className="ink-blot" viewBox="0 0 180 90" preserveAspectRatio="none">
                       <path
@@ -1222,20 +1254,20 @@ export function Battle(props: Controls) {
                       />
                     </svg>
                   )}
-                  {risk && <em className="tax-tag">连牌 +1 费</em>}
-                  {hint && (
-                    <span className={'spell-note' + (hint.denied ? ' denied' : '')}>
-                      <b>
-                        {cards[id].name}
-                        {cards[id].exhaust ? '　·　本场耗尽' : ''}
-                      </b>
-                      {hint.text}
-                    </span>
-                  )}
+                  {surcharge && !blot && <em className="tax-tag">{len > 6 ? '+1' : '连牌 +1 费'}</em>}
                 </span>
               </button>
             )
           })}
+          {hint && focusedCard && (
+            <span className={'spell-note' + (hint.denied ? ' denied' : '')}>
+              <b>
+                {focusedCard.name}
+                {focusedCard.exhaust ? '　·　本场耗尽' : ''}
+              </b>
+              {hint.text}
+            </span>
+          )}
           {!len && <span className="empty">本回合手牌已用尽</span>}
         </div>
         <Pile label="弃牌堆" count={s.discardPile.length} onClick={() => open('discard')} />
@@ -1250,15 +1282,10 @@ export function Battle(props: Controls) {
         />
         <button
           aria-label="造化成形出击"
-          onPointerEnter={(e) => {
-            if (e.pointerType === 'mouse') inspect('cost')
-          }}
-          onPointerLeave={() => inspect(null)}
-          className={'attack-btn blaze' + fire + (lethal ? ' danger' : '')}
+          className={'attack-btn' + (lethal ? ' danger' : '')}
           disabled={initial || busy}
           onClick={() => play({ type: 'attack' })}
         >
-          {!!fire && <Embers grade={fire} />}
           <Swords size={30} />
           出击
         </button>
@@ -1287,7 +1314,7 @@ export function Battle(props: Controls) {
                           : '可抵御'}
             </small>
 
-            <span>气运明细</span>
+            <span>击后气运 {cl.hpAfter}</span>
           </button>
         )}
         <button className="lookup" onClick={() => open('book')}>

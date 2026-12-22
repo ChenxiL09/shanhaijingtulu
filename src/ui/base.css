@@ -13,6 +13,10 @@
   font-weight: 400 900;
 }
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   --char: #161412;
   --paper: #e8dec6;
   --ink: #1a1714;
@@ -95,6 +99,7 @@ body {
 }
 .game {
   position: absolute;
+  translate: calc((var(--safe-left) - var(--safe-right)) / 2) calc((var(--safe-top) - var(--safe-bottom)) / 2);
   overflow: hidden;
   width: 1600px;
   height: 900px;
@@ -124,12 +129,6 @@ main {
   background:
     linear-gradient(90deg, #0f0f0ee6, transparent 27% 76%, #0d0d0cd9),
     var(--backdrop) center/cover;
-}
-.game:has(.combat) .sky {
-  background:
-    linear-gradient(90deg, #0f0e0dd6 4%, transparent 31% 68%, #090709c4 97%),
-    linear-gradient(0deg, #12110f 39%, transparent 54%),
-    var(--backdrop) center -24px / 100% 605px no-repeat;
 }
 .motes {
   overflow: hidden;
@@ -552,17 +551,6 @@ header .tip {
   background:
     linear-gradient(0deg, #161412ed, #16141236),
     var(--backdrop) center/cover;
-}
-.game:has(.combat) .sky {
-  background:
-    linear-gradient(to bottom, var(--char), transparent 19%, transparent 34%, var(--char) 59%),
-    linear-gradient(90deg, var(--char), #161412ed 15%, transparent 34% 68%, #161412ed 85%, var(--char)),
-    radial-gradient(
-      ellipse 41% 15% at 52% 34%,
-      color-mix(in srgb, var(--mist) 47%, transparent),
-      transparent
-    ),
-    var(--backdrop) center top/100% 645px no-repeat;
 }
 .game .sky:after {
   content: '';

@@ -1,25 +1,3 @@
-.wheel-bed.count5 {
-  max-width: 982px;
-}
-.count5 .reels {
-  gap: 0;
-}
-.count5 .face img {
-  width: 69px;
-}
-.receipt.pure .effect {
-  font-size: 15px;
-  line-height: 1.3;
-  text-wrap: pretty;
-}
-.game .reel.beat-lit {
-  z-index: 9;
-  box-shadow:
-    0 0 0 2px #fffbd1,
-    0 0 36px #e5aa50cc,
-    inset 0 1px 20px #e5b66d;
-  filter: brightness(1.22);
-}
 .beat-tally {
   position: absolute;
   top: 4px;
@@ -50,104 +28,11 @@
   border-radius: 50%;
   background: radial-gradient(#fff2aa85, #dba55138 48%, transparent 73%);
 }
-.relic-live:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1px solid #ffe7ad;
-  border-radius: 50%;
-  box-shadow:
-    0 0 13px #e5ae5a,
-    inset 0 0 7px #e5c18a;
-  mix-blend-mode: screen;
-  animation: relic-breath 1.42s ease-in-out infinite alternate;
-}
-@keyframes relic-breath {
-  from {
-    opacity: 0.38;
-    transform: scale(0.87);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.07);
-  }
-}
 .game header .relics .relic-chime {
   z-index: 5;
   transform: scale(1.56);
   filter: brightness(1.45) drop-shadow(0 0 9px #e5a84a);
 }
-.combat .meter.hit {
-  position: relative;
-}
-.blaze1,
-.blaze2,
-.blaze3 {
-  --flare: #e5a747;
-  --edge: #e5bb7b;
-  --heat: 10px;
-}
-.blaze2 {
-  --edge: #e5cba2;
-  --heat: 17px;
-}
-.blaze3 {
-  --edge: white;
-  --heat: 25px;
-  --flare: #e84733;
-}
-.combat .meter.hit:not(.blaze0) strong {
-  color: var(--edge);
-  text-shadow:
-    0 -2px 3px #e4a545,
-    0 -4px var(--heat) var(--flare);
-}
-.game button.attack-btn:enabled:not(.blaze0) {
-  filter: drop-shadow(0 0 2px var(--edge)) drop-shadow(0 -2px var(--heat) var(--flare));
-}
-.game button.attack-btn:enabled:not(.blaze0):hover {
-  color: white;
-  filter: brightness(1.3) drop-shadow(0 -3px 13px var(--flare));
-}
-.sparks {
-  position: absolute;
-  inset: 5px 7% auto 7%;
-  pointer-events: none;
-  mix-blend-mode: plus-lighter;
-  height: 7px;
-  background: radial-gradient(ellipse, #fff8cfab, #e5aa5078 39%, transparent 70%);
-}
-.meter .sparks {
-  inset: auto 4% 3px 58%;
-}
-.sparks i {
-  position: absolute;
-  width: 3px;
-  height: 7px;
-  background: linear-gradient(165deg, transparent, var(--edge), #fff, #e5a645);
-  border-radius: 90% 20% 80% 35%;
-  box-shadow:
-    0 0 4px #fff5bd,
-    0 0 12px var(--flare);
-  animation: spark-arc ease-out infinite;
-}
-@keyframes spark-arc {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  18% {
-    opacity: 1;
-    transform: scale(1.14) rotate(25deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--drift), var(--lift)) rotate(75deg) scale(0.15);
-  }
-}
-.simple :is(.sparks i, .relic-live:before, .beat-tally) {
+.simple .beat-tally {
   animation: none;
-}
-.simple .sparks i {
-  display: none;
 }

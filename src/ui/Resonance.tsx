@@ -8,8 +8,8 @@ function orbit(b: Ink, element: InkElement, t: number, doubled: boolean) {
   const fade = Math.min(1, (1 - t) * 3)
   const count = doubled ? 24 : 12
   const gain = out(t * 3) * fade
-  const cx = 570,
-    cy = 252
+  const cx = 512,
+    cy = 192
   const p = b.colors
   for (let i = 0; i < count; i++) {
     const a = i * 2.4 + t * 4,
@@ -81,7 +81,7 @@ const poses: Record<InkElement, string> = {
 function wave(b: Ink, t: number) {
   const { ctx: c } = b,
     x = 800,
-    y = 292
+    y = 184
   const k = out(t * 2.6),
     r = 55 + 145 * k + 32 * t
   c.save()
@@ -133,6 +133,7 @@ export function Resonance({
   reset: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const compact = matchMedia('(pointer:coarse)').matches
   const active = useRef<() => void>()
   useLayoutEffect(() => () => active.current?.(), [])
   useLayoutEffect(() => {
@@ -142,7 +143,10 @@ export function Resonance({
     if (!el || !root || !items?.length) return
     active.current?.()
     const canvas = el.querySelector('canvas')!
-    const c = canvas.getContext('2d')!
+    const c = canvas.getContext('2d')
+    if (!c) return
+    const width = root.clientWidth
+    c.setTransform(canvas.width / width, 0, 0, canvas.height / 650, 0, 0)
     const reels = Array.from(root.querySelectorAll<HTMLElement>('.reel'))
     const points = reels.map((r) => center(r, root))
     const intent = center(root.querySelector<HTMLElement>('.intent')!, root)
@@ -221,14 +225,20 @@ export function Resonance({
     let request = 0
     const paint = (now: number) => {
       const t = clamp((now - start) / duration)
-      c.clearRect(0, 0, 1600, 650)
+      c.clearRect(0, 0, width, 650)
       if (t >= 1) return
       items.forEach(({ axes, element, kind }, idx) => {
         const b = inks[idx]
         const fade = clamp((1 - t) * 3)
         if (reduced) return
-        if (kind === 'reveal') return wave(b, t)
-        if (kind === 'element') orbit(b, element, t, axes.length >= 3)
+        if (kind === 'reveal' || kind === 'element') {
+          c.save()
+          c.scale(width / 1600, 1)
+          if (kind === 'reveal') wave(b, t)
+          else orbit(b, element, t, axes.length >= 3)
+          c.restore()
+          if (kind === 'reveal') return
+        }
         axes.forEach((axis, i) => {
           const q = clamp(t - i * 0.072),
             k = out(q * 2.6)
@@ -237,8 +247,6 @@ export function Resonance({
           const rare = kind === 'rare'
           c.save()
           c.globalCompositeOperation = 'lighter'
-          c.shadowBlur = 14
-          c.shadowColor = b.colors[1]
           c.strokeStyle = b.colors[2]
           c.globalAlpha = fade * k
           c.lineWidth = rare ? 6 : 3
@@ -282,16 +290,16 @@ export function Resonance({
       })
       request = requestAnimationFrame(paint)
     }
-    request = requestAnimationFrame(paint)
+    if (!reduced) request = requestAnimationFrame(paint)
     active.current = () => {
       cancelAnimationFrame(request)
       actors.forEach((a) => a.cancel())
-      c.clearRect(0, 0, 1600, 650)
+      c.clearRect(0, 0, width, 650)
     }
-  }, [items, reset, speed, simple])
+  }, [items, reset, speed, simple, compact])
   return (
     <div className="resonance" ref={ref} aria-hidden>
-      <canvas width="1600" height="650" />
+      <canvas width={compact ? 960 : 1440} height={compact ? 390 : 585} />
       <div className="proclamation" />
       <div className="fracture">破</div>
     </div>

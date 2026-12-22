@@ -25,6 +25,7 @@ export interface Motion {
   suspense: number | null
   drums?: Record<number, DrumRun>
   contact?: number
+  startedAt?: number
   cue?: string
   result?: Preview
   strikeStep?: number
@@ -157,7 +158,11 @@ export async function animate(
   const visible = structuredClone(immediate ? after : before)
   let motion: Motion = { ...quiet }
   const show = (patch: Partial<Motion>) => {
-    motion = { ...motion, ...patch }
+    motion = {
+      ...motion,
+      ...patch,
+      startedAt: patch.cue && patch.cue !== motion.cue ? performance.now() : motion.startedAt,
+    }
     frame(motion, { ...visible, reels: visible.reels.slice() })
   }
   const until = (time: number) =>
@@ -342,24 +347,13 @@ export async function animate(
         visible.enemyShield = e.result.enemyShieldAfter
         visible.hp = Math.min(before.maxHp, Math.max(0, visible.hp + e.result.healing - e.result.selfDamage))
         const amount = e.result.hpDamage
-        const split = amount >= 100 || (amount > 1 && hit >= 400)
         const started = performance.now()
-        for (const [offset, ratio] of split
-          ? [
-              [0, 0.52],
-              [65, 0.87],
-              [116, 1],
-            ]
-          : [[0, 1]]) {
-          if (offset) await until(started + offset / speed)
-          const number = Math.round(ratio * amount)
-          show({
-            beat: undefined,
-            sun: false,
-            caption: amount ? '−' + number : '挡下',
-            foeHP: Math.max(0, before.enemyHp - number),
-          })
-        }
+        show({
+          beat: undefined,
+          sun: false,
+          caption: amount ? '−' + amount : '挡下',
+          foeHP: Math.max(0, before.enemyHp - amount),
+        })
         await until(started + (total - hit) / speed)
         show({ cue: '', caption: '', skill: '' })
         if (

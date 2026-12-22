@@ -4,9 +4,12 @@ import { random } from '../engine/rng'
 export const weatherCount = [10, 32, 42, 12] as const
 export function Atmosphere({ act, quiet, attack }: { act: number; quiet: boolean; attack: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const width = matchMedia('(pointer: coarse)').matches ? 800 : 1280
   useEffect(() => {
     const node = ref.current!,
-      c = node.getContext('2d')!
+      c = node.getContext('2d')
+    if (!c) return
+    c.setTransform(node.width / 1600, 0, 0, node.height / 442, 0, 0)
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     const rng = { seed: 1345 + act },
       particles = Array.from({ length: weatherCount[act - 1] }, () => ({
@@ -14,8 +17,13 @@ export function Atmosphere({ act, quiet, attack }: { act: number; quiet: boolean
         y: random(rng) * 442,
         r: random(rng) + 0.42,
       }))
-    let frame = 0
-    function paint(ms: number) {
+    let frame = 0,
+      last = -Infinity
+    const paint = (ms: number) => {
+      frame = requestAnimationFrame(paint)
+      // Slow drifting paper and snow need fewer updates than a wheel or hit.
+      if (ms - last < 32) return
+      last = ms
       const t = ms / 1000
       c.clearRect(0, 0, 1600, 442)
       c.save()
@@ -81,9 +89,8 @@ export function Atmosphere({ act, quiet, attack }: { act: number; quiet: boolean
         }
       }
       c.restore()
-      frame = requestAnimationFrame(paint)
     }
-    function sync() {
+    const sync = () => {
       cancelAnimationFrame(frame)
       c.clearRect(0, 0, 1600, 442)
       if (!quiet && !motion.matches && !document.hidden) frame = requestAnimationFrame(paint)
@@ -96,6 +103,15 @@ export function Atmosphere({ act, quiet, attack }: { act: number; quiet: boolean
       motion.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [act, quiet, attack])
-  return <canvas className="weather" width={1600} height={442} ref={ref} aria-hidden data-act={act} />
+  }, [act, quiet, attack, width])
+  return (
+    <canvas
+      className="weather"
+      width={width}
+      height={Math.round((width * 442) / 1600)}
+      ref={ref}
+      aria-hidden
+      data-act={act}
+    />
+  )
 }

@@ -13,7 +13,7 @@ import { Home, emptyArchive, type Archive, type Path } from './ui/Home'
 import { challenges } from './data/challenges'
 import { markLine, challengeGoal, restoreJourney } from './engine/journey'
 import { art } from './ui/artSource'
-import { useState, useEffect, useRef, useLayoutEffect } from 'react'
+import { useMemo, useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Map, Settings, ScrollText, Volume2, VolumeX } from './ui/InkIcons'
 import {
@@ -58,8 +58,12 @@ import './ui/base.css'
 import './ui/battle.css'
 import { Inspection, legacyKey } from './ui/Saves'
 import './ui/details.css'
+import './ui/table.css'
+import { fitViewport } from './ui/viewport'
 
 function RelicLinks({ ids }: { ids: string[] }) {
+  // Motion snapshots clone the array even when its contents have not changed.
+  const layout = ids.join('|')
   const svg = useRef<SVGSVGElement>(null)
   const [path, setPath] = useState('')
   useLayoutEffect(() => {
@@ -77,11 +81,15 @@ function RelicLinks({ ids }: { ids: string[] }) {
       })
       setPath(pairPaths.join(' '))
     }
-    align()
     const observer = new ResizeObserver(align)
     observer.observe(box)
-    return () => observer.disconnect()
-  }, [ids])
+    box.querySelectorAll('[data-relic]').forEach((button) => observer.observe(button))
+    document.fonts.addEventListener('loadingdone', align)
+    return () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', align)
+    }
+  }, [layout])
   return (
     <svg className="resonance" ref={svg} aria-hidden>
       <path d={path} />
@@ -99,7 +107,9 @@ function Header({
   inspect,
   toggleInspect,
   motion,
+  readout,
 }: {
+  readout?: ReturnType<typeof preview>
   advanced: boolean
   j: JourneyState
   open: (t: Panel) => void
@@ -119,7 +129,7 @@ function Header({
     s.phase === 'modify' &&
     !s.reels[0].blinded &&
     !motion?.rolling.length
-      ? preview(s).steps
+      ? (readout?.steps ?? [])
       : [])
   return (
     <header>
@@ -266,17 +276,8 @@ function library() {
   )
   return { slots, active, legacy }
 }
-function zoom() {
-  const { innerWidth: w, innerHeight: h } = window
-  const sideways = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)').matches
-  document.documentElement.style.setProperty(
-    '--scale',
-    String(Math.min((sideways ? h : w) / 1600, (sideways ? w : h) / 900)),
-  )
-}
-zoom()
-window.addEventListener('resize', zoom)
-
+fitViewport()
+window.addEventListener('resize', fitViewport)
 const readPrefs = (): Preferences => {
   try {
     const saved = localStorage.getItem('shanhai.settings')
@@ -406,6 +407,13 @@ function App() {
   const timer = useRef(0)
   const running = useRef(false)
   const s = j.battle
+  const fighting = !onTitle && !lesson && j.scene === 'battle'
+  const shown = action?.state ?? s
+  const result = action?.motion.result
+  const readout = useMemo(
+    () => (fighting ? (result ?? preview(shown)) : undefined),
+    [shown, result, fighting],
+  )
   useEffect(() => preloadEdition(onTitle ? 'title' : j.scene === 'map' ? 'map' : 'none'), [onTitle, j.scene])
   const theme = lesson
     ? 'battle'
@@ -642,7 +650,13 @@ function App() {
       }}
     >
       <div
-        className={'game act' + j.act + (prefs.motion ? '' : ' simple') + (unlocked ? ' illuminated' : '')}
+        className={
+          'game act' +
+          j.act +
+          (fighting || lesson ? ' at-table' : '') +
+          (prefs.motion ? '' : ' simple') +
+          (unlocked ? ' illuminated' : '')
+        }
       >
         <SpriteFilter />
         <Inspection />
@@ -690,6 +704,7 @@ function App() {
               j={action ? { ...j, battle: action.state } : j}
               home={home}
               motion={action?.motion}
+              readout={readout}
               inspect={quick}
               toggleInspect={() => {
                 inspectMode(!quick)
@@ -733,7 +748,8 @@ function App() {
               ) : j.scene === 'battle' ? (
                 <Battle
                   act={j.act}
-                  state={action?.state ?? s}
+                  state={shown}
+                  readout={readout}
                   play={play}
                   open={ask}
                   notify={notify}
@@ -913,7 +929,7 @@ function App() {
           </div>
         )}
       </div>
-      {rotateTip && (
+      {rotateTip && !lesson && (
         <button
           className="rotate-tip"
           aria-label="关闭横屏提示"
@@ -925,7 +941,7 @@ function App() {
           }}
         >
           <Smartphone size={18} />
-          建议横屏游玩以获最佳视野
+          {fighting ? '横屏更佳' : '建议横屏游玩以获最佳视野'}
           <X size={18} />
         </button>
       )}

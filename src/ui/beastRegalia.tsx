@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { enemies } from '../data'
 import { art } from './artSource'
 import './beast.css'
@@ -537,12 +537,14 @@ function BladePlumage({ id }: { id: string }) {
   )
 }
 
-export function EnemyBeast({
+export const EnemyBeast = memo(function EnemyBeast({
+  stage = false,
   id,
   tier = 0,
   intent,
   moodState,
 }: {
+  stage?: boolean
   moodState?: string
   id: string
   tier?: number
@@ -553,7 +555,7 @@ export function EnemyBeast({
   const power = Math.max(0, Math.min(4, Math.floor(tier)))
   const [tone, mode, x, y, sole] = marks[id] ?? marks.xingxing
   const color = jewel[tone]
-  const scale = [1, 0.68, 0.91, 1.06, 1.19][power]
+  const scale = stage ? [1, 0.94, 0.98, 1, 1.045][power] : [1, 0.68, 0.91, 1.06, 1.19][power]
   const flare = 'url(#' + prefix + 'glow)'
   return (
     <svg
@@ -566,9 +568,9 @@ export function EnemyBeast({
       overflow="visible"
       style={{ color }}
     >
-      <Metalwork id={prefix} color={color} />
+      {(!stage || id === 'yulu' || id === 'cangfeng') && <Metalwork id={prefix} color={color} />}
       <g transform={'translate(' + (power === 4 ? -24 : 0) + ' 0)'}>
-        {power >= 2 && (
+        {!stage && power >= 2 && (
           <g
             transform={power === 2 ? 'translate(37 41) scale(.83)' : undefined}
             opacity={power === 2 ? 0.7 : 1}
@@ -606,7 +608,7 @@ export function EnemyBeast({
           )}
           {id === 'yulu' && <JadeCrown id={prefix} />}
           {id === 'cangfeng' && <BladePlumage id={prefix} />}
-          {power > 1 && (
+          {!stage && power > 1 && (
             <g transform={'translate(' + x + ' ' + y + ') rotate(-9)'} className="beast-glint">
               <ellipse rx={power > 2 ? 48 : 29} ry={power > 2 ? 28 : 21} fill={flare} opacity=".67" />
               {power > 2 && <ellipse rx="80" ry="3" fill={flare} />}
@@ -616,7 +618,7 @@ export function EnemyBeast({
       </g>
     </svg>
   )
-}
+})
 
 export function EnemyPortrait({ id, className, alt = '' }: { id: string; className?: string; alt?: string }) {
   if (id !== 'yulu' && id !== 'cangfeng')

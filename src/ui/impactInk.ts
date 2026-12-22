@@ -37,6 +37,24 @@ type InkOptions = {
   intensity: number
 }
 
+// The same soft brush is reused by strikes and by reel highlights.
+const washes = new Map<string, HTMLCanvasElement>()
+function wash(paint: string) {
+  const ready = washes.get(paint)
+  if (ready) return ready
+  const brush = document.createElement('canvas')
+  brush.width = brush.height = 96
+  const b = brush.getContext('2d')!
+  const gradient = b.createRadialGradient(48, 48, 0, 48, 48, 48)
+  gradient.addColorStop(0, paint)
+  gradient.addColorStop(0.28, paint + '99')
+  gradient.addColorStop(1, paint + '00')
+  b.fillStyle = gradient
+  b.fillRect(0, 0, 96, 96)
+  washes.set(paint, brush)
+  return brush
+}
+
 // Each random sample is indexed, so a slow frame can be skipped without a
 // different set of rocks, splinters or veins appearing in the next frame.
 export class Ink {
@@ -126,15 +144,9 @@ export class Ink {
     if (opacity <= 0 || rx < 1 || ry < 1) return
     const c = this.ctx
     c.save()
-    c.translate(x, y)
-    c.scale(rx, ry)
     c.globalCompositeOperation = 'lighter'
-    const gradient = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-    gradient.addColorStop(0, paint)
-    gradient.addColorStop(0.28, paint + '99')
-    gradient.addColorStop(1, paint + '00')
-    this.color(gradient, opacity)
-    c.fillRect(-1, -1, 2, 2)
+    c.globalAlpha = clamp(opacity) * 0.78
+    c.drawImage(wash(paint), x - rx, y - ry, 2 * rx, 2 * ry)
     c.restore()
   }
 
@@ -149,7 +161,7 @@ export class Ink {
     dry = false,
   ) {
     if (width <= 0 || alpha <= 0) return
-    const end = dry ? 68 : 32
+    const end = dry ? 40 : 22
     const spine = Array.from({ length: end + 1 }, (_, i) => path(i / end))
     const bars = spine.map(([x, y], i) => {
       const [ax, ay] = spine[Math.max(0, i - 1)]
