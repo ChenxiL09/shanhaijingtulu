@@ -19,6 +19,7 @@ export interface DrumRun {
   suspense?: boolean
 }
 export interface Motion {
+  frenzy?: number
   stage?: number
   drama?: { beat: 'enter' | 'shift' | 'fall'; index: number }
   mirror?: { ids: string[]; broken: boolean; spirit?: string }
@@ -164,6 +165,8 @@ export async function animate(
   if (clock) speed = 1
   try {
     const events = presentationOrder(sequence)
+    let frenzy = 0
+    const wildSpin = events.some((e) => e.type === 'card' && e.cardId.startsWith('tempest'))
     // A deterministic card is committed on click, including its energy cost,
     // cast count and reactions. Keep the old faces only while a reel spins.
     const immediate = events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
@@ -190,6 +193,15 @@ export async function animate(
       switch (e.type) {
         case 'spin': {
           const drums = drumRuns(events, index, speed, clock)
+          for (const id of e.reels) {
+            const reel = visible.reels[id],
+              dest = events.slice(index + 1).find((v) => v.type === 'land' && v.reel === id)
+            if (dest?.type === 'land' && dest.slip && drums[id]) {
+              const n = reel.slots.length
+              const end = reel.slots.findIndex((slot) => slot.partId === dest.partId)
+              drums[id].to = reel.slots[(end - dest.slip + n) % n].partId
+            }
+          }
           visible.spinsLeft = after.spinsLeft
           if (before.enemyId === 'zhuyin') {
             visible.daylight = !visible.daylight
@@ -198,6 +210,7 @@ export async function animate(
           motion = { ...quiet }
           show({
             drama: before.enemyId === 'zhuyin' ? { beat: 'shift', index } : undefined,
+            frenzy: wildSpin ? ++frenzy : 0,
             drums,
             rolling: e.reels,
             suspense: e.suspense,
@@ -222,7 +235,10 @@ export async function animate(
             fx?.stage?.rig.hero.shrink(i)
             await until(drum.stop)
           }
-          fx?.assemble(i)
+          if (e.slip) {
+            await wait(85)
+          }
+          fx?.land(e, after, motion.suspense === i)
           const r = structuredClone(visible.reels[i])
           const dest = after.reels[i]?.currentIndex
           if (r.slots[dest]?.partId === e.partId) r.currentIndex = dest
@@ -256,7 +272,7 @@ export async function animate(
             caption: e.slip ? '滑齿 ' + (e.slip === 1 ? '+1' : '−1') : '',
             cue: e.slip ? 'skidding' : e.coupled ? 'coupling' : 'seating',
           })
-          if (final) await wait(events[index + 1]?.type === 'highlight' ? 28 : drum ? 130 : 102)
+          if (final) await wait(fx ? 0 : events[index + 1]?.type === 'highlight' ? 28 : drum ? 130 : 102)
           break
         }
         case 'highlight': {

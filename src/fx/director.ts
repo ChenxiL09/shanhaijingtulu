@@ -1,3 +1,4 @@
+import { landing, spin, resonate } from './recipes/spin'
 import { currentPart } from '../engine/evaluator'
 import type { BattleAction, BattleState, VisualEvent } from '../engine/battleTypes'
 import { fxRandom } from './ease'
@@ -10,6 +11,7 @@ export class FxDirector {
   stage?: FxStage
   private live = false
   private base = 1
+  private frenzy = 0
   private prefs: FxPreferences = {}
   private simple = false
   private fast = () => {
@@ -40,6 +42,7 @@ export class FxDirector {
     })
   }
   begin(s: BattleState, speed: number, action?: BattleAction) {
+    this.frenzy = action?.type === 'card' && s.hand[action.index]?.startsWith('tempest') ? 1 : 0
     this.live = true
     this.base = speed
     const f = this.stage
@@ -48,6 +51,10 @@ export class FxDirector {
     f.ink.random = fxRandom(s.seed ^ s.turn)
     f.ink.strength = action?.type === 'card' && s.hand[action.index]?.endsWith('+') ? 1.3 : 1
     return f.time
+  }
+  land(e: Extract<VisualEvent, { type: 'land' }>, s: BattleState, tense: boolean) {
+    if (this.stage) landing(this.stage, e, s, tense)
+    this.assemble(e.reel)
   }
   assemble(i: number) {
     const f = this.stage
@@ -101,12 +108,14 @@ export class FxDirector {
   play(e: VisualEvent, before: BattleState, after: BattleState, action?: BattleAction) {
     const f = this.stage
     if (!f) return
+    spin(f, e, after, this.frenzy)
+    if (e.type === 'spin' && this.frenzy) this.frenzy++
     if (e.type === 'card' && action?.type === 'card') {
       const a = f.anchors.get('card' + action.index)
       f.ink.burst(a, 'metal', 'star', 6, 50)
       return 235
     }
-    if (e.type === 'highlight') return e.items.some((i) => i.kind === 'reveal') ? 265 : 165
+    if (e.type === 'highlight') return resonate(f, after, e.items)
   }
 }
 export const director = new FxDirector()

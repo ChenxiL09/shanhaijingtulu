@@ -1,0 +1,443 @@
+.combat .console {
+  background: linear-gradient(90deg, #15181f8a, #0e101633, #15181f8a), var(--tex-stone);
+  border-top: 5px solid var(--ink-core);
+}
+.game .instruction {
+  position: relative;
+  isolation: isolate;
+  color: #f7e9bc;
+  gap: 28px;
+  letter-spacing: 1px;
+  font-size: 18px;
+}
+.instruction .peak-sign {
+  position: absolute;
+  inset: -8px 0 0;
+  width: 100%;
+  height: 62px;
+  z-index: -1;
+  pointer-events: none;
+}
+.game .instruction b {
+  font: 29px var(--brush);
+  color: #fff7db;
+  line-height: 1;
+  paint-order: stroke;
+  -webkit-text-stroke: 4px var(--ink-core);
+}
+.instruction > div {
+  max-width: 58%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game .reels {
+  background: var(--tex-stone);
+  border-radius: 16px;
+  border: 3px solid var(--ink-core);
+  padding: 5px 10px 8px;
+  gap: 12px;
+  box-shadow:
+    0 5px 0 #101119,
+    inset 0 0 0 3px var(--bronze);
+}
+.game .rail:before,
+.game .rail:after {
+  display: none;
+}
+.game .rail i {
+  width: 14px;
+  height: 14px;
+  top: calc(50% - 6px);
+  border-radius: 50%;
+  background: #a4c3ab;
+  border: 3px solid var(--ink-core);
+}
+.rail i:after {
+  display: none;
+}
+.game .window {
+  border-radius: 11px 11px 5px 5px;
+  height: 147px;
+  background: var(--tex-paper);
+}
+.game .window:after {
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--ink-core);
+  background: linear-gradient(#141418cc, #25273533 14%, transparent 25% 75%, #25273533 86%, #141418cc);
+}
+.game .lock-row {
+  height: 46px;
+  border-radius: 5px 5px 10px 10px;
+  background: #365555;
+  border: 3px solid #141418;
+  box-shadow: 0 3px 0 #0e2022;
+  color: #faf5dd;
+  font-weight: 700;
+}
+.game .lock-row small {
+  color: #d6e8d8;
+  border-color: #adc2b5;
+}
+.game .locked .lock-row {
+  background: #b83726;
+  box-shadow: 0 3px 0 #701a18;
+}
+.game .reel:enabled:active .lock-row {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink-core);
+}
+.game .reel:enabled:hover {
+  transform: none;
+}
+.game .reel .part-label {
+  display: grid;
+  justify-items: start;
+  line-height: 1.15;
+  gap: 3px;
+}
+.game .part-label small {
+  font-weight: 500;
+  line-height: 1.18;
+}
+.game .part-label small i {
+  background: var(--mineral);
+  color: #fff;
+  line-height: 22px;
+  font-size: 16px;
+  width: 24px;
+  height: 24px;
+  text-align: center;
+  border: 1px solid #141418;
+  border-radius: 50%;
+}
+.reel {
+  --mineral: var(--bronze);
+  --gem: #76d9bc;
+}
+.reel.water {
+  --mineral: #236eaa;
+  --gem: #75e8ff;
+}
+.reel.metal {
+  --mineral: #9b661d;
+  --gem: #ffe178;
+}
+.reel.wood {
+  --mineral: #1e8050;
+  --gem: #8cf298;
+}
+.reel.earth {
+  --mineral: #975425;
+  --gem: #f0bc73;
+}
+.reel.fire {
+  --mineral: #bc3822;
+  --gem: #ff9863;
+}
+.reel.wild {
+  --mineral: #783dcc;
+  --gem: #e59fff;
+}
+.axis-stats {
+  display: flex;
+  gap: 8px;
+  font: 700 17px/1.15 var(--digits);
+  white-space: nowrap;
+}
+.axis-stats em {
+  font-style: normal;
+  color: #a33222;
+}
+.axis-stats em + em {
+  color: #186150;
+}
+.count5 .axis-stats {
+  gap: 5px;
+  font-size: 15px;
+}
+.game .jade-lights {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 147px;
+  pointer-events: none;
+  z-index: 2;
+  color: var(--gem);
+}
+.runner {
+  animation: chase 6s linear infinite;
+}
+.rolling .runner {
+  animation-duration: calc(0.45s / var(--pace));
+}
+.animating .reel:not(.rolling) .runner {
+  animation: none;
+  opacity: 0;
+}
+@keyframes chase {
+  0%,
+  100% {
+    transform: translate(6px, 5px);
+  }
+  33% {
+    transform: translate(294px, 5px);
+  }
+  50% {
+    transform: translate(294px, 145px);
+  }
+  83% {
+    transform: translate(6px, 145px);
+  }
+}
+.fractured-beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 48px;
+  z-index: 2;
+  pointer-events: none;
+}
+.game .mana strong,
+.game .resources .mana svg {
+  color: #96e8fe;
+}
+.game .resources .mana i.lit {
+  background: radial-gradient(circle at 30% 25%, #fff 14%, #75e8ff 17% 39%, #2366c2 45%);
+  border: 2px solid #141418;
+}
+[data-tier='1'] .instruction b:before {
+  content: '✦ ✦ ';
+  color: #ffe178;
+  font-size: 16px;
+}
+.game .resonating .instruction b {
+  animation: seal-fall calc(0.3s / var(--pace)) ease-out;
+}
+@keyframes seal-fall {
+  from {
+    transform: scale(1.55) rotate(-6deg);
+    opacity: 0.08;
+  }
+}
+@keyframes gleam {
+  0%,
+  30% {
+    opacity: 0.43;
+  }
+  50%,
+  65% {
+    opacity: 1;
+  }
+}
+.game .reel .axis {
+  border: 2px solid var(--ink-core);
+  background: var(--mineral);
+  color: #fff8e5;
+  border-radius: 6px;
+  z-index: 3;
+}
+.game .seated .window {
+  animation: dock calc(0.21s / var(--pace)) ease-out;
+}
+@keyframes dock {
+  0% {
+    transform: translateY(-5px);
+  }
+  32% {
+    transform: translateY(10px);
+  }
+  67% {
+    transform: translateY(-3px);
+  }
+}
+.game .tier-junk.seated .window {
+  transform: rotate(3deg);
+}
+.game .spinning .reels {
+  animation: kickstand calc(0.15s / var(--pace)) ease-out;
+}
+@keyframes kickstand {
+  0% {
+    transform: translateY(3px);
+  }
+  42% {
+    transform: scale(1.015, 0.985);
+  }
+}
+.wheel-bed[data-tense] .reel:not(.suspense) {
+  opacity: 0.78;
+}
+.wheel-bed[data-tense]:before {
+  content: '';
+  position: absolute;
+  inset: -280px -200px -230px;
+  background: radial-gradient(ellipse, transparent 34%, #08081990);
+  pointer-events: none;
+}
+.suspense-ring {
+  position: absolute;
+  inset: -10px -5px 30px;
+  pointer-events: none;
+  border: 6px solid #ffc134;
+  border-radius: 16px;
+  z-index: 3;
+  animation: gleam 0.44s infinite;
+}
+.suspense-ring:before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 101px);
+  top: -14px;
+  width: 181px;
+  height: 181px;
+  border: 8px dashed #ffb52a;
+  border-radius: 48%;
+  animation: ink-orbit 1.3s infinite linear;
+}
+@keyframes ink-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.game .blind-face .window {
+  background: var(--tex-stone);
+  color: var(--paper);
+}
+.blind-face .window:before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background: radial-gradient(ellipse, #64499877, #132137);
+  animation: mist-pulse 3s infinite alternate;
+}
+.blind-face:hover .window:after {
+  animation: gleam 0.74s infinite;
+}
+@keyframes mist-pulse {
+  to {
+    transform: translateX(14%) scale(1.12);
+  }
+}
+.game .resources {
+  padding: 3px 12px 7px;
+  border: 3px solid var(--ink-core);
+  border-radius: 16px;
+  background: var(--tex-stone);
+  box-shadow: 0 4px 0 #11141a;
+  align-items: stretch;
+}
+.game .resources .machine {
+  font: 23px var(--brush);
+  height: 38px;
+}
+.machine svg.trigrams {
+  width: 34px;
+  height: 34px;
+}
+.game .resources .mana {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 0 5px;
+  justify-items: center;
+  color: #8ee8ff;
+}
+.game .mana span {
+  grid-area: 2/1/3/4;
+  display: flex;
+  justify-content: center;
+  margin: 1px 0 3px;
+  gap: 6px;
+}
+.game .mana i,
+.abacus i {
+  background: #131e2b;
+  border-radius: 50%;
+  border: 2px solid #141418;
+  width: 19px;
+  height: 19px;
+  rotate: 0deg;
+}
+.game .mana i.lit {
+  background: radial-gradient(circle at 35% 30%, white 12%, #75e8ff 17% 41%, #2d7ec8 46%);
+}
+.game .mana strong,
+.game .pins strong {
+  font: 800 26px var(--digits);
+}
+.game .mana[data-many] span {
+  display: none;
+}
+.game .mana[data-many] strong {
+  padding: 0 11px;
+  border-radius: 12px;
+  background: #205c81;
+}
+.game .pins {
+  font-size: 17px;
+  gap: 3px;
+  justify-content: center;
+}
+.game .pins .pin-gift {
+  font-size: 13px;
+}
+.game .resources .guide {
+  font-size: 17px;
+}
+.game .spin-btn .trigrams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--torque, 0deg));
+}
+.game .winding .trigrams {
+  animation: ink-orbit calc(0.67s / var(--pace)) ease-in-out;
+}
+.game .wheel-hub span {
+  font: 34px var(--brush);
+  color: white;
+}
+.game .wheel-hub small {
+  font-size: 16px;
+  color: #ffeeca;
+}
+.abacus {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  bottom: -4px;
+  background: var(--tex-wood);
+  border: 3px solid #141418;
+  border-radius: 10px;
+  padding: 2px 11px;
+}
+.abacus i {
+  width: 17px;
+  height: 14px;
+  border-radius: 7px;
+}
+.abacus i.lit {
+  background: #ffa839;
+}
+.animal[data-aura]:before {
+  content: '';
+  position: absolute;
+  inset: 7% 12%;
+  border-radius: 50%;
+  border: 6px dashed #ecad395e;
+  transform: rotate(-9deg);
+  animation: ink-orbit 30s infinite linear;
+  pointer-events: none;
+}
+.animal[data-aura='cycle']:before {
+  border-color: #38877280;
+}
+.animal .creature {
+  position: relative;
+}
+.wheel-bed[data-tier='3'] .window {
+  outline: 3px solid var(--gem);
+}

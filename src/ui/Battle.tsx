@@ -60,7 +60,8 @@ import { Beast, EnemyBeast, Corners, partArt, cardArt, PartLore } from './Art'
 import { Molt, MoltBadge } from './Molt'
 import { Ledger, forecast } from './Forecast'
 import { FiveButton } from './Compass'
-import { Resonance } from './Resonance'
+import { JadeLights, Ridge, Dial } from './Mechanism'
+import { tier as spinTier } from '../fx/recipes/spin'
 import { Impact } from './Impact'
 import type { Motion } from './motion'
 
@@ -524,10 +525,35 @@ function Reels({
   return (
     <div
       {...pull}
+      data-tier={starter || s.reels.some((r) => r.blinded) ? 0 : spinTier(now, motion.highlights ?? [])}
+      data-tense={(motion.suspense !== null && motion.rolling.length === 1) || undefined}
       className={'wheel-bed count' + s.reels.length + (s.reversed !== !!s.spell.invert ? ' tilted' : '')}
     >
       <div className="instruction">
-        <span />
+        <Ridge />
+        {!!(motion.frenzy || s.next.spins < 0) && (
+          <svg className="fractured-beam" viewBox="0 0 960 48" aria-hidden>
+            {Array.from({ length: motion.frenzy || 3 }, (_, i) => (
+              <path
+                key={i}
+                transform={'translate(' + [97, 780, 211][i] + ')'}
+                d="M-32 9L14 21 -7 28 35 43 23 34 69 39"
+                stroke="#f65532"
+                strokeWidth="3"
+                fill="none"
+              />
+            ))}
+          </svg>
+        )}
+        <b>
+          {starter
+            ? '造化初开'
+            : s.reels.some((r) => r.blinded)
+              ? '无相'
+              : motion.rolling.length
+                ? '轮转中'
+                : now.formation.name}
+        </b>
         <div>
           {s.overloadMult > 0
             ? '过载 +' + s.overloadMult + '　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
@@ -535,7 +561,6 @@ function Reels({
               ? '再转过载 +0.8　·　' + (s.relics.includes('oil') ? '寒铁免滑' : '滑齿险 25%')
               : hint}
         </div>
-        <span />
       </div>
       <div className={'reels' + (s.overloadMult > 0 ? ' overheating' : '')}>
         <Rail />
@@ -597,7 +622,8 @@ function Reels({
                 !starter && !hidden && !rolling && !duel.advantage.length && duel.disadvantage.includes(i)
                   ? 'vulnerable'
                   : '',
-                p.element,
+                hidden ? 'blind-face' : p.element,
+                !hidden ? 'tier-' + p.tier : '',
                 r.locked ? 'locked' : '',
                 motion.beat?.reel === i ? 'beat-lit' : '',
                 rolling ? 'rolling' : '',
@@ -640,29 +666,8 @@ function Reels({
               }
               aria-pressed={r.locked}
             >
-              {motion.contact === i && (
-                <div className="slag">
-                  {Array.from({ length: 12 }, (_, k) => (
-                    <i
-                      key={k}
-                      style={
-                        {
-                          '--dx': (k % 2 ? -1 : 1) * (k * 7 + 16) + 'px',
-                          '--dy': -(15 + ((k * 27) % 62)) + 'px',
-                          '--rot': (k % 2 ? -1 : 1) * (k * 5 + 8) + 'deg',
-                        } as CSSProperties
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-              {motion.suspense === i && (
-                <div className="sparks">
-                  {Array.from({ length: 25 }, (_, k) => (
-                    <i key={k} style={{ left: k * 4 + '%', animationDelay: -(k * 0.136) + 's' }} />
-                  ))}
-                </div>
-              )}
+              <JadeLights />
+              {motion.suspense === i && <i className="suspense-ring" />}
               {motion.beat?.reel === i && <BeatLabel key={motion.beat.pass} step={motion.beat} />}
               {r.locked && <SoulPin />}
               {r.blinded && !broken && !starter && <span className="blind-halo" />}
@@ -718,6 +723,12 @@ function Reels({
                         </>
                       )}
                     </small>
+                    {!hidden && (
+                      <span className="axis-stats">
+                        <em>攻 {p.baseAttack + slot.permAttackBonus}</em>
+                        <em>盾 {p.baseShield + slot.permShieldBonus}</em>
+                      </span>
+                    )}
                   </span>
                 </div>
                 <Drum reel={r} run={rolling ? motion.drums?.[i] : undefined} simple={!!simple} />
@@ -762,7 +773,7 @@ function Resources({ state: s, open }: Controls) {
   return (
     <div className="resources">
       <button aria-label="查看全部轮槽" className="machine" onClick={() => open('reels')}>
-        <img src={art(wheelKey(s.machineId))} alt="" />
+        <Dial />
         {machines[s.machineId].name}
         <ChevronRight size={19} />
       </button>
@@ -779,11 +790,11 @@ function Resources({ state: s, open }: Controls) {
           {s.machineId === 'fox' ? '青丘免加费' : cardSurcharge(s) ? '灵气 +1 费' : '第 4 张起 +1 费'}
         </div>
       )}
-      <div className="mana">
+      <div className="mana" data-many={s.energy > 5 || undefined}>
         <Flame fill="currentColor" />
         灵气{' '}
         <span>
-          {Array.from({ length: Math.max(s.energy, rules.energy) }, (_, i) => (
+          {Array.from({ length: Math.min(5, Math.max(s.energy, rules.energy)) }, (_, i) => (
             <i className={i < s.energy ? 'lit' : ''} key={i} />
           ))}
         </span>
@@ -1145,6 +1156,14 @@ export function Battle(props: Controls) {
           <div className="dais" />
           <div
             className="animal"
+            data-aura={
+              !initial &&
+              !s.reels.some((r) => r.blinded) &&
+              !motion.rolling.length &&
+              ['pure', 'cycle', 'spirit', 'custom'].includes(form.kind)
+                ? form.kind
+                : undefined
+            }
             data-land={motion.contact == null ? undefined : s.reels[motion.contact]?.axis}
           >
             <Beast
@@ -1175,12 +1194,6 @@ export function Battle(props: Controls) {
           <div className={'stamp' + (motion.stamp.length > 6 ? ' long' : '')}>{motion.stamp}</div>
         )}
       </div>
-      <Resonance
-        items={motion.highlights}
-        speed={props.speed}
-        simple={props.simple}
-        reset={!!motion.rolling.length || glow === 'striking' || glow === 'seal-hit'}
-      />
       <div className="console" />
       {props.goal && <div className="battle-goal">{props.goal}</div>}
       {pressureHint(s) && !busy && (

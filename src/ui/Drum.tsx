@@ -1,7 +1,7 @@
 import { director } from '../fx/director'
 import { rotatedScreen } from './viewport'
 import { sound } from './audio'
-import { art, wheelKey } from './artSource'
+import { Dial } from './Mechanism'
 import { canSpin, type BattleState } from '../engine/combatReducer'
 import { memo, useEffect, useLayoutEffect, useRef, type HTMLAttributes } from 'react'
 import type { ReelState } from '../types/game'
@@ -160,6 +160,7 @@ export const Drum = memo(function Drum({
       ctx.fillStyle = '#ece0c8'
       ctx.fillRect(0, 0, w, 150)
       const center = Math.round(n)
+      const v = Math.min(1, Math.abs(n - position(run, now - 16)) / 0.32)
       for (let k = center - 1; k <= center + 1; k++) {
         const top = edge(n - k - 0.5),
           bottom = edge(n - k + 0.5)
@@ -172,7 +173,8 @@ export const Drum = memo(function Drum({
               ? current
               : ids[(first + k + ids.length * 12) % ids.length]
         const plate = plates.current.get(id)
-        if (plate) ctx.drawImage(plate, 0, top, w, bottom - top)
+        if (plate)
+          ctx.drawImage(plate, 0, top - (bottom - top) * v * 0.11, w, (bottom - top) * (1 + 0.22 * v))
         else {
           // Immediate spin on a cold connection. Still show the name.
           ctx.save()
@@ -180,6 +182,15 @@ export const Drum = memo(function Drum({
           ctx.scale(1, (bottom - top) / 100)
           drawFace(ctx, w, id)
           ctx.restore()
+        }
+      }
+      if (v > 0.15) {
+        ctx.fillStyle = '#ffffffad'
+        for (let i = 0; i < 4; i++) {
+          const x = i < 2 ? 12 + i * 16 : w - 16 - (i - 2) * 19
+          const y = (n * 63 + i * 31) % 148
+          ctx.fillRect(x, y, 2 + v, 55 * v)
+          ctx.fillRect(x + 6, y - 12, 1, 40 * v)
         }
       }
       if (!node.classList.contains('turning')) node.classList.add('turning')
@@ -224,14 +235,6 @@ function Lever() {
           <stop offset=".82" stopColor="#392a1b" />
           <stop offset="1" stopColor="#bd9a62" />
         </linearGradient>
-        <radialGradient id="lacquer" cx=".34" cy=".22" r=".77">
-          <stop stopColor="#ffcf9c" />
-          <stop offset=".1" stopColor="#ef895b" />
-          <stop offset=".26" stopColor="#d44726" />
-          <stop offset=".53" stopColor="#a92c1b" />
-          <stop offset=".91" stopColor="#48110e" />
-          <stop offset="1" stopColor="#a65230" />
-        </radialGradient>
       </defs>
       <path d="M166 59Q214 111 169 174" stroke="#af9766" strokeWidth="3" strokeDasharray="2 6" />
       <path d="M186 89Q197 116 185 145M176 132l8 17 15-10" stroke="#bea674" strokeWidth="2" />
@@ -244,8 +247,11 @@ function Lever() {
             stroke="#2b2516"
             strokeWidth="1.3"
           />
-          <circle cy="-108" r="26" fill="url(#lacquer)" stroke="#290f0b" strokeWidth="1.6" />
-          <path d="M-22-108Q-21-125-6-129" stroke="#ffe6aa" strokeWidth="1.6" opacity=".55" />
+          <g stroke="#141418" strokeWidth="4" strokeLinejoin="round">
+            <path d="M-12 -118L0 -128 12 -118 10 -69 0 -62 -10 -69Z" fill="#db4931" />
+            <path d="M-14 -116H14V-106H-14ZM-12 -89H12V-82H-12ZM-12 -68H12V-60H-12Z" fill="#86ac88" />
+            <path d="M-5 -102V-92M-5 -80V-71" stroke="#ffad66" strokeWidth="3" />
+          </g>
         </g>
       </g>
     </svg>
@@ -362,7 +368,7 @@ export function Crank({
     >
       <Lever />
       <div className="wheel-hub">
-        <img className={motion.rolling.length ? 'whirl' : ''} src={art(wheelKey(s.machineId))} alt="" />
+        <Dial />
         <span>{initial ? '转动' : '重转'}</span>
         <small>
           {blocked && !busy
@@ -375,6 +381,11 @@ export function Crank({
                 : '本次免费'
               : '剩 ' + s.spinsLeft + ' 次'}
         </small>
+      </div>
+      <div className="abacus" aria-hidden>
+        {Array.from({ length: Math.max(3, Math.min(s.spinsLeft, 6)) }, (_, i) => (
+          <i key={i} className={i < s.spinsLeft ? 'lit' : ''} />
+        ))}
       </div>
     </button>
   )
