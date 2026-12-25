@@ -1222,6 +1222,7 @@ export function Battle(props: Controls) {
   })
   const len = s.hand.length
   const columns = len
+  const copies = new Map<string, number>()
   const glow = motion.cue
   const listening = useMemo(() => (busy || initial ? null : suspenseKind(s)), [s, busy, initial])
   const focusedCard =
@@ -1403,6 +1404,8 @@ export function Battle(props: Controls) {
           style={{ '--columns': Math.max(1, columns) } as CSSProperties}
         >
           {s.hand.map((id, i) => {
+            const copy = copies.get(id) ?? 0
+            copies.set(id, copy + 1)
             const d = i - (len - 1) / 2
             const blot = s.blot?.includes(i)
             const cost = cardCost(s, i)
@@ -1426,7 +1429,7 @@ export function Battle(props: Controls) {
                       cards[id].description +
                       (surcharge ? '　连牌 +1 费' : '')
                 }
-                key={id + i + s.turn}
+                key={id + ':' + copy + ':' + s.turn}
                 aria-description={blot ? undefined : cost + ' 灵气，' + cards[id].description}
                 aria-label={blot ? '泼墨糊牌 ' + (i + 1) : cards[id].name}
                 onClick={() => cast(i)}

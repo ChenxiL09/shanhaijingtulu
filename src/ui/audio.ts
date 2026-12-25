@@ -471,6 +471,46 @@ export class Instruments {
       this.breath(395, 0.79 * power, 0.7)
     }
   }
+  // A reversed noise envelope ends at the actual impact, regardless of speed.
+  private inhale(hit: number) {
+    const ctx = this.context
+    const end = ctx.currentTime + hit
+    const begin = end - Math.min(hit, 0.18 / this.pace)
+    const noise = ctx.createBufferSource(),
+      sweep = ctx.createBiquadFilter(),
+      env = ctx.createGain()
+    noise.buffer = this.air
+    sweep.type = 'bandpass'
+    sweep.frequency.setValueAtTime(270, begin)
+    sweep.frequency.exponentialRampToValueAtTime(2800, end)
+    sweep.Q.value = 0.9
+    env.gain.setValueAtTime(0.001, begin)
+    env.gain.exponentialRampToValueAtTime(0.35, end - 0.004)
+    env.gain.linearRampToValueAtTime(0, end)
+    noise.connect(sweep).connect(env).connect(this.channel)
+    noise.start(begin)
+    noise.stop(end)
+  }
+  private formation(tier: number, flash: number) {
+    if (!tier) return
+    const dt = 1 / this.pace
+    // Reuse the existing room impulse. Even the fifth tier schedules fewer
+    // partials than the previous revelation and its five separate chimes.
+    for (const hz of [196, 293.665, 392]) this.tone(hz, 0.094, 0.52 * dt, 0, hz, 0.013)
+    if (tier >= 2) this.drum(0.045 * dt, 0.61)
+    if (tier >= 3)
+      for (let i = 0; i < 5; i++) this.pluck(stopScale[i], 0.16, i * 0.045 * dt, this.channel, 1.014, 0.54)
+    if (tier >= 4) {
+      const strike = flash * dt
+      this.inhale(strike)
+      this.bronze(261.626, strike, 0.85)
+      this.bronze(392, strike + 0.036 * dt, 0.49)
+    }
+    if (tier >= 5) {
+      this.tone(48, 0.17, 1.74 * dt, 0, 49, 0.122)
+      this.tone(73, 0.083, 1.28 * dt, 0.02, 73.5, 0.105)
+    }
+  }
   play: Sound = (name, id, power = 1, position) => {
     if (this.silent) return
     const speed = this.pace
@@ -548,16 +588,11 @@ export class Instruments {
         this.bronze(position?.note ?? stopScale[0], 0.023, 0.47)
         break
       }
-      case 'revelation':
-        this.drum(0.12 / speed, 1.16)
-        this.bronze(130.8, 0.13 / speed, 0.9)
-        for (let i = 0; i < 7; i++)
-          this.tone(scale[5 + i] * 2, 0.13, 0.26, (i * 0.018) / speed, scale[5 + i] * 2.015)
-        // Chimes follow the ascending axes.
-        for (let i = 0; i < Math.max(2, power); i++) this.bronze(scale[6 + i], (i * 0.067) / speed, 0.39)
+      case 'formation':
+        this.formation(power, position?.seconds ?? 0.762)
         break
-      case 'harmony':
-        for (let i = 0; i < power; i++) this.bronze(scale[7 + i], (i * 0.063) / speed, 0.3)
+      case 'inhale':
+        this.inhale((position?.seconds ?? 0.3) / speed)
         break
       case 'suspense': {
         const span = power / speed
@@ -614,9 +649,14 @@ export class Instruments {
         this.breath(5600, 0.52, 0.055)
         this.tone(1398, 0.2, 0.19, 0.005, 1120)
         break
+      case 'draw':
+        this.scrape(540, 3450, 0.29, 0.106 / speed, 0.008, 1.4)
+        this.breath(1300, 0.18, 0.16 / speed, 0.027 / speed)
+        break
       case 'card':
-        this.breath(3700, 0.48, 0.27)
-        this.bronze(440, 0, 0.4)
+        this.wood(243, 0, 0.63)
+        this.breath(3700, 0.34, 0.075)
+        for (let i = 0; i < 3; i++) this.breath(2900 + i * 1030, 0.15, 0.045, (0.104 + i * 0.046) / speed)
         break
       case 'cast':
         this.launch(id ?? 'metal', power)
@@ -631,6 +671,11 @@ export class Instruments {
         this.breath(4700, 0.3, 0.16)
         break
       case 'won':
+        for (let i = 0; i < 5; i++)
+          this.pluck(stopScale[i], 0.41, (i * 0.078) / speed, this.channel, 1.01, 0.92)
+        this.scrape(4600, 305, 0.45, 0.34 / speed, 0.245 / speed, 1)
+        this.wood(277, 0.57 / speed, 0.32)
+        break
       case 'revive':
       case 'expand':
         ;[5, 7, 8, 10].forEach((n, i) => this.bronze(scale[n], (i * 0.11) / speed, 0.85))

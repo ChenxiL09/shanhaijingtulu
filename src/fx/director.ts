@@ -168,7 +168,7 @@ export class FxDirector {
         f.host.dataset.tier = form.kind === 'custom' ? '5' : '4'
         return synthesis(f, after, form)
       }
-      return resonate(f, after, e.items)
+      return resonate(f, after, e.items, p)
     }
   }
 }

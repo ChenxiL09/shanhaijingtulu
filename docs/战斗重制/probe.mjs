@@ -53,30 +53,33 @@ if (spirit || card) {
 const [after, events] = combatReducer(journey.battle, action)
 if (spirit)
   assert.ok(events.some((e) => e.type === 'highlight' && e.items.some((i) => i.text?.includes('夫诸'))))
-const cases = !process.argv.includes('--legacy')
-  ? trace
-    ? [['full', 4]]
-    : [
-        ['full', 1],
-        ['full', 4],
-      ]
-  : trace
-    ? [
-        ['full', 4],
-        ['axis', 4],
-      ]
-    : [
-        ['full', 1],
-        ['full', 4],
-        ['flat', 4],
-        ['noImpact', 4],
-        ['noCSSMotion', 4],
-        ['simple', 4],
-        ['axis', 4],
-        ['axisNoImpact', 4],
-      ]
-const viewport = { width: 844, height: 390 }
-const deviceScaleFactor = 2
+const desktop = process.argv.includes('--desktop')
+const cases = desktop
+  ? [['high', 1]]
+  : !process.argv.includes('--legacy')
+    ? trace
+      ? [['full', 4]]
+      : [
+          ['full', 1],
+          ['full', 4],
+        ]
+    : trace
+      ? [
+          ['full', 4],
+          ['axis', 4],
+        ]
+      : [
+          ['full', 1],
+          ['full', 4],
+          ['flat', 4],
+          ['noImpact', 4],
+          ['noCSSMotion', 4],
+          ['simple', 4],
+          ['axis', 4],
+          ['axisNoImpact', 4],
+        ]
+const viewport = desktop ? { width: 1600, height: 900 } : { width: 844, height: 390 }
+const deviceScaleFactor = desktop ? 1 : 2
 const browser = await chromium.launch(
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
 )
@@ -143,7 +146,12 @@ async function startTrace(cdp) {
 }
 
 async function sample([variant, rate]) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor, isMobile: true, hasTouch: true })
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor,
+    isMobile: !desktop,
+    hasTouch: !desktop,
+  })
   try {
     const p = await context.newPage()
     const errors = []
@@ -159,6 +167,7 @@ async function sample([variant, rate]) {
             music: false,
             mute: true,
             motion: variant !== 'simple',
+            quality: variant === 'high' ? 'high' : undefined,
           }),
         )
         localStorage.setItem('shanhai.active', JSON.stringify(journey.mode))
@@ -201,11 +210,16 @@ async function sample([variant, rate]) {
       .combat, .combat *, .combat *::before, .combat *::after { animation:none!important; transition:none!important }
     `,
       })
-    await p.locator('.path-resume').tap()
+    if (desktop) await p.locator('.path-resume').click()
+    else await p.locator('.path-resume').tap()
     await p.locator('.attack-btn:enabled').waitFor()
     await p.evaluate(() => document.fonts.ready)
+    if (desktop)
+      await p.locator('.fx-stage[data-quality=高][data-renderer=pixi]').waitFor({ state: 'attached' })
     if (spirit || card) {
-      await p.locator('.grip').nth(action.index).tap()
+      const grip = p.locator('.grip').nth(action.index)
+      if (desktop) await grip.click()
+      else await grip.tap()
       await p.locator('.nudge-col button').first().waitFor()
     }
     const cdp = await context.newCDPSession(p)

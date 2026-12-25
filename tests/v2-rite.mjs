@@ -47,10 +47,10 @@ try {
     await p.locator('[data-synth=' + mode + '][data-rite=fuzhu]').waitFor()
     if (!i) {
       await p.waitForTimeout(420)
-      await p.screenshot({ path: 'docs/v2.0重制/截图/P3-夫诸飞合.jpg', quality: 92 })
+      await p.screenshot({ path: (process.env.SHOTS || '.test/peaks') + '/P3-夫诸飞合.jpg', quality: 92 })
       await p.locator('.rite-title').waitFor()
       await p.waitForTimeout(195)
-      await p.screenshot({ path: 'docs/v2.0重制/截图/P3-夫诸降世.jpg', quality: 92 })
+      await p.screenshot({ path: (process.env.SHOTS || '.test/peaks') + '/P3-夫诸降世.jpg', quality: 92 })
     }
     await p.locator('.combat.animating').waitFor({ state: 'hidden' })
     assert.equal(await p.locator('.meter.hit strong').innerText(), '104')

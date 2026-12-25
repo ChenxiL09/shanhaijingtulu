@@ -171,9 +171,10 @@ export async function animate(
     // cast count and reactions. Keep the old faces only while a reel spins.
     const nudge =
       action?.type === 'card' && cards[before.hand[action.index]].scriptKey === 'nudge' ? action : undefined
-    const immediate =
-      !nudge && events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
+    const immediate = events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
     const visible = structuredClone(immediate ? after : before)
+    if (nudge && immediate) visible.reels = before.reels.slice()
+    let seated: number | undefined
     let motion: Motion = { ...quiet }
     const show = (patch: Partial<Motion>) => {
       motion = {
@@ -269,6 +270,13 @@ export async function animate(
           if (drum && i === motion.suspense) sound('reveal')
           if (e.coupled || e.slip)
             sound(e.slip ? 'slip' : 'gear', undefined, 1, { from: reelPan(i, visible.reels.length) })
+          // Immediate resonance and the last physical notch share one visual
+          // update. Retain the seat cue on its reel while revealing the result.
+          if (nudge && fx && final && !e.slip && !e.coupled && events[index + 1]?.type === 'highlight') {
+            seated = i
+            motion = { ...quiet, contact: i, cue: 'seating' }
+            break
+          }
           show({
             rolling,
             contact: i,
@@ -280,12 +288,13 @@ export async function animate(
         }
         case 'highlight': {
           const major = e.items.some((item) => item.kind === 'reveal')
-          sound(
-            major ? 'revelation' : 'harmony',
-            undefined,
-            Math.max(...e.items.map((item) => item.axes.length)),
-          )
-          frame({ ...quiet, highlights: e.items, cue: 'resonating' }, after)
+          const tier = Number(fx?.stage?.host.dataset.tier ?? (major ? 4 : 1))
+          sound('formation', undefined, tier, {
+            from: 0,
+            seconds: hold === 950 ? 0.192 : hold === 280 ? 0.18 : 0.762,
+          })
+          frame({ ...quiet, contact: seated, highlights: e.items, cue: 'resonating' }, after)
+          seated = undefined
           await wait(hold ?? (major ? 182 : 108))
           break
         }
@@ -296,6 +305,13 @@ export async function animate(
           break
         case 'card':
           sound('card', e.cardId)
+          if (after.hand.length >= before.hand.length) sound('draw')
+          if (action?.type === 'card' && action.reel != null && !after.reels[action.reel].blinded) {
+            const r = after.reels[action.reel]
+            sound('listen', r.slots[r.currentIndex].partId, 0.24, {
+              from: reelPan(action.reel, after.reels.length),
+            })
+          }
           if (nudge && nudge.reel != null && clock) {
             const i = nudge.reel,
               start = clock.now()
@@ -349,7 +365,7 @@ export async function animate(
               stamp: '五德天劫',
               caption: '穿盾 +' + e.result.flow.storm + ' · 护盾 +60',
             })
-            sound('revelation')
+            sound('formation', undefined, 5, { from: 0, seconds: 0.58 })
             await wait(hold ?? 690)
           }
           const kind = attackKind(visible, false, e.result)
@@ -388,6 +404,8 @@ export async function animate(
           const { hit, total } = impactTiming('striking', e.result, visible)
           fx?.launch(visible, false, hit, e.result)
           const voice = e.result.formation.recipeId ?? kind
+          if (e.result.formation.kind === 'spirit' || e.result.formation.kind === 'custom')
+            sound('inhale', undefined, 1, { from: 0.18, seconds: hit / 1000 })
           sound('cast', voice, 1, { from: -0.5, to: 0.6, seconds: hit / 1000 })
           show({
             cue: 'striking',
@@ -493,6 +511,8 @@ export async function animate(
           if (drama) show({ drama: undefined, mirror: undefined })
       }
     }
+    if (after.turn !== before.turn && after.hand.length) sound('draw')
+    if (!before.pendingSpecies && after.pendingSpecies) sound('formation', undefined, 5)
     await fx?.settle(before, after)
   } finally {
     fx?.finish()

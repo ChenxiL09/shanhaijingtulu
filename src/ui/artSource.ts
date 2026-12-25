@@ -12,13 +12,10 @@ export function art(key: string) {
     if (glyph) return glyph
     throw new Error('缺少法宝篆印 ' + key)
   }
-  if (
-    import.meta.env?.DEV &&
-    new URLSearchParams(location.search).get('art') === 'raw' &&
-    /^(parts|spirits|foes)\//.test(key)
-  )
+  const ink = key === 'beast' || /^(parts|spirits|foes)\//.test(key)
+  if (import.meta.env?.DEV && ink && new URLSearchParams(location.search).get('art') === 'raw')
     return '/art-backup/' + key + '.webp'
-  return window.shanhaiArt?.[key] ?? './art/' + key + '.webp'
+  return window.shanhaiArt?.[key] ?? './art/' + key + (ink ? '.webp?v=2' : '.webp')
 }
 
 export function wheelKey(machine: string) {

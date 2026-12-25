@@ -139,9 +139,8 @@ export function landing(
     }
   }
 }
-export function resonate(f: FxStage, s: BattleState, items: SpinHighlightEvent[]) {
+export function resonate(f: FxStage, s: BattleState, items: SpinHighlightEvent[], p: Preview) {
   const { anchors: a, ink: k } = f,
-    p = preview(s),
     t = tier(p, items)
   f.host.dataset.tier = String(t)
   const intent = a.get('intent')

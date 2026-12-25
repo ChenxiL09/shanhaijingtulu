@@ -54,7 +54,10 @@ try {
     if (capture) {
       await p.locator('.combat.striking').waitFor()
       await p.waitForTimeout(impactTiming('striking', result, s).hit - 143)
-      await p.screenshot({ path: 'docs/v2.0重制/截图/P4-' + r.name + '.jpg', quality: 91 })
+      await p.screenshot({
+        path: (process.env.SHOTS || '.test/peaks') + '/P4-' + r.name + '.jpg',
+        quality: 91,
+      })
     }
     await p.locator('.combat.animating').waitFor({ state: 'hidden' })
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v1.run')).battle)
