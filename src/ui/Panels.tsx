@@ -27,7 +27,7 @@ import {
 import { cards, enemies, parts, relics, machines, axisNames, trials, tierNames } from '../data'
 import type { BattleState } from '../engine/battleTypes'
 import type { JourneyConfig, JourneyState } from '../engine/journey'
-import { CardFace, PartInfo, type Panel } from './Battle'
+import { CardFace, cardType, PartInfo, type Panel } from './Battle'
 import { Corners, partArt, cardArt } from './Art'
 import { RouteMap } from './Journey'
 import { Codex } from './Codex'
@@ -545,6 +545,51 @@ function Settings({
   )
 }
 
+function FilteredStack({ pile }: { pile: string[] }) {
+  const [filters, set] = useState(['', '', ''])
+  const labels: Record<string, string> = {
+    starter: '初始',
+    common: '普通',
+    rare: '稀有',
+    special: '特殊',
+    uncommon: '罕见',
+    legendary: '传说',
+  }
+  const keys = (id: string) => [
+    String(cards[id].cost) + ' 费',
+    labels[cards[id].rarity] ?? cards[id].rarity,
+    cardType(id),
+  ]
+  const result = pile.filter((id) => filters.every((v, i) => !v || v === keys(id)[i]))
+  return (
+    <>
+      <div className="stack-filters">
+        {['费用', '稀有度', '类型'].map((label, i) => (
+          <Tabs key={label} aria-label={label}>
+            <b>{label}</b>
+            {['', ...new Set(pile.map((id) => keys(id)[i]).sort())].map((v) => (
+              <button
+                key={v}
+                aria-pressed={filters[i] === v}
+                onClick={() => set(filters.map((f, j) => (i === j ? v : f)))}
+              >
+                {v || '全部'}
+              </button>
+            ))}
+          </Tabs>
+        ))}
+      </div>
+      <div className="stack">
+        {result.map((id, i) => (
+          <div className={'card' + (cards[id].upgraded ? ' tempered' : '')} key={id + i}>
+            <CardFace id={id} cost={cards[id].cost} />
+          </div>
+        ))}
+        {!result.length && (pile.length ? '没有符合条件的牌' : '此处暂无牌')}
+      </div>
+    </>
+  )
+}
 export function Panels(props: Props) {
   const { panel, journey: j, open, previous } = props
   const [page, browse] = useState(0)
@@ -673,14 +718,7 @@ export function Panels(props: Props) {
                   ? ' · 本场已消耗 ' + s.exhaustPile.length + ' 张'
                   : ''}
             </p>
-            <div className="stack">
-              {pile.map((id, i) => (
-                <div className="card" key={i}>
-                  <CardFace id={id} cost={cards[id].cost} />
-                </div>
-              ))}
-              {!pile.length && '此处暂无牌'}
-            </div>
+            <FilteredStack key={panel} pile={pile} />
           </>
         )}
         {panel === 'book' && <Codex state={s} />}

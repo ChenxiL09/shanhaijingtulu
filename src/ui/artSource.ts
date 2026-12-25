@@ -12,6 +12,12 @@ export function art(key: string) {
     if (glyph) return glyph
     throw new Error('缺少法宝篆印 ' + key)
   }
+  if (
+    import.meta.env?.DEV &&
+    new URLSearchParams(location.search).get('art') === 'raw' &&
+    /^(parts|spirits|foes)\//.test(key)
+  )
+    return '/art-backup/' + key + '.webp'
   return window.shanhaiArt?.[key] ?? './art/' + key + '.webp'
 }
 
@@ -26,11 +32,8 @@ export function preloadEdition(phase: 'title' | 'map' | 'none') {
   const early = ['tiger', 'deer', 'face', 'sheep', 'horse', 'fish', 'claw']
   const queue =
     phase === 'title'
-      ? ['beast', 'land', 'foes/xingxing', 'foes/fox', ...early.map((id) => 'parts/' + id)]
+      ? ['spirits/fuzhu', 'foes/xingxing', 'foes/fox', ...early.map((id) => 'parts/' + id)]
       : [
-          'land2',
-          'land3',
-          'land4',
           ...Object.values(parts)
             .filter((p) => ['rare', 'evolved'].includes(p.tier))
             .map((p) => 'parts/' + p.assetKey),

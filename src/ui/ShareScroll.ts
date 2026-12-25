@@ -1,12 +1,12 @@
 import type { ShareReport } from '../engine/shareReport'
 import { treasureIcon } from './treasureIcon'
 
-const ink = '#1A1714',
-  paper = '#E8DEC6',
-  gold = '#C99E52',
-  cinnabar = '#B83423',
-  mountain = '#2E5955'
-const serif = '"Noto Serif SC","Songti SC","STSong",serif'
+const ink = '#141418',
+  paper = '#F4EFE3',
+  gold = '#E8A628',
+  cinnabar = '#DF4330',
+  mountain = '#175C4D'
+const serif = '"Noto Sans SC","PingFang SC",sans-serif'
 
 function asData(blob: Blob) {
   return new Promise<string>((resolve, reject) => {
@@ -182,7 +182,7 @@ export async function renderReport(data: ShareReport, svg: SVGSVGElement) {
     ctx.moveTo(77, 874)
     line.forEach((y, i) => ctx.lineTo(77 + i * 4, y))
     ctx.lineTo(1006, 874)
-    ctx.fillStyle = layer ? '#2e59555c' : '#4e7a6b49'
+    ctx.fillStyle = layer ? '#175c4d5c' : '#4e7a6b49'
     ctx.fill()
     for (let k = 0; k < 26; k++) {
       ctx.beginPath()
@@ -190,7 +190,7 @@ export async function renderReport(data: ShareReport, svg: SVGSVGElement) {
         ctx.lineTo(77 + i * 4, y + k * 7 + Math.sin(k / 4 + i / 6) * k * 1.1 + rand() * 4),
       )
       ctx.lineWidth = k % 4 === 0 ? 1.7 : 0.8
-      ctx.strokeStyle = layer ? '#1a17146b' : '#2e59555a'
+      ctx.strokeStyle = layer ? '#1414186b' : '#175c4d5a'
       ctx.stroke()
     }
   }
@@ -206,7 +206,7 @@ export async function renderReport(data: ShareReport, svg: SVGSVGElement) {
   const columns = Math.ceil(glyphs.length / 19)
   const step = Math.ceil(glyphs.length / columns)
   const left = 87 + columns * 31
-  rect(84, 344, left - 80, step * 24 + 24, '#e8dec6de')
+  rect(84, 344, left - 80, step * 24 + 24, '#f4efe3de')
   rule(84, 344, 84, step * 24 + 368, mountain)
   glyphs.forEach((c, i) => text(c, left - 13 - 31 * Math.floor(i / step), 369 + (i % step) * 24, 21, ink))
   const span = 981 - left

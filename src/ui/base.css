@@ -4,7 +4,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --backdrop: url('/art/land.webp');
+  --backdrop: var(--tex-paper);
   font: 20px var(--serif);
   color: var(--paper);
   font-synthesis: none;
@@ -435,13 +435,13 @@ header .tip {
 }
 
 .act2 {
-  --backdrop: url('/art/land2.webp');
+  --backdrop: var(--tex-paper);
 }
 .act3 {
-  --backdrop: url('/art/land3.webp');
+  --backdrop: var(--tex-paper);
 }
 .act4 {
-  --backdrop: url('/art/land4.webp');
+  --backdrop: var(--tex-paper);
 }
 .game.simple * {
   animation: none !important;

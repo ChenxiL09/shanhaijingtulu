@@ -167,7 +167,7 @@
   background:
     linear-gradient(0deg, #181715, transparent 45%),
     radial-gradient(ellipse, var(--haze, #33494099), #14141280),
-    url('/art/land.webp') center 30% / cover;
+    var(--tex-paper) center 30% / cover;
   mask-image: linear-gradient(#000 68%, transparent);
 }
 .cx-plate .zodiac,

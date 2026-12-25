@@ -35,7 +35,7 @@ const variantStyles = Object.entries(inlays)
       id +
       '{filter:url(#ink-cut) hue-rotate(' +
       v.tint +
-      'deg) saturate(.82) drop-shadow(0 3px 5px #0007)}',
+      'deg) saturate(.82)}',
   )
   .join('\n')
 export const cardArt = (id: string) => arcanaArt(baseCardId(id))!
@@ -422,6 +422,10 @@ export function SpriteFilter() {
         <feFlood floodColor="#e6d7bc" floodOpacity=".76" />
         <feComposite in2="rim" operator="in" />
         <feComposite in="carved" operator="over" />
+      </filter>
+      <filter id="ink-silhouette" colorInterpolationFilters="sRGB">
+        <feFlood floodColor="#141418" />
+        <feComposite in2="SourceGraphic" operator="in" />
       </filter>
       <filter id="ink-cut" colorInterpolationFilters="sRGB">
         <feColorMatrix type="saturate" values=".91" />

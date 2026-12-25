@@ -140,9 +140,6 @@
 .combat.foe-chaos.mirrored .foe {
   height: 195px;
 }
-.game .combat.foe-chaos.mirrored .decree {
-  left: 46%;
-}
 
 /* 攻防与意图为静止的纸面题签。镜头只移动画面里的山水和兽。 */
 .receipt,

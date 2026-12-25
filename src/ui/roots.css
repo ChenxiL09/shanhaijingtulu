@@ -107,7 +107,7 @@
   padding: 26px 44px;
   background:
     radial-gradient(ellipse at 65% 15%, #2c2a26d9, #12110ffc 78%),
-    url('/art/land3.webp') center / cover;
+    var(--tex-paper) center / cover;
 }
 .game .workshop .artisan {
   display: flex;
@@ -532,11 +532,6 @@
   color: #e5be81;
 }
 
-.combat.foe-chaos.mirrored .decree {
-  left: 592px;
-  font-size: 18px;
-  top: 12px;
-}
 .combat .shadow {
   z-index: 3;
   top: 5px;

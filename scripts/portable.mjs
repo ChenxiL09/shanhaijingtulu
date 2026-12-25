@@ -12,7 +12,7 @@ const assets = Object.fromEntries(
     .filter(
       (f) =>
         f.endsWith('.webp') &&
-        !/^(iron|lacquer|jade|paper|fibres)\.webp$/.test(f) &&
+        !/^(iron|lacquer|jade|paper|fibres|land[234]?)\.webp$/.test(f) &&
         !f.startsWith('cards/') &&
         !f.startsWith('items/'),
     )

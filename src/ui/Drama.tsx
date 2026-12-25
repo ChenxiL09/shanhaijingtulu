@@ -1,3 +1,5 @@
+import { EnemyPortrait } from './beastRegalia'
+import { currentPart } from '../engine/evaluator'
 import { useEffect, useId, useState, type CSSProperties } from 'react'
 import { bossVerses, prologues } from '../data/bossRules'
 import { volumeNames } from '../data/journey'
@@ -129,7 +131,7 @@ function Mirror({ strike }: { strike: NonNullable<Motion['mirror']> }) {
             </g>
           ))}
           <circle r="148" fill="#9f987f" />
-          <g className="reflection" style={{ filter: 'grayscale(1) brightness(.44)' }}>
+          <g className="reflection" opacity={0.5}>
             <svg x="-160" y="-143" width="320" height="255" viewBox="0 0 600 360">
               <Creature ids={strike.ids} broken={strike.broken} spirit={strike.spirit} />
             </svg>
@@ -194,6 +196,25 @@ export function Drama({
         if (e.currentTarget === e.target) enter(false)
       }}
     >
+      {!simple && beat !== 'fall' && (
+        <div className="versus" aria-hidden>
+          <div className="vs-side vs-hero">
+            <Creature ids={s.reels.map((r) => currentPart(r).id)} tier={3} />
+          </div>
+          <div className="vs-side vs-rival">
+            <EnemyPortrait id={s.enemyId} />
+          </div>
+          <svg viewBox="0 0 330 380">
+            <path
+              d="M260 0L90 202 164 178 28 380 242 140 173 163Z"
+              stroke="#141418"
+              strokeWidth="16"
+              fill="#fff1bd"
+            />
+          </svg>
+          <strong>VS</strong>
+        </div>
+      )}
       {!simple && axe && <Sever />}
       {!simple && beat === 'shift' && s.enemyId === 'zhuyin' && <Eclipse light={s.daylight} />}
       {!simple && m.mirror && beat === 'shift' && <Mirror strike={m.mirror} />}

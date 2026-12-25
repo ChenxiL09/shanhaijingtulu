@@ -90,7 +90,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url(/art/land.webp) center/cover;
+  background: var(--tex-paper) center/cover;
   opacity: 0.24;
   mix-blend-mode: luminosity;
   z-index: -1;

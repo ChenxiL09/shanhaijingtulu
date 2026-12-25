@@ -1,3 +1,4 @@
+import { Landscape } from './ui/theme/SceneLayers'
 import { Button, Tooltip, Toast } from './ui/kit'
 import { Roll } from './ui/Roll'
 import { director } from './fx/director'
@@ -179,7 +180,7 @@ function Header({
         {advanced && j.legacy && (
           <button className={'root-button' + (j.points ? ' lit' : '')} onClick={() => open('roots')}>
             <Orbit size={24} />
-            命星　{j.points ?? 0}
+            命星 {j.points ?? 0}
           </button>
         )}
       </div>
@@ -687,6 +688,7 @@ function App() {
       }}
     >
       <div
+        data-scene={lesson ? 'tutorial' : onTitle ? 'home' : j.scene}
         className={
           'game act' +
           j.act +
@@ -698,7 +700,10 @@ function App() {
       >
         <SpriteFilter />
         <Inspection />
-        <div className="sky" />
+        {!lesson && !fighting && !onTitle && <Landscape act={j.act} className="sky" />}
+        {!simple && (
+          <div key={lesson ? 'lesson' : onTitle ? 'home' : j.scene} className="unroll" aria-hidden />
+        )}
         {reveal && !onTitle && (
           <aside className="unseal-list" role="status">
             古卷开封
@@ -750,7 +755,7 @@ function App() {
                 notify(
                   quick
                     ? '鉴物已收起'
-                    : '鉴物中 · 轻触查看，点亮的眼睛可退出' + (first ? ' · 平时也可长按 430 ms' : ''),
+                    : '鉴物中 · 轻触查看，点亮的眼睛可退出' + (first ? ' · 平时也可长按 350 ms' : ''),
                 )
                 try {
                   localStorage.setItem('shanhai.inspected', 'true')
@@ -987,3 +992,4 @@ import './ui/mechanism.css'
 import './ui/cardMotion.css'
 import './ui/kit/buttons.css'
 import './ui/layout.css'
+import './ui/scrollwork.css'

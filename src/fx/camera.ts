@@ -1,5 +1,7 @@
 import type { Point } from './anchors'
 export class Camera {
+  private far?: HTMLElement | null
+  private mid?: HTMLElement | null
   private start = -1e6
   private power = 0
   private zoom = 0
@@ -16,7 +18,9 @@ export class Camera {
     this.power = amount * [0.16, 0.32, 0.52, 0.82][grade - 1]
     this.zoom = amount > 0 ? [0, 0.02, 0.04, 0.07][grade - 1] : 0
     this.canvas.style.transformOrigin = at.x + 'px ' + at.y + 'px'
-    this.world.style.transformOrigin = reverse ? '32% 56%' : '68% 56%'
+    this.world.style.transformOrigin = reverse ? '26% 56%' : '74% 56%'
+    this.far = this.world.querySelector('.mist-far')
+    this.mid = this.world.querySelector('.mist-mid')
   }
   tick(now: number) {
     if (!this.power && !this.zoom) return false
@@ -32,6 +36,13 @@ export class Camera {
       (1 + this.zoom * fall) +
       ')'
     this.canvas.style.transform = this.world.style.transform = t >= 1 ? '' : tr
+    const shift = this.sign * amp * Math.cos(t * 43)
+    if (this.far)
+      this.far.style.transform =
+        t >= 1 ? '' : 'translateX(' + -shift * 0.8 + 'px) scale(' + (1 - this.zoom * fall * 0.8) + ')'
+    if (this.mid)
+      this.mid.style.transform =
+        t >= 1 ? '' : 'translateX(' + -shift * 0.5 + 'px) scale(' + (1 - this.zoom * fall * 0.5) + ')'
     if (t >= 1) this.power = this.zoom = 0
     return t < 1
   }

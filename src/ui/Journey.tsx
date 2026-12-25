@@ -122,6 +122,12 @@ function Stage({
 }) {
   return (
     <div className="j-scene">
+      {typeof overline === 'string' && overline.includes('鬼市') && (
+        <div className="night-stall" aria-hidden>
+          <b>鬼</b>
+          <b>市</b>
+        </div>
+      )}
       <div className="j-kicker">
         <i />
         {overline}
@@ -195,7 +201,22 @@ function Prize({ id, kind, onSelect }: { id: string; kind: 'part' | 'card'; onSe
   const c = cards[id]
   const rare = (p?.tier ?? c?.rarity) === 'rare'
   return (
-    <button onClick={onSelect} className={'j-tile j-prize' + (rare ? ' j-rare' : '')}>
+    <button
+      onClick={(e) => {
+        const tile = e.currentTarget,
+          host = tile.closest('.game')
+        if (host && !host.classList.contains('simple')) {
+          const echo = tile.parentElement!.cloneNode(true) as HTMLElement
+          echo.setAttribute('inert', '')
+          echo.className = 'j-row prize-flight'
+          echo.children[Array.from(tile.parentElement!.children).indexOf(tile)].classList.add('chosen')
+          host.append(echo)
+          window.setTimeout(() => echo.remove(), 430)
+        }
+        onSelect()
+      }}
+      className={'j-tile j-prize' + (rare ? ' j-rare' : '')}
+    >
       <Corners />
       <span className="j-tag">{p ? tierNames[p.tier] : rare ? '珍稀' : '普通'}</span>
       {p ? <PartArt id={id} /> : <img className="j-card-art" src={cardArt(id)} alt="" />}
@@ -213,12 +234,14 @@ function Prize({ id, kind, onSelect }: { id: string; kind: 'part' | 'card'; onSe
 function SlotPicker({
   journey,
   axis,
+  previewId,
   allowed,
   select,
   label,
 }: {
   journey: JourneyState
   axis?: ReelAxisType
+  previewId?: string
   allowed: (slot: ReelSlotInstance) => boolean
   select: (slot: ReelSlotInstance) => void
   label: (slot: ReelSlotInstance) => string
@@ -263,6 +286,13 @@ function SlotPicker({
                 {elementNames[p.element]} · {genusNames[p.genus]}
               </span>
               <PartData id={p.id} slot={s} />
+              {previewId && allowed(s) && (
+                <span className="equip-forecast">
+                  <ArrowRight size={19} />
+                  <PartArt id={previewId} />
+                  <PartData id={previewId} slot={s} />
+                </span>
+              )}
               <span className="j-info">
                 {slotEnchants(s)
                   .map((e) => e.name)
@@ -299,6 +329,7 @@ function Rewards({ journey: j, dispatch }: Props) {
         <SlotPicker
           journey={j}
           axis={parts[id].axis}
+          previewId={id}
           allowed={(slot) => parts[slot.partId].tier !== 'junk' && slot.partId !== id}
           label={(s) =>
             loot.inlay && s.enchant === 'none' ? '替换并附' + enchants[loot.inlay].name : '替换此槽'
@@ -352,7 +383,14 @@ function Rewards({ journey: j, dispatch }: Props) {
         </button>
       }
     >
-      <div className="j-row" key={loot.stage}>
+      <svg className="reward-vessel" viewBox="0 0 400 180" aria-hidden>
+        <g fill="#48776a" stroke="#141418" strokeWidth="8" strokeLinejoin="round">
+          <path d="M89 44Q25-33 31 27T98 83M310 44Q374-33 368 27T302 83M82 24H318L292 127 306 161 276 162 253 132H147L124 162H95L109 127Z" />
+          <path d="M64 30H336V48H64ZM100 106H300V125H100Z" fill="#bf9046" />
+          <path d="M106 66L165 69 185 93 141 86ZM294 66L235 69 215 93 259 86Z" fill="#ffd668" />
+        </g>
+      </svg>
+      <div className="j-row prize-row" key={loot.stage}>
         {(getPart ? loot.parts : loot.cards).map((id) => (
           <Prize key={id} id={id} kind={loot.stage} onSelect={() => select(id)} />
         ))}
@@ -744,6 +782,11 @@ export function RouteMap({
   })
   return (
     <div className={(mesh ? 'j-route mesh' : 'j-route') + (j.ecoPulse ? ' eco-' + j.ecoPulse.type : '')}>
+      <div
+        className="route-fog"
+        aria-hidden
+        style={{ left: Math.min(100, ((j.step + 1) * 100) / j.map.length) + '%' }}
+      />
       <svg className="j-trails" viewBox="0 0 1360 440" aria-hidden>
         {j.map.slice(1).map((step, i) =>
           j.map[i].map((from) =>
@@ -784,6 +827,7 @@ export function RouteMap({
           const active = dispatch && next.includes(n)
           const classes = [
             'j-node',
+            i + 1 > j.step + 1 ? 'unseen' : '',
             n.climate ? 'vein-' + n.climate : '',
             route,
             n.kind,

@@ -1,3 +1,5 @@
+import { Landscape } from './theme/SceneLayers'
+import { Dial } from './Mechanism'
 import { conditions, dailyFor, dayKey, resultLine, type Almanac } from '../engine/daily'
 import { ReportButtons } from './ReportButtons'
 import { EnemyPortrait } from './beastRegalia'
@@ -195,23 +197,30 @@ export function Home({
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const sentinel = stats.species?.[stats.guardian ?? '']
+  const [turn, turnWheel] = useState(0)
+  useEffect(() => {
+    if (paused || simple) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) turnWheel((n) => n + 1)
+    }, 6000)
+    return () => clearInterval(timer)
+  }, [paused, simple])
+  const guardian = stats.guardian
+  const list = Object.keys(recipes).filter((id) => id !== guardian)
+  if (guardian && (recipes[guardian] || stats.species?.[guardian])) list.unshift(guardian)
+  const guest = list[turn % list.length]
+  const sentinel = stats.species?.[guest]
   return (
     <div className="home">
-      <div className="landscape" />
-      <div className="red-sun" />
-      <Zodiac />
-      {sentinel ? (
-        <div className="mountain-soul companion guardian">
-          <Creature tier={4} ids={sentinel.partIds} />
+      <Landscape act={1} className="landscape" />
+      <div className="spirit-wheel" aria-hidden>
+        <Dial />
+        <Zodiac />
+        <div className={'mountain-soul companion guardian ' + guest} key={guest}>
+          {sentinel ? <Creature tier={4} ids={sentinel.partIds} /> : <Totem id={guest} />}
+          <b>{sentinel?.name ?? recipes[guest].name}</b>
         </div>
-      ) : stats.guardian && recipes[stats.guardian] ? (
-        <div className={'mountain-soul companion guardian ' + stats.guardian}>
-          <Totem id={stats.guardian} />
-        </div>
-      ) : (
-        <img src={art('beast')} className="mountain-soul" alt="白虎镇山" />
-      )}
+      </div>
       <div className="tide" />
       <div className="title-shadow" />
       <Wind simple={simple || paused} />

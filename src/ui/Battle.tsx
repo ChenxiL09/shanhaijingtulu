@@ -1,3 +1,4 @@
+import { Landscape } from './theme/SceneLayers'
 import { Button, Badge, Chip, ProgressCapsule } from './kit'
 import { director } from '../fx/director'
 import { useRef, useLayoutEffect } from 'react'
@@ -1273,7 +1274,7 @@ export function Battle(props: Controls) {
       <Drama key={s.enemyId} state={s} motion={motion} simple={props.simple} />
       <div className="arena">
         <div className="world">
-          <div className="hills" />
+          <Landscape act={props.act ?? 1} className="hills" />
           <svg className="cranes" aria-hidden="true" viewBox="0 0 120 50" fill="currentColor">
             <path d="M29 24Q39 22 43 27Q49 20 59 19Q48 24 44 31Q38 26 29 24M76 11Q84 10 86 14Q91 10 96 11Q90 13 86 17Q82 13 76 11M6 36L12 37L19 34Q14 37 12 40Z" />
           </svg>

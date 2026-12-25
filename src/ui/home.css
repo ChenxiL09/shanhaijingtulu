@@ -14,7 +14,7 @@
   pointer-events: none;
 }
 .home > .landscape {
-  background: url('/art/land.webp') 55% 50% / cover;
+  background: var(--tex-paper) 55% 50% / cover;
 }
 .home .red-sun {
   position: absolute;

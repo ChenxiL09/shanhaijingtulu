@@ -72,6 +72,7 @@ function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecip
       >
         <Zodiac />
         <Creature ids={pieces.map((p) => p.ids[0])} spirit={recipe.id} tier={3} />
+        {!spirit && !reading && <span className="ink-unknown">?</span>}
         {reading && <span className="cx-verse">{recipe.loreText.replace('。', '。\n')}</span>}
         <BookOpen size={19} />
       </button>
@@ -79,7 +80,7 @@ function Recipe({ state, recipe }: { state: BattleState; recipe: TrueSpiritRecip
         {recipe.name}
         <b>×{sealed ? +(mult * 0.5).toFixed(2) : mult.toFixed(1)}</b>
       </div>
-      <div className="cx-parts">
+      <div className="cx-parts" aria-label="三件部位合成真灵">
         {pieces.map(({ ids, matched, wild }) => (
           <div key={ids[0]} className={matched || wild ? 'fits' : ''}>
             <div className="cx-icon" title={wild ? '百变画皮替代' : undefined}>

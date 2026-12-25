@@ -368,7 +368,7 @@
   inset: 8% 1%;
   pointer-events: none;
   z-index: -1;
-  background: url(/art/land.webp) center/cover;
+  background: var(--tex-paper) center/cover;
   mix-blend-mode: multiply;
   opacity: 0.23;
   filter: grayscale(1) contrast(1.18);

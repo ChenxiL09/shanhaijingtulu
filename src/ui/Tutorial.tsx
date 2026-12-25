@@ -4,7 +4,7 @@ import { combatReducer, createBattle, type BattleAction, type BattleState } from
 import { Battle } from './Battle'
 import { animate, quiet, type Motion } from './motion'
 import { sound } from './audio'
-import { Corners } from './Art'
+import { Corners, partArt } from './Art'
 import './teaching.css'
 
 const steps = [
@@ -88,10 +88,23 @@ export function Tutorial({ exit, speed, simple }: { exit: () => void; speed: num
           notify={() => sound('hover')}
           lesson={step}
         />
-        {!display && <div className="lesson-mask" />}
+        {!display && (
+          <svg className="lesson-mask" aria-hidden viewBox="0 0 1600 844" preserveAspectRatio="none">
+            <mask id="guide-aperture">
+              <rect width="1600" height="844" fill="white" />
+              {(step === 0 || step === 3) && <ellipse cx="1492" cy="485" rx="107" ry="112" fill="black" />}
+              {step === 1 && <rect x="24" y="4" rx="44" width="1552" height="355" fill="black" />}
+              {step === 2 && <rect x="997" y="395" rx="18" width="397" height="206" fill="black" />}
+              {step === 4 && <rect x="775" y="599" rx="26" width="246" height="242" fill="black" />}
+              {step === 5 && <rect x="1398" y="605" width="195" height="115" rx="21" fill="black" />}
+            </mask>
+            <rect width="1600" height="844" fill="#121720bf" mask="url(#guide-aperture)" />
+          </svg>
+        )}
         {!display && (
           <section className="lesson-note">
             <Corners />
+            <img className="lesson-guide" src={partArt('fox')} alt="" />
             <small>初习　{[1, 2, 3, 3, 4, 5, 5][step]} / 5</small>
             <h2>{steps[step][0]}</h2>
             {steps[step][1]}
