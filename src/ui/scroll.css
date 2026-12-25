@@ -18,7 +18,7 @@
   grid-template-columns: 500px 1fr;
   gap: 37px;
   align-items: center;
-  background: url(/art/paper.webp) center/104% 115% no-repeat;
+  background: var(--tex-paper) center/104% 115% no-repeat;
   padding: 22px 60px 22px 43px;
   animation: unwind-scroll 0.74s cubic-bezier(0.18, 0.76, 0.22, 1) both;
   filter: drop-shadow(0 17px 19px #0806068c);
@@ -531,7 +531,7 @@
   padding: 27px 46px;
   background:
     linear-gradient(#22211ded, #171614f5),
-    url(/art/iron.webp) center/cover;
+    var(--tex-stone) center/cover;
   border: 1px solid #c49d66;
   outline: 1px solid #967339;
   outline-offset: -7px;

@@ -1,3 +1,5 @@
+import { director } from '../fx/director'
+import { useRef, useLayoutEffect } from 'react'
 import { sound } from './audio'
 import { reelPan } from './audioScore'
 import { Atmosphere } from './Atmosphere'
@@ -1008,6 +1010,11 @@ function Target({
 
 export function Battle(props: Controls) {
   const { state: s, play, open, busy, notify, motion } = props
+  const host = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => director.mount(host.current!.closest<HTMLElement>('.game')!), [])
+  useEffect(() => {
+    if (!busy) director.prepare(s)
+  }, [busy, s])
   const [ledger, peek] = useState<'cost' | 'attack' | null>(null)
   const [pinned, pin] = useState<'cost' | 'attack' | null>(null)
   const [hover, over] = useState(-1)
@@ -1098,6 +1105,7 @@ export function Battle(props: Controls) {
 
   return (
     <div
+      ref={host}
       onClickCapture={(e) => {
         // Pointer focus becomes :focus-visible as soon as Enter is pressed.
         // Preserve native Tab/Enter activation for keyboard-only navigation.

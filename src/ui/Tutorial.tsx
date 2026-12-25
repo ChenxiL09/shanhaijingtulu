@@ -1,3 +1,4 @@
+import { director } from '../fx/director'
 import { useEffect, useRef, useState } from 'react'
 import { combatReducer, createBattle, type BattleAction, type BattleState } from '../engine/combatReducer'
 import { Battle } from './Battle'
@@ -58,6 +59,7 @@ export function Tutorial({ exit, speed, simple }: { exit: () => void; speed: num
         if (alive.current) sound(...args)
       },
       speed,
+      { fx: director, action },
     )
     if (!alive.current) return
     set(next)

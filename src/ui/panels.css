@@ -201,7 +201,7 @@
   margin: 15px;
 }
 .begin .confirm {
-  background: url('/art/lacquer.webp') center/100% 100%;
+  background: var(--tex-wood) center/100% 100%;
   color: #fff0c7;
   font: 32px var(--brush);
   height: 76px;
@@ -262,4 +262,12 @@
   background: var(--seal);
   color: var(--paper);
   border: 3px double var(--gold);
+}
+.preferences select {
+  margin-left: auto;
+  color: var(--paper);
+  background: var(--desk-mid);
+  border: 2px solid var(--bronze);
+  padding: 8px 26px;
+  border-radius: 8px;
 }

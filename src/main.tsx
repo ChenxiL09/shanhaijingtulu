@@ -1,3 +1,5 @@
+import { director } from './fx/director'
+import { makeSurfaces } from './ui/theme/textures'
 import { duel } from './engine/duels'
 import { ReportButtons } from './ui/ReportButtons'
 import { Release } from './ui/GeneBook'
@@ -278,6 +280,7 @@ function library() {
 }
 fitViewport()
 window.addEventListener('resize', fitViewport)
+makeSurfaces()
 const readPrefs = (): Preferences => {
   try {
     const saved = localStorage.getItem('shanhai.settings')
@@ -394,6 +397,15 @@ function App() {
     }
   }, [advanced])
   const { mute, speed } = prefs
+  const [reduced, reduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const q = matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => reduce(q.matches)
+    q.addEventListener('change', update)
+    return () => q.removeEventListener('change', update)
+  }, [])
+  const simple = reduced || prefs.motion === false
+  useLayoutEffect(() => director.settings(prefs, simple), [prefs, simple])
   function change(next: Partial<Preferences>) {
     const updated = { ...prefs, ...next }
     setPrefs(updated)
@@ -520,7 +532,10 @@ function App() {
     running.current = true
     toast('')
     try {
-      await animate(s, after, events, (motion, state) => setAction({ motion, state }), sound, speed)
+      await animate(s, after, events, (motion, state) => setAction({ motion, state }), sound, speed, {
+        fx: director,
+        action: a,
+      })
     } finally {
       const next = afterBattle({ ...j, battle: after }, events, stats.seals)
       const strike = events.find((e) => e.type === 'strike')
@@ -654,7 +669,7 @@ function App() {
           'game act' +
           j.act +
           (fighting || lesson ? ' at-table' : '') +
-          (prefs.motion ? '' : ' simple') +
+          (simple ? ' simple' : '') +
           (unlocked ? ' illuminated' : '')
         }
       >
@@ -678,7 +693,7 @@ function App() {
             <Opening act={j.act} key={j.act} speed={speed} />
           )}
         {lesson ? (
-          <Tutorial speed={speed} simple={!prefs.motion} exit={() => teach(false)} />
+          <Tutorial speed={speed} simple={simple} exit={() => teach(false)} />
         ) : onTitle ? (
           <Home
             advanced={advanced}
@@ -693,7 +708,7 @@ function App() {
             open={open}
             mute={mute}
             toggle={() => change({ mute: !mute })}
-            simple={!prefs.motion}
+            simple={simple}
             paused={!!panel}
           />
         ) : (
@@ -790,7 +805,7 @@ function App() {
                           : undefined
                       : undefined)
                   }
-                  simple={!prefs.motion}
+                  simple={simple}
                 />
               ) : (
                 <Journey

@@ -1,3 +1,5 @@
+import { degraded } from '../fx/FxStage'
+import type { FxPreferences } from '../fx/quality'
 import { relicText } from '../data/equipment'
 import { markLine } from '../engine/journey'
 import { dailyStatus, dailyFor, dayKey, ruleText, resultLine } from '../engine/daily'
@@ -58,7 +60,7 @@ const titles: Record<Panel, string> = {
 type Open = (p: Panel | null) => void
 import { SaveTools } from './Saves'
 import { Collection } from './Roots'
-export type Preferences = {
+export type Preferences = FxPreferences & {
   veteran?: boolean
   master?: number
   effects?: number
@@ -469,6 +471,40 @@ function Settings({
       <div>
         <Sunrise />
         动态画面<button onClick={() => change({ motion: !p.motion })}>{p.motion ? '完整' : '精简'}</button>
+      </div>
+      <div>
+        <Sunrise />
+        画质 {degraded && <small role="status">{degraded}</small>}
+        <select
+          aria-label="画质"
+          value={p.quality ?? 'auto'}
+          onChange={(e) => change({ quality: e.target.value as Preferences['quality'] })}
+        >
+          <option value="auto">自动</option>
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低</option>
+        </select>
+      </div>
+      <div>
+        <Wind />
+        <label htmlFor="shake">震屏强度</label>
+        <input
+          id="shake"
+          type="range"
+          min="0"
+          max="100"
+          value={p.shake ?? 100}
+          onChange={(e) => change({ shake: Number(e.target.value) })}
+        />
+        <output>{p.shake ?? 100}%</output>
+      </div>
+      <div>
+        <Clock3 />
+        总是播放完整演出
+        <button role="switch" aria-checked={!!p.fullFx} onClick={() => change({ fullFx: !p.fullFx })}>
+          {p.fullFx ? '已开启' : '已关闭'}
+        </button>
       </div>
       <div>
         <Wind />

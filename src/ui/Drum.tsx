@@ -1,3 +1,4 @@
+import { director } from '../fx/director'
 import { rotatedScreen } from './viewport'
 import { sound } from './audio'
 import { art, wheelKey } from './artSource'
@@ -50,13 +51,13 @@ function drawFace(ctx: CanvasRenderingContext2D, width: number, id: string, imag
   }
   ctx.textAlign = 'left'
   ctx.fillStyle = '#1a1714'
-  ctx.font = 'bold ' + nameSize + 'px "Noto Serif SC",serif'
+  ctx.font = 'bold ' + nameSize + 'px "Noto Sans SC",serif'
   ctx.fillText(part.name, x, 46, labelWidth)
   ctx.fillStyle = jewel[part.element]
   ctx.beginPath()
   ctx.arc(x + 12, 70, 12, 0, Math.PI * 2)
   ctx.fill()
-  ctx.font = '18px "Noto Serif SC",serif'
+  ctx.font = '18px "Noto Sans SC",serif'
   ctx.fillStyle = '#fff9e9'
   ctx.fillText(elementNames[part.element], x + 3, 76)
   ctx.fillStyle = '#493e2d'
@@ -153,6 +154,7 @@ export const Drum = memo(function Drum({
     const first = Math.max(ids.indexOf(current), 0)
     let frame = 0
     const paint = (now: number) => {
+      now = run.clock?.now(now) ?? now
       const n = position(run, now)
       const w = node.width
       ctx.fillStyle = '#ece0c8'
@@ -276,7 +278,7 @@ export function usePull<T extends HTMLElement>(
       dragged.current = false
       const el = e.currentTarget
       el.setPointerCapture(e.pointerId)
-      const bounds = el.getBoundingClientRect()
+      const bounds = director.stage?.anchors.get('wheel')
       const sideways = rotatedScreen()
       grip.current = {
         x: e.clientX,
@@ -284,7 +286,7 @@ export function usePull<T extends HTMLElement>(
         index: 0,
         pointer: e.pointerId,
         sideways,
-        length: Math.max(1, (sideways ? bounds.width : bounds.height) * 0.56),
+        length: Math.max(1, (bounds?.h ?? 200) * (director.stage?.anchors.scale ?? 1) * 0.56),
       }
       if (el.tagName === 'BUTTON') sound('wind')
     },

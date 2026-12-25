@@ -124,7 +124,7 @@
   background:
     radial-gradient(ellipse at 50% 26%, #85a69845, transparent 57%),
     linear-gradient(160deg, #2c2a2540, #1d1c19a6 40%, #171614f2),
-    url(/art/jade.webp) center/auto 139%;
+    var(--tex-bronze) center/auto 139%;
   animation: j-rise 0.18s cubic-bezier(0.18, 0.8, 0.3, 1) backwards;
 }
 .j-tile .corner {
@@ -163,7 +163,7 @@
   background:
     radial-gradient(ellipse at 50% 26%, #a984365c, transparent 60%),
     linear-gradient(160deg, #512d225e, #2e2019aa 44%, #191919ed),
-    url(/art/iron.webp) center/auto 150%;
+    var(--tex-stone) center/auto 150%;
 }
 .j-beast {
   display: block;
@@ -250,7 +250,7 @@
 .j-scene .j-confirm {
   background:
     linear-gradient(#a5473ba1, #82241950),
-    url(/art/lacquer.webp) center/cover;
+    var(--tex-wood) center/cover;
   color: var(--ivory);
   border-color: #d1af7b;
   outline: 1px solid #bc9862a8;
@@ -367,7 +367,7 @@
   position: relative;
   isolation: isolate;
   color: #472f1a;
-  background: url(/art/paper.webp) center/100% 100% no-repeat;
+  background: var(--tex-paper) center/100% 100% no-repeat;
   filter: drop-shadow(0 16px 26px #12110fa8);
   text-shadow: 0 1px 0 #ffedcb73;
 }
@@ -538,7 +538,7 @@
 .j-confirm.water {
   background:
     linear-gradient(#3e574daa, #2d2b2780),
-    url(/art/jade.webp) center/cover;
+    var(--tex-bronze) center/cover;
 }
 .j-confirm small {
   font: 17px var(--serif);
@@ -704,7 +704,7 @@
   background:
     radial-gradient(ellipse at 20% 25%, #8e483769, transparent 45%),
     linear-gradient(110deg, #2a1c1ec9, #211f1cea 44%, #131211d1),
-    url(/art/iron.webp) center/cover;
+    var(--tex-stone) center/cover;
   text-align: left;
   text-shadow: 0 1px 4px #000d;
   font: 20px/1.5 var(--serif);
@@ -978,7 +978,7 @@
 .j-scene .j-confirm.ridge {
   background:
     linear-gradient(#725621c4, #492d14a8),
-    url(/art/iron.webp) center/cover;
+    var(--tex-stone) center/cover;
 }
 .j-foot:has(.j-confirm.ridge) .j-confirm {
   width: 419px;
@@ -1030,7 +1030,7 @@
   gap: 14px;
   background:
     linear-gradient(105deg, #2e2c27, #191816ea),
-    url(/art/jade.webp) center/cover;
+    var(--tex-bronze) center/cover;
   color: var(--ivory);
   border: 1px solid #967857;
 }
@@ -1038,7 +1038,7 @@
   border-color: var(--gold);
   background:
     linear-gradient(105deg, #9c361cc9, #402013dd),
-    url(/art/lacquer.webp) center/cover;
+    var(--tex-wood) center/cover;
   box-shadow:
     inset 0 0 0 3px #190c0780,
     inset 0 0 0 4px #c6a36e9e;

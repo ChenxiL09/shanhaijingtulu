@@ -317,7 +317,7 @@ header:has(.root-button) .relics {
 }
 .workshop footer .confirm,
 .vow button.confirm {
-  background: url('/art/lacquer.webp') center / 100% 100%;
+  background: var(--tex-wood) center / 100% 100%;
   font: 27px var(--brush);
   letter-spacing: 3px;
   width: 214px;

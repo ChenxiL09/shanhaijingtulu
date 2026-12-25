@@ -37,7 +37,22 @@ Object.assign(journey.battle, {
   enemyMaxHp: 40000,
 })
 const spin = process.argv.includes('--spin')
-const [after] = combatReducer(journey.battle, { type: spin ? 'spin' : 'attack' })
+const card = process.argv.includes('--card'),
+  spirit = process.argv.includes('--spirit')
+const scene = spin ? 'spin' : spirit ? 'spirit' : card ? 'card' : 'attack'
+let action = { type: spin ? 'spin' : 'attack' }
+if (spirit || card) {
+  journey.act = 1
+  journey.battle = createBattle({ seed: 143, enemyId: 'xingxing' })
+  Object.assign(journey.battle, { enemyHp: 100, enemyMaxHp: 100 })
+  journey.battle.intent.attack = 36
+  for (const a of [{ type: 'spin' }, { type: 'lock', reel: 2 }, { type: 'spin' }])
+    [journey.battle] = combatReducer(journey.battle, a)
+  action = { type: 'card', index: 2, reel: 0, direction: spirit ? -1 : 1 }
+}
+const [after, events] = combatReducer(journey.battle, action)
+if (spirit)
+  assert.ok(events.some((e) => e.type === 'highlight' && e.items.some((i) => i.text?.includes('夫诸'))))
 const cases = !process.argv.includes('--legacy')
   ? trace
     ? [['full', 4]]
@@ -70,7 +85,14 @@ const stats = (a) => {
   assert(a.length)
   const sorted = [...a].sort((a, b) => a - b)
   const at = (p) => round(sorted[Math.ceil(p * sorted.length) - 1])
-  return { n: a.length, p50: at(0.5), p95: at(0.95), max: at(1), over34: a.filter((n) => n > 34).length }
+  return {
+    n: a.length,
+    p50: at(0.5),
+    p95: at(0.95),
+    max: at(1),
+    over50: a.filter((n) => n > 50).length,
+    over34: a.filter((n) => n > 34).length,
+  }
 }
 
 // Diagnostic mode is deliberately separate. Trace stacks change frame times.
@@ -182,14 +204,22 @@ async function sample([variant, rate]) {
     await p.locator('.path-resume').tap()
     await p.locator('.attack-btn:enabled').waitFor()
     await p.evaluate(() => document.fonts.ready)
+    if (spirit || card) {
+      await p.locator('.grip').nth(action.index).tap()
+      await p.locator('.nudge-col button').first().waitFor()
+    }
     const cdp = await context.newCDPSession(p)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate })
     await p.waitForTimeout(1000)
     const finishTrace = trace && (await startTrace(cdp))
     // Start and stop in the page. No locator polling or screen captures during the attack.
-    const data = await p.evaluate(async (spin) => {
+    const data = await p.evaluate(async (scene) => {
+      const spin = scene === 'spin',
+        casting = scene === 'spirit' || scene === 'card'
       const root = document.querySelector('.combat')
-      const button = root.querySelector(spin ? '.spin-btn' : '.attack-btn')
+      const button = casting
+        ? root.querySelectorAll('.nudge-col button')[scene === 'spirit' ? 0 : 1]
+        : root.querySelector(spin ? '.spin-btn' : '.attack-btn')
       const sizes = {}
       for (const selector of [
         '.spin-btn',
@@ -213,9 +243,13 @@ async function sample([variant, rate]) {
       const observer = new MutationObserver(() => {
         if (root.classList.contains('animating')) {
           started = true
-          const cue = (spin ? ['spinning', 'seating'] : ['resolving', 'striking', 'retaliation']).find(
-            (key) => root.classList.contains(key),
-          )
+          const cue = (
+            casting
+              ? ['cast', 'seating', 'resonating']
+              : spin
+                ? ['spinning', 'seating']
+                : ['resolving', 'striking', 'retaliation']
+          ).find((key) => root.classList.contains(key))
           if (cue && cues.at(-1)?.[0] !== cue) cues.push([cue, Math.round(performance.now() - at)])
         } else if (started && !done) {
           done = true
@@ -248,18 +282,22 @@ async function sample([variant, rate]) {
         else action.push(gap)
       }
       return { idle, action, cues, sizes, nodes, animations, duration: Math.round(end - at) }
-    }, spin)
+    }, scene)
     if (finishTrace) data.trace = await finishTrace()
     await p.waitForFunction(
-      ([turn, spins]) => {
+      ([turn, spins, energy]) => {
         const b = JSON.parse(localStorage.getItem('shanhai.v1.run')).battle
-        return b.turn === turn && b.spinsLeft === spins
+        return b.turn === turn && b.spinsLeft === spins && b.energy === energy
       },
-      [after.turn, after.spinsLeft],
+      [after.turn, after.spinsLeft, after.energy],
     )
     const result = await p.evaluate(() => JSON.parse(localStorage.getItem('shanhai.v1.run')).battle)
     for (const key of ['turn', 'hp', 'enemyHp', 'seed']) assert.equal(result[key], after[key], key)
-    if (spin) {
+    if (card || spirit) {
+      for (const k of ['reels', 'energy', 'hand', 'costs'])
+        assert.deepEqual(result[k], JSON.parse(JSON.stringify(after[k])), k)
+      assert.ok(data.cues.some(([name]) => name === 'cast'))
+    } else if (spin) {
       assert.deepEqual(result.reels, JSON.parse(JSON.stringify(after.reels)))
       assert.ok(data.cues.some(([name]) => name === 'spinning'))
     } else
@@ -299,7 +337,7 @@ try {
   console.log(
     JSON.stringify(
       {
-        action: spin ? 'spin' : 'attack',
+        action: scene,
         chrome: browser.version(),
         viewport,
         deviceScaleFactor,

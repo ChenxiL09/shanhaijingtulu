@@ -1,0 +1,66 @@
+import type { BattleAction, BattleState, VisualEvent } from '../engine/battleTypes'
+import { fxRandom } from './ease'
+import { FxStage } from './FxStage'
+import { portrait } from './textures'
+import { partArt } from '../ui/Art'
+import type { FxPreferences } from './quality'
+
+export class FxDirector {
+  stage?: FxStage
+  private live = false
+  private base = 1
+  private prefs: FxPreferences = {}
+  private simple = false
+  private fast = () => {
+    if (this.live && this.stage) this.stage.time.rate(Math.max(3, this.base))
+  }
+  mount(root: HTMLElement) {
+    const stage = (this.stage = new FxStage(root))
+    stage.configure(this.prefs, this.simple)
+    root.addEventListener('pointerdown', this.fast, true)
+    return () => {
+      root.removeEventListener('pointerdown', this.fast, true)
+      stage.destroy()
+      this.stage = undefined
+      this.live = false
+    }
+  }
+  settings(p: FxPreferences, simple: boolean) {
+    this.prefs = p
+    this.simple = simple
+    this.stage?.configure(p, simple)
+  }
+  prepare(s: BattleState) {
+    if (!this.stage) return
+    this.stage.anchors.refresh()
+    for (const r of s.reels) for (const slot of r.slots) portrait(partArt(slot.partId))
+    this.stage.root.querySelectorAll<HTMLImageElement>('.foe img,.animal img').forEach((n) => {
+      if (n.src) portrait(n.src)
+    })
+  }
+  begin(s: BattleState, speed: number, action?: BattleAction) {
+    this.live = true
+    this.base = speed
+    const f = this.stage
+    if (!f) return
+    f.time.rate(speed)
+    f.ink.random = fxRandom(s.seed ^ s.turn)
+    f.ink.strength = action?.type === 'card' && s.hand[action.index]?.endsWith('+') ? 1.3 : 1
+    return f.time
+  }
+  finish() {
+    this.live = false
+    this.stage?.time.rate(this.base)
+  }
+  play(e: VisualEvent, before: BattleState, after: BattleState, action?: BattleAction) {
+    const f = this.stage
+    if (!f) return
+    if (e.type === 'card' && action?.type === 'card') {
+      const a = f.anchors.get('card' + action.index)
+      f.ink.burst(a, 'metal', 'star', 6, 50)
+      return 235
+    }
+    if (e.type === 'highlight') return e.items.some((i) => i.kind === 'reveal') ? 265 : 165
+  }
+}
+export const director = new FxDirector()

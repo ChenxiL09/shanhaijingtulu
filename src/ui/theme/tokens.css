@@ -1,0 +1,139 @@
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/ma-shan-zheng/files/ma-shan-zheng-chinese-simplified-400-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Noto Sans SC';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Outfit';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/outfit/files/outfit-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Outfit';
+  font-weight: 800;
+  font-display: swap;
+  src: url('@fontsource/outfit/files/outfit-latin-800-normal.woff2') format('woff2');
+}
+:root {
+  /* 描边与墨骨（重墨，替代死黑与描金细线） */
+  --ink-core: #141418;
+  --ink-mid: #272a33;
+  --ink-wash: #4a525e;
+  /* 玄石漆木工作台 & 温润生宣卡面 */
+  --desk-deep: #15181f;
+  --desk-mid: #1f242e;
+  --desk-edge: #323947;
+  --scroll-paper: #f4efe3;
+  --scroll-warm: #e9dfc9;
+  /* 材质主色（冷锻铜、青玉、玄木、朱砂） */
+  --cinnabar: #df4330;
+  --cinnabar-deep: #8a1e15; /* 主按钮、朱印、危险 */
+  --jade: #2a9d82;
+  --jade-deep: #175c4d; /* 护盾、次按钮、破招 */
+  --azure: #2d7ec8;
+  --azure-deep: #1b4b7d; /* 灵气、信息、寒玉 */
+  --amber: #e8a628;
+  --amber-deep: #966010; /* 稀有、听牌、高亮 */
+  --bronze: #5b7e71;
+  --wood: #7b583e; /* 机关玄木冷铜 */
+  /* 五行高燃矿彩色板：[暗墨边, 矿彩主色, 飞白亮色, 纯白锋芯] */
+  --metal-0: #2b1e12;
+  --metal-1: #e6a229;
+  --metal-2: #ffe178;
+  --wood-0: #0e291d;
+  --wood-1: #25a864;
+  --wood-2: #8cf298;
+  --water-0: #0b2038;
+  --water-1: #1e8ae0;
+  --water-2: #75e8ff;
+  --fire-0: #3b0b0b;
+  --fire-1: #ea3c22;
+  --fire-2: #ffa133;
+  --earth-0: #2a1a12;
+  --earth-1: #bc6f35;
+  --earth-2: #f0bc73;
+  --wild-0: #241136;
+  --wild-1: #9e4ce8;
+  --wild-2: #56e8ff;
+  --core: #ffffff;
+  /* 稀有度与卡类色阶 */
+  --r-starter: #8f877a;
+  --r-common: var(--jade);
+  --r-rare: var(--amber);
+  --r-special: #9b5de5;
+}
+
+:root {
+  --tex-paper: linear-gradient(125deg, #f6f1e7, #e5d6bc);
+  --tex-stone: linear-gradient(150deg, #333f49, #191d26);
+  --tex-wood: linear-gradient(#684534, #342122);
+  --tex-bronze: linear-gradient(140deg, #618477, #25413a);
+  --digits: 'Outfit', var(--sans);
+  --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --char: var(--desk-deep);
+  --paper: var(--scroll-paper);
+  --ink: var(--ink-core);
+  --seal: var(--cinnabar);
+  --azurite: var(--azure-deep);
+  --malachite: var(--jade-deep);
+  --ochre: var(--earth-1);
+  --gold: var(--amber);
+  --ivory: var(--scroll-paper);
+  --red: #ff9581;
+  --line: #756856;
+  --fibres: var(--tex-paper);
+  --serif: var(--sans);
+  --brush: 'Ma Shan Zheng', 'STKaiti', 'Kaiti SC', var(--sans);
+}
+.meter strong,
+.cost,
+.mana b,
+.fx-number,
+.intent strong {
+  font-family: var(--digits);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fx-stage,
+.fx-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fx-stage {
+  z-index: 35;
+  overflow: hidden;
+  contain: strict;
+}
+.fx-stage[data-running='false'] {
+  visibility: hidden;
+}
+.fx-number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  white-space: nowrap;
+  line-height: 1.35;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px var(--ink-core);
+  color: var(--tone);
+  text-shadow: none;
+}

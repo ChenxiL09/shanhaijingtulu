@@ -105,7 +105,7 @@
     inset 0 0 0 5px #b19d702e;
   background:
     linear-gradient(#1c1a18ab, #181715db 60%, #171614f5),
-    url('/art/jade.webp') center/cover;
+    var(--tex-bronze) center/cover;
   animation: come 0.32s both;
 }
 .cx-recipe {

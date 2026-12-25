@@ -1,3 +1,4 @@
+import { director } from '../fx/director'
 import { useLayoutEffect, useRef } from 'react'
 import type { SpinHighlightEvent } from '../engine/highlights'
 import { Ink, pigment, out, clamp, tau, type Point } from './impactInk'
@@ -112,15 +113,6 @@ function wave(b: Ink, t: number) {
     if (i % 9 === 0) b.star(px, py, 4, 12, a, 1 - t)
   }
 }
-function center(el: HTMLElement, parent: HTMLElement) {
-  let x = el.offsetWidth / 2,
-    y = el.offsetHeight / 2
-  for (let n: HTMLElement | null = el; n && n !== parent; n = n.offsetParent as HTMLElement | null) {
-    x += n.offsetLeft
-    y += n.offsetTop
-  }
-  return { x, y, w: el.offsetWidth, h: el.offsetHeight }
-}
 export function Resonance({
   items,
   speed,
@@ -145,11 +137,18 @@ export function Resonance({
     const canvas = el.querySelector('canvas')!
     const c = canvas.getContext('2d')
     if (!c) return
-    const width = root.clientWidth
+    const anchors = director.stage?.anchors
+    if (!anchors) return
+    const width = anchors.width
+    const shift = anchors.height - 832
+    function center(key: string) {
+      const a = anchors!.get(key)
+      return { ...a, y: a.y - shift }
+    }
     c.setTransform(canvas.width / width, 0, 0, canvas.height / 650, 0, 0)
     const reels = Array.from(root.querySelectorAll<HTMLElement>('.reel'))
-    const points = reels.map((r) => center(r, root))
-    const intent = center(root.querySelector<HTMLElement>('.intent')!, root)
+    const points = reels.map((r, i) => center('axis' + i))
+    const intent = center('intent')
     const mark = el.querySelector<HTMLElement>('.fracture')!
     mark.style.left = intent.x + 'px'
     mark.style.top = intent.y + 'px'
