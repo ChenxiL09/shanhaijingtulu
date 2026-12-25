@@ -169,7 +169,10 @@ export async function animate(
     const wildSpin = events.some((e) => e.type === 'card' && e.cardId.startsWith('tempest'))
     // A deterministic card is committed on click, including its energy cost,
     // cast count and reactions. Keep the old faces only while a reel spins.
-    const immediate = events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
+    const nudge =
+      action?.type === 'card' && cards[before.hand[action.index]].scriptKey === 'nudge' ? action : undefined
+    const immediate =
+      !nudge && events.some((e) => e.type === 'card') && !events.some((e) => e.type === 'spin')
     const visible = structuredClone(immediate ? after : before)
     let motion: Motion = { ...quiet }
     const show = (patch: Partial<Motion>) => {
@@ -293,7 +296,18 @@ export async function animate(
           break
         case 'card':
           sound('card', e.cardId)
-          show({ caption: cards[e.cardId].name, cue: 'cast' })
+          if (nudge && nudge.reel != null && clock) {
+            const i = nudge.reel,
+              start = clock.now()
+            const drum = {
+              clock,
+              start,
+              stop: start + 235,
+              steps: Math.abs(nudge.direction ?? 1),
+              to: after.reels[i].slots[after.reels[i].currentIndex].partId,
+            }
+            show({ rolling: [i], drums: { [i]: drum }, cue: 'cast' })
+          } else show({ caption: fx ? '' : cards[e.cardId].name, cue: 'cast' })
           await wait(hold ?? 175)
           break
         case 'charm':
@@ -311,6 +325,11 @@ export async function animate(
             strike.result.steps.some((s) => s.kind === (e.text === '破招' ? 'counter' : 'seal'))
           )
             break
+          if (fx && action?.type === 'card' && !strike) {
+            fx.stage?.label(e.text, fx.stage.anchors.get('sign'))
+            sound('seal')
+            break
+          }
           show({ caption: '', cue: 'seal-hit', stamp: e.text, contact: undefined })
           await wait(85)
           sound('seal')

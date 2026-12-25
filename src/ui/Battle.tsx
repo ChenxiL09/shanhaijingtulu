@@ -477,7 +477,26 @@ function Reels({
   warning,
   readout: now,
   listening,
-}: Readings & { listening: ReturnType<typeof suspenseKind> }) {
+  aim,
+  choosing,
+  onAxis,
+}: Readings & {
+  aim: number | null
+  choosing: boolean
+  onAxis: (i: number) => void
+  listening: ReturnType<typeof suspenseKind>
+}) {
+  const choices = useMemo(
+    () =>
+      aim == null
+        ? []
+        : s.reels.map((r, reel) => {
+            if (!available(r)) return null
+            const { after, result } = projectCard(s, { type: 'card', index: aim, reel })
+            return after === s ? null : result
+          }),
+    [s, aim],
+  )
   const [detail, showDetail] = useState(-1)
   const duel = useMemo(() => matchup(s), [s])
   // Charm checks 白泽 before moving the face. It may itself complete 白泽.
@@ -631,6 +650,10 @@ function Reels({
             <button
               className={[
                 'reel',
+                choices[i] ? 'axis-choice' : '',
+                r.tempWildThisTurn ? 'rainbow' : '',
+                s.spell.etchedUid === slot.uid ? 'frosted' : '',
+                slot.permAttackBonus && slot.permShieldBonus ? 'blood-seam' : '',
                 shift ? 'charmed' : '',
                 motion.contact === i ? 'seated' : '',
                 !starter && !hidden && !rolling && duel.advantage.includes(i) ? 'counter-axis' : '',
@@ -671,8 +694,8 @@ function Reels({
                       .map((e) => '　' + e.name + ' · ' + e.description)
                       .join('')
               }
-              disabled={(!starter && !available(r)) || busy}
-              onClick={() => lock(i)}
+              disabled={choosing ? !choices[i] : (!starter && !available(r)) || busy}
+              onClick={() => (choosing ? onAxis(i) : lock(i))}
               aria-label={
                 axisNames[r.axis] +
                 '轴' +
@@ -682,6 +705,30 @@ function Reels({
               aria-pressed={r.locked}
             >
               <JadeLights />
+              {choosing && choices[i] && (
+                <span className="axis-preview">
+                  {s.reels[0].blinded ? (
+                    '无相 · 可选'
+                  ) : (
+                    <>
+                      攻 {choices[i].damage}　盾 {choices[i].shield}
+                      <br />
+                      击后气运 {choices[i].clash.hpAfter}
+                    </>
+                  )}
+                </span>
+              )}
+              {!hidden && (
+                <span className="axis-charms">
+                  {r.locked && s.spell.bind && <b>+50%</b>}
+                  {s.spell.bellAxis === r.axis && <b>钟</b>}
+                  {!!(slot.permAttackBonus || slot.permShieldBonus) && (
+                    <b>
+                      ↑{slot.permAttackBonus}/{slot.permShieldBonus}
+                    </b>
+                  )}
+                </span>
+              )}
               {motion.suspense === i && <i className="suspense-ring" />}
               {motion.beat?.reel === i && <BeatLabel key={motion.beat.pass} step={motion.beat} />}
               {r.locked && <SoulPin />}
@@ -771,7 +818,7 @@ function Reels({
                   </small>
                 )}
               </div>
-              {!busy && detail === i && (
+              {!busy && !choosing && detail === i && (
                 <div className="tip">
                   <PartInfo reel={r} state={s} />
                 </div>
@@ -815,6 +862,12 @@ function Resources({ state: s, open }: Controls) {
         </span>
         <strong>{s.energy}</strong>
       </div>
+      {s.spell.bank?.energy ? (
+        <span className="bank-stamp">
+          {s.spell.bank.energy > 0 ? '春种 +' : '欠气 '}
+          {s.spell.bank.energy}
+        </span>
+      ) : null}
       <div className="pins">
         <LockKeyhole />
         锁魂钉 {freeFirstLock(s) && <small className="pin-gift">首锁免钉</small>}
@@ -848,12 +901,31 @@ function Pile({ label, count, onClick }: { label: string; count: number; onClick
   )
 }
 
+export function cardType(id: string) {
+  const c = cards[id]
+  return c.targetType === 'enemy'
+    ? '制敌'
+    : c.targetType === 'single_reel'
+      ? '调轴'
+      : c.targetType === 'two_reels' || ['triple', 'gather', 'hibernate', 'unseal'].includes(c.scriptKey)
+        ? '御兽'
+        : '运筹'
+}
+function emphasis(text: string) {
+  return text
+    .split(/([+×]?\d+(?:\.\d+)?%?|灵气|护盾|攻击|锁定|倍率)/g)
+    .map((v, i) => (i % 2 ? <b key={i}>{v}</b> : v))
+}
 export function CardFace({ id, cost }: { id: string; cost: number }) {
   const text = cards[id].description
   // A short two-clause effect can break at punctuation without shortening it.
   const split = text.length <= 17 ? /^(.{3,8}?[，。])(.{3,9})$/.exec(text) : null
   return (
     <>
+      <span aria-hidden className={'ribbon ' + cards[id].rarity}>
+        {cardType(id)}
+      </span>
+      {cards[id].exhaust && <span className="burn-seal">耗尽</span>}
       <div className="card-image engraved" style={{ backgroundImage: 'url(' + cardArt(id) + ')' }} />
       <div className={'card-title' + (cards[id].upgraded ? ' tempered-title' : '')}>
         {cards[id].upgraded ? (
@@ -878,14 +950,13 @@ export function CardFace({ id, cost }: { id: string; cost: number }) {
       >
         {split ? (
           <span>
-            {split[1]}
-            <span className="clause">{split[2]}</span>
+            {emphasis(split[1])}
+            <span className="clause">{emphasis(split[2])}</span>
           </span>
         ) : (
-          text
+          emphasis(text)
         )}
       </div>
-      <Corners />
     </>
   )
 }
@@ -1050,6 +1121,28 @@ export function Battle(props: Controls) {
     pin(null)
     peek(null)
   }
+  const point = target ?? (hover >= 0 && !s.blot?.includes(hover) ? hover : null)
+  const pickCard = point === null ? null : cards[s.hand[point]]
+  const aim =
+    pickCard?.targetType === 'single_reel' &&
+    !['nudge', 'pick'].includes(pickCard.scriptKey) &&
+    !busy &&
+    s.phase === 'modify'
+      ? point
+      : null
+  const choosing = aim !== null && target !== null
+  useEffect(() => {
+    if (!choosing) return
+    function cancel(e: Event) {
+      if (e.target instanceof Element && !e.target.closest('.reel,.grip')) {
+        e.stopPropagation()
+        e.preventDefault()
+        setTarget(null)
+      }
+    }
+    window.addEventListener('click', cancel, true)
+    return () => window.removeEventListener('click', cancel, true)
+  }, [choosing])
   useEscape(90, target !== null, () => setTarget(null))
   useEscape(60, !!pinned || !!ledger, closeLedger)
   function inspect(type: 'cost' | 'attack' | null, stay = false) {
@@ -1086,7 +1179,15 @@ export function Battle(props: Controls) {
     if (!id || busy || (props.lesson != null && (props.lesson !== 4 || index !== 2))) return
     if (initial && !(id === 'repair' && s.enemyId === 'xingtian' && s.reels[0].brokenTurns))
       return notify('先转动造化轮，再用手牌改命')
-    if (cardCost(s, index) > s.energy) return notify('灵气不足')
+    if (cardCost(s, index) > s.energy) {
+      const cost = host.current?.querySelectorAll('.grip .cost')[index]
+      if (!props.simple)
+        cost?.animate(
+          [{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }],
+          { duration: 94, iterations: 3 },
+        )
+      return notify('灵气不足')
+    }
     const note = arcanaHint(s, index)
     if (note?.denied) return notify(note.text)
     if (cards[id].targetType === 'single_reel' || cards[id].scriptKey === 'gather') setTarget(index)
@@ -1150,6 +1251,7 @@ export function Battle(props: Controls) {
         'combat ' +
         (len > 6 ? 'packed ' : '') +
         (target !== null ? 'aiming ' : '') +
+        (choosing ? 'axis-aim ' : '') +
         (busy ? 'animating ' : '') +
         (glow === 'pursuit' ? 'retaliation pursuit' : (glow ?? '')) +
         ' foe-' +
@@ -1182,6 +1284,41 @@ export function Battle(props: Controls) {
             data-land={motion.contact == null ? undefined : s.reels[motion.contact]?.axis}
           >
             {!!motion.result?.shield && <i className="jade-shell" />}
+            {!s.reels[0].blinded && (
+              <>
+                {s.spell.triple &&
+                  [-1, 1].map((d) => (
+                    <img
+                      key={d}
+                      alt=""
+                      className="phantom-head"
+                      style={{ '--side': d } as CSSProperties}
+                      src={partArt(currentPart(s.reels[0]).id)}
+                    />
+                  ))}
+                {s.reels[2]?.copiedEffectsFrom && (
+                  <svg className="graft-line" viewBox="0 0 600 360" aria-hidden>
+                    <path d="M452 138Q326 73 168 196" fill="none" stroke="#d7412a" strokeWidth="8" />
+                    <path
+                      d="M452 138Q326 73 168 196"
+                      fill="none"
+                      stroke="#ffdb66"
+                      strokeWidth="4"
+                      strokeDasharray="17 4"
+                    />
+                  </svg>
+                )}
+                {!!(s.crossTurn.storedMult || s.spell.hold) && (
+                  <span className="stored-orb">
+                    封气
+                    <br />×{format(s.crossTurn.storedMult || readout.flow.stored)}
+                  </span>
+                )}
+                {!!(s.spell.attack || s.spell.shield) && (
+                  <span className={'gather-halo ' + (s.spell.shield ? 'green' : '')} />
+                )}
+              </>
+            )}
             <Beast
               reels={s.reels}
               spirit={spirit}
@@ -1220,7 +1357,18 @@ export function Battle(props: Controls) {
         <Ledger state={s} type={(ledger || pinned)!} />
       )}
       <Resources {...props} />
-      <Reels {...props} readout={readout} listening={listening} />
+      <Reels
+        {...props}
+        readout={readout}
+        listening={listening}
+        aim={aim}
+        choosing={choosing}
+        onAxis={(reel) => {
+          if (aim == null) return
+          setTarget(null)
+          play({ type: 'card', index: aim, reel })
+        }}
+      />
       <div className="hand-area">
         {props.lesson == null && (
           <button
@@ -1249,6 +1397,7 @@ export function Battle(props: Controls) {
             return (
               <button
                 className={blot ? 'grip blotted' : 'grip'}
+                data-neighbor={hover < 0 || busy || hover === i ? undefined : i < hover ? 'left' : 'right'}
                 aria-pressed={target === i}
                 onMouseEnter={() => over(i)}
                 onMouseLeave={() => over(-1)}
@@ -1358,7 +1507,12 @@ export function Battle(props: Controls) {
           <BookOpen size={19} /> 真灵配方
         </button>
       </div>
-      {target !== null && (
+      {choosing && (
+        <div className="target-tip" role="status">
+          点选亮起的轮轴　·　点空白取消
+        </div>
+      )}
+      {target !== null && !choosing && (
         <Target
           s={s}
           index={target}

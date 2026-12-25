@@ -175,7 +175,7 @@ try {
           const directions = cards[s.hand[a.index]].upgraded ? [-1, 1, -2, 2] : [-1, 1]
           await click('.option-row button', a.reel * directions.length + directions.indexOf(a.direction))
         } else if (id === 'gather') await click('.option-row button', Number(a.choice === 'shield'))
-        else if (cards[id].targetType === 'single_reel') await click('.option-row button', a.reel)
+        else if (cards[id].targetType === 'single_reel') await click('.axis-aim .reels .reel', a.reel)
         break
       }
       case 'mutate':

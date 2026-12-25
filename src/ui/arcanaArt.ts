@@ -145,10 +145,10 @@ export function arcanaArt(id: string): string | undefined {
   if (cache.has(id)) return cache.get(id)
   const index = Object.keys(engravings).indexOf(id)
   const color = ['blood', 'furnace', 'kinVow', 'spoil', 'marrow', 'lock', 'pick'].includes(id)
-    ? '#B83423'
-    : ['#2E5955', '#9E6338', '#497696', '#4E7A6B'][index % 4]
-  const paper = '#E8DEC6',
-    ink = '#1A1714'
+    ? '#D63E29'
+    : ['#208875', '#CC7B1B', '#246AB0', '#6F4798'][index % 4]
+  const paper = '#F6F1E2',
+    ink = '#141418'
   const subject = (id === 'furnace' ? vessel : engravings[id])
     .replace(/stroke="(?:#[0-9A-Fa-f]+|url\(#gold\))"/g, 'stroke="' + ink + '"')
     .replace(
@@ -156,33 +156,38 @@ export function arcanaArt(id: string): string | undefined {
       (_, hex) => 'fill="' + (parseInt(hex.slice(0, 2), 16) > 221 ? paper : color) + '"',
     )
     .replaceAll('url(#verdigris)', 'url(#cuts)')
-  const ticks = Array.from(
-    { length: 40 },
-    (_, i) => '<path transform="rotate(' + 9 * i + ')" d="M0-57l1 ' + (i % 5 ? 3 : 7) + ' -2 0Z"/>',
-  ).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="360" height="280" viewBox="-90 -70 180 140">
- <defs>
- <filter id="rice" color-interpolation-filters="sRGB">
- <feTurbulence baseFrequency=".31 .51" numOctaves="2" seed="${index + 9}"/>
- <feColorMatrix type="saturate" values="0" result="grain"/>
- <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
- </filter>
- <pattern id="cuts" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-37)"><rect width="6" height="6" fill="${paper}"/><path d="M0 0H6L0 3ZM3 4H6V5Z" fill="${color}"/></pattern>
- <pattern id="gold" width="4" height="5" patternUnits="userSpaceOnUse"><rect width="4" height="5" fill="${color}"/><path fill="${paper}" d="M0 0H4L0 1Z"/></pattern>
- <pattern id="fire" width="5" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="7" fill="${color}"/><path d="M3 0L5 6H4Z" fill="${ink}"/></pattern>
- <g id="subject">${subject}</g></defs>
- <g filter="url(#rice)">
- <g transform="rotate(${index * 7})" fill="${color}" opacity=".65">${ticks}
- <circle r="59" stroke="${color}" stroke-width="1.2" stroke-dasharray="121 4 15 3" fill="none"/></g>
- <path fill="${ink}" opacity=".76" d="M-88 39L-72 28-68 32-50 8-53 22-45 30-37 25-25 47-87 53-55 44ZM40 42L57 22 59 29 75 4 90 26 75 17 69 34 86 42 47 50 61 39Z"/>
- <path fill="${paper}" d="M-90 31Q-64 37-37 31L-90 41M90 29Q69 35 44 34L90 41"/>
- <g transform="scale(.93)" stroke-linejoin="bevel" stroke-linecap="square">
- <use xlink:href="#subject" stroke="${color}" fill="${color}" transform="translate(2.1 1)" stroke-width="4.2"/>
- <use xlink:href="#subject" stroke="${ink}" fill="url(#cuts)" stroke-width="3.3"/>
- <use xlink:href="#subject" stroke="${ink}" fill="none" stroke-width="4.25" stroke-dasharray="8 9 4 15"/>
- </g>
- <path fill="${color}" d="M65-56h13v27H65z"/><path stroke="${paper}" stroke-width="1.8" fill="none" d="M68-52h7l-5 5v14h5v-9h-7"/>
- </g></svg>`
+  const splashes = Array.from({ length: 22 }, (_, i) => {
+    const x = (i % 2 ? 1 : -1) * (49 + ((i * 23 + index * 7) % 40)),
+      y = ((i * 47 + index * 13) % 95) - 47
+    return `<ellipse cx="${x}" cy="${y}" rx="${1 + (i % 4) * 0.62}" ry="${0.5 + (i % 3) * 0.56}" fill="${i % 3 ? color : ink}" transform="rotate(-19)" />`
+  }).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="360" height="280" viewBox="-99 -77 198 154">
+  <defs>
+   <pattern id="cuts" patternUnits="userSpaceOnUse" width="180" height="140" x="-90" y="-70">
+     <rect width="180" height="140" fill="${paper}"/>
+     <path d="M0 90L65 70 44 82 180 36V140H0Z" fill="${color}"/>
+   </pattern>
+   <pattern id="gold" patternUnits="userSpaceOnUse" width="26" height="26">
+     <rect width="26" height="26" fill="#ffdf6c"/><path d="M0 23L26 17V26H0Z" fill="#ef9427"/>
+   </pattern>
+   <pattern id="fire" patternUnits="userSpaceOnUse" width="32" height="38">
+     <rect width="32" height="38" fill="#ea3723"/><path d="M0 38L8 3 11 28 26 7 19 38Z" fill="#ff9b32"/>
+   </pattern>
+   <filter id="dry"><feColorMatrix type="saturate" values="0"/></filter>
+   <g id="subject">${subject}</g>
+  </defs>
+  <path fill="${color}" opacity=".28" d="M-105 26L-74 5 -89 11 -34 -29 52 -37 33 -26 96 -41 70 -22 96 -29 59 10 86 4 25 34 66 19 -39 57 -20 44 -93 56 -59 37Z"/>
+  <path fill="${ink}" d="M-99 38L-63 18 -77 24 -28 8 -53 32 -84 41 -51 35 -97 49ZM98 -40L45 -26 73 -28 47 -17Z"/>
+  <circle r="44" fill="${color}" opacity=".72" cx="9" cy="-4"/>
+  ${splashes}
+  <g transform="rotate(${index % 2 ? -6 : 5}) scale(.89)" stroke-linecap="round" stroke-linejoin="round">
+    <use xlink:href="#subject" stroke="${ink}" fill="${ink}" stroke-width="8" transform="translate(-1 3)"/>
+    <use xlink:href="#subject" stroke="${paper}" fill="${paper}" stroke-width="7"/>
+    <use xlink:href="#subject" stroke="${ink}" fill="url(#cuts)" stroke-width="4.2"/>
+  </g>
+  <path d="M-78 58L93 33 71 41 91 39 19 51 52 41 -48 60Z" fill="${color}"/>
+  <path filter="url(#dry)" d="M-84 55L23 45 -46 54ZM55 52L84 45 71 51Z" fill="${ink}"/>
+  </svg>`
   const url =
     'data:image/svg+xml,' +
     encodeURIComponent(svg).replaceAll("'", '%27').replaceAll('(', '%28').replaceAll(')', '%29')

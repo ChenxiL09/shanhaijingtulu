@@ -966,3 +966,4 @@ function App() {
 }
 createRoot(document.getElementById('root')!).render(<App />)
 import './ui/mechanism.css'
+import './ui/cardMotion.css'

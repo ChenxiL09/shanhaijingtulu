@@ -1,3 +1,4 @@
+import { cast } from './recipes/cards'
 import { attack, contact, capture, enemyUrl, freeze } from './recipes/attack'
 import { beat } from './recipes/beats'
 import { hostile } from './recipes/enemy'
@@ -150,9 +151,7 @@ export class FxDirector {
     spin(f, e, after, this.frenzy)
     if (e.type === 'spin' && this.frenzy) this.frenzy++
     if (e.type === 'card' && action?.type === 'card') {
-      const a = f.anchors.get('card' + action.index)
-      f.ink.burst(a, 'metal', 'star', 6, 50)
-      return 235
+      return cast(f, before, after, action)
     }
     if (e.type === 'won') return capture(f, before)
     if (e.type === 'evolve') {

@@ -55,7 +55,7 @@ try {
     [2, 0],
   ]) {
     await click('.hand button', index)
-    await click('.option-row button', target)
+    await click('.option-row button, .axis-aim .reels .reel', target)
     await settled()
   }
   assert.equal(await p.locator('.combat button:focus').count(), 0)

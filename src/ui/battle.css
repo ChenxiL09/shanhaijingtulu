@@ -72,7 +72,7 @@
   color: #8ebda9;
 }
 .meter span {
-  color: #eddfc4;
+  color: inherit;
 }
 .extra {
   font-size: 16px;
