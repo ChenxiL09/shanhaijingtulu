@@ -331,7 +331,7 @@ export async function animate(
               caption: '穿盾 +' + e.result.flow.storm + ' · 护盾 +60',
             })
             sound('revelation')
-            await wait(690)
+            await wait(hold ?? 690)
           }
           const kind = attackKind(visible, false, e.result)
           const skill =
@@ -471,6 +471,7 @@ export async function animate(
           if (drama) show({ drama: undefined, mirror: undefined })
       }
     }
+    await fx?.settle(before, after)
   } finally {
     fx?.finish()
   }

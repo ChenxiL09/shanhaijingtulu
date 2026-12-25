@@ -25,7 +25,8 @@ export function lite(): Painter {
           if (!p.opacity || p.layer !== layer) continue
           const a = k * Math.cos(p.rotation),
             b = k * Math.sin(p.rotation)
-          ctx.setTransform(a, b, -b, a, k * p.px, k * p.py)
+          const projection = layer === 0 ? 0.29 : 1
+          ctx.setTransform(a, b * projection, -b, a * projection, k * p.px, k * p.py)
           ctx.globalAlpha = p.opacity
           ctx.drawImage(p.image, -p.sx / 2, -p.sy / 2, p.sx, p.sy)
         }

@@ -35,18 +35,18 @@ function Shell() {
     <svg className="molt-shell" aria-hidden="true" viewBox="0 0 180 216">
       <defs>
         <radialGradient id={id} cx=".33" cy=".26" r=".75">
-          <stop stopColor="#f6daa3" />
-          <stop offset=".38" stopColor="#82764e" />
-          <stop offset=".83" stopColor="#1c2929" />
-          <stop offset="1" stopColor="#090f14" />
+          <stop stopColor="#f6ffdc" />
+          <stop offset=".38" stopColor="#49a694" />
+          <stop offset=".83" stopColor="#14504a" />
+          <stop offset="1" stopColor="#152228" />
         </radialGradient>
       </defs>
       {['M91 6C20 6-43 210 91 210', 'M91 6C162 6 225 210 91 210'].map((path, i) => (
         <g key={i} className={i ? 'shell-east' : 'shell-west'}>
           <path
             fill={'url(#' + id + ')'}
-            stroke="#a97739"
-            strokeWidth="3"
+            stroke="#141418"
+            strokeWidth="5"
             d={path + 'L78 175L102 122L67 95L103 55Z'}
           />
           <path
@@ -56,8 +56,16 @@ function Shell() {
                 : 'M67 95L38 111L23 108M78 175L42 169L26 157'
             }
             fill="none"
-            stroke="#f4c48a"
+            stroke="#95ffdf"
             strokeWidth="2"
+          />
+          <path
+            d={
+              i
+                ? 'M96 63L113 49 108 69 133 61 108 82 119 84 96 89Z'
+                : 'M74 104L40 82 62 103 36 98 64 119 41 113 72 134Z'
+            }
+            fill="#141418"
           />
           <path d="M91 210L78 175L102 122L67 95L103 55L91 6" stroke="white" strokeWidth="4" fill="none" />
         </g>

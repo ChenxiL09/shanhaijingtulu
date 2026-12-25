@@ -1,3 +1,7 @@
+import { synthesis, storm, mend } from './recipes/synth'
+import { sigil, rites } from './recipes/spirits'
+import { preview } from '../engine/combatReducer'
+import { art } from '../ui/artSource'
 import { landing, spin, resonate } from './recipes/spin'
 import { currentPart } from '../engine/evaluator'
 import type { BattleAction, BattleState, VisualEvent } from '../engine/battleTypes'
@@ -36,6 +40,8 @@ export class FxDirector {
   prepare(s: BattleState) {
     if (!this.stage) return
     this.stage.anchors.refresh()
+    for (const key of Object.keys(rites)) sigil(key)
+    for (const id of ['taotie', 'yinglong', 'fox', 'fuzhu']) portrait(art('spirits/' + id))
     for (const r of s.reels) for (const slot of r.slots) portrait(partArt(slot.partId))
     this.stage.root.querySelectorAll<HTMLImageElement>('.foe img,.animal img').forEach((n) => {
       if (n.src) portrait(n.src)
@@ -101,6 +107,22 @@ export class FxDirector {
     ;(incoming ? f.rig.enemy : f.rig.hero).freeze(t + stop)
     f.shake(a, grade, incoming)
   }
+  async settle(before: BattleState, after: BattleState) {
+    const f = this.stage
+    if (!f) return
+    if (before.reels[0].brokenTurns && !after.reels[0].brokenTurns) mend(f, before, true)
+    if (!before.reels[0].brokenTurns && after.reels[0].brokenTurns) mend(f, before, false)
+    if (!before.pendingSpecies && after.pendingSpecies) {
+      const record = after.customSpecies[after.pendingSpecies]
+      const duration = synthesis(
+        f,
+        { ...before, pendingSpecies: after.pendingSpecies, customSpecies: after.customSpecies },
+        preview(before).formation,
+        true,
+      )
+      await f.time.wait(duration)
+    }
+  }
   finish() {
     this.live = false
     this.stage?.time.rate(this.base)
@@ -115,7 +137,22 @@ export class FxDirector {
       f.ink.burst(a, 'metal', 'star', 6, 50)
       return 235
     }
-    if (e.type === 'highlight') return resonate(f, after, e.items)
+    if (e.type === 'evolve') {
+      const b = f.anchors.get('axis' + e.reel)
+      f.ink.burst(b, 'wood', 'leaf', 12, 126, 305)
+      f.ink.burst(b, 'ink', 'drop', 6, 96, 305)
+      f.time.later(323, () => f.rig.hero.pop(e.reel))
+    }
+    if (e.type === 'strike' && e.result.flow.storm) return storm(f)
+    if (e.type === 'highlight') {
+      const p = preview(after),
+        form = p.formation
+      if (form.kind === 'spirit' || form.kind === 'custom') {
+        f.host.dataset.tier = form.kind === 'custom' ? '5' : '4'
+        return synthesis(f, after, form)
+      }
+      return resonate(f, after, e.items)
+    }
   }
 }
 export const director = new FxDirector()

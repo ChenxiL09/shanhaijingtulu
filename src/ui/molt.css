@@ -37,7 +37,7 @@
   height: 232px;
   object-fit: contain;
   position: absolute;
-  filter: drop-shadow(0 0 11px #e0b16a99) drop-shadow(0 12px 4px #090200);
+
   animation: molt-reveal var(--molt-time) var(--molt-curve) both;
 }
 .molt-shell {
@@ -45,7 +45,6 @@
   width: 148px;
   height: 184px;
   overflow: visible;
-  filter: drop-shadow(0 0 9px #e0ab59);
 }
 .molt-shell g {
   transform-origin: 50% 75%;
@@ -61,7 +60,7 @@
 .molt-fleck {
   position: absolute;
   mix-blend-mode: plus-lighter;
-  background: radial-gradient(#fff 0 10%, #fffbc6 15%, #e4b46a99 31%, #d59e4b25 50%, transparent 72%);
+  background: radial-gradient(#fff 0 10%, #fffbc6 15%, #6effd599 31%, #d59e4b25 50%, transparent 72%);
   width: 411px;
   height: 411px;
   animation: molt-flash var(--molt-time) var(--molt-curve) both;
@@ -69,7 +68,7 @@
 .molt-fleck {
   width: 15px;
   height: 4px;
-  background: white;
+  background: var(--ink-core);
   border-radius: 95% 14%;
   box-shadow:
     0 0 3px #e2c496,

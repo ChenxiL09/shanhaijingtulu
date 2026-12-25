@@ -422,22 +422,157 @@
 .abacus i.lit {
   background: #ffa839;
 }
-.animal[data-aura]:before {
-  content: '';
-  position: absolute;
-  inset: 7% 12%;
-  border-radius: 50%;
-  border: 6px dashed #ecad395e;
-  transform: rotate(-9deg);
-  animation: ink-orbit 30s infinite linear;
-  pointer-events: none;
-}
-.animal[data-aura='cycle']:before {
-  border-color: #38877280;
-}
 .animal .creature {
   position: relative;
 }
 .wheel-bed[data-tier='3'] .window {
   outline: 3px solid var(--gem);
+}
+
+.animal[data-aura]:before {
+  content: '';
+  position: absolute;
+  inset: 9% 1% 0;
+  background: radial-gradient(ellipse, #ffc44457, transparent 70%);
+  pointer-events: none;
+}
+.animal[data-aura]:after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  width: 80%;
+  height: 14%;
+  bottom: -2%;
+  border: 3px solid #ffc553b8;
+  border-width: 1px 12px 4px 3px;
+  border-radius: 50%;
+  transform: rotate(-1deg);
+  animation: mist-pulse 3s infinite alternate;
+  pointer-events: none;
+}
+.animal[data-aura='cycle']:after {
+  border-color: #26c69399;
+}
+.game[data-synth='full'] .hills:before,
+.game[data-synth='full'] .world:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #080b19;
+  opacity: 0.23;
+  pointer-events: none;
+}
+.game[data-synth] .reels .runner {
+  animation-duration: calc(0.6s / var(--pace));
+  opacity: 1;
+}
+.game[data-synth] .jade-lights {
+  color: #ffcc4d;
+}
+.rite-title {
+  position: absolute;
+  z-index: 24;
+  left: 34%;
+  top: 14%;
+  padding: 14px 63px 20px;
+  color: #fff7dc;
+  letter-spacing: 3px;
+  font: 48px/1 var(--brush);
+  background: linear-gradient(96deg, transparent, #141418 12% 84%, transparent);
+  clip-path: polygon(
+    0 23%,
+    24% 5%,
+    20% 14%,
+    89% 3%,
+    80% 8%,
+    100% 12%,
+    91% 40%,
+    100% 48%,
+    95% 66%,
+    100% 84%,
+    18% 100%,
+    22% 92%,
+    4% 94%,
+    10% 70%
+  );
+  transform: rotate(-6deg);
+  animation: title-cut var(--duration) both;
+  pointer-events: none;
+}
+.rite-title:after {
+  content: '真';
+  border: 3px solid #fff5d9;
+  background: #cf3825;
+  padding: 2px;
+  display: inline-block;
+  margin-left: 14px;
+  font-size: 31px;
+  transform: rotate(12deg);
+}
+@keyframes title-cut {
+  from {
+    opacity: 0;
+    transform: translateX(260px) skew(-19deg);
+  }
+  18%,
+  74% {
+    opacity: 1;
+    transform: translateX(0) rotate(-6deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-100px) rotate(-8deg);
+  }
+}
+.game .calamity .hills:after {
+  background: #873e9c;
+}
+
+.gene-scroll {
+  position: absolute;
+  left: 15%;
+  top: 22%;
+  width: 540px;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  background: var(--tex-paper);
+  height: 162px;
+  border: solid var(--wood);
+  border-width: 3px 17px;
+  animation: unfurl-gene calc(0.74s / var(--pace)) both;
+}
+.gene-scroll canvas:first-child {
+  animation: merge-left calc(0.74s / var(--pace)) both;
+}
+.gene-scroll canvas:last-child {
+  animation: merge-right calc(0.74s / var(--pace)) both;
+}
+@keyframes unfurl-gene {
+  0% {
+    transform: scaleX(0.08);
+  }
+  35%,
+  85% {
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes merge-left {
+  55% {
+    transform: none;
+  }
+  to {
+    transform: translateX(136px);
+  }
+}
+@keyframes merge-right {
+  55% {
+    transform: none;
+  }
+  to {
+    transform: translateX(-136px);
+  }
 }

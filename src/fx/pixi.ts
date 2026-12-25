@@ -18,6 +18,8 @@ export async function webgl(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   })
   const stage = new Container()
   const layers = ['back', 'mid', 'front', 'ui-front'].map((label) => stage.addChild(new Container({ label })))
+  // Project seals onto the ground plane after their local rotation.
+  layers[0].scale.y = 0.29
   const sprites = Array.from({ length: 1200 }, () => {
     const s = new Sprite()
     s.anchor.set(0.5)
@@ -55,7 +57,7 @@ export async function webgl(canvas: HTMLCanvasElement, context: WebGL2RenderingC
         s.visible = p.opacity > 0
         if (!s.visible) continue
         s.texture = texture(p.image)
-        s.position.set(p.px, p.py)
+        s.position.set(p.px, p.layer === 0 ? p.py / 0.29 : p.py)
         s.scale.set(p.sx / p.image.width, p.sy / p.image.height)
         s.rotation = p.rotation
         s.alpha = p.opacity
