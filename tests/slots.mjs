@@ -42,7 +42,7 @@ try {
   const rolled = await slot('sandbox')
   assert.equal(rolled.battle.spinsLeft, 2)
   assert.equal(rolled.battle.phase, 'modify')
-  await p.getByText('图鉴', { exact: true }).click()
+  await p.getByRole('button', { name: '图鉴', exact: true }).click()
   const scan = p.locator('.cx-book .recipe-scan')
   assert.match(await scan.innerText(), /本盘可直出.*饕餮/)
   assert.match(await scan.innerText(), /差一件/)

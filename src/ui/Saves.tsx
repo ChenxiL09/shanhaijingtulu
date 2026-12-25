@@ -1,3 +1,5 @@
+import { arcanaArt } from './arcanaArt'
+import { holdTime } from './kit'
 import { dailyFor } from '../engine/daily'
 import { stars } from '../engine/tower'
 import { useEscape } from './escape'
@@ -489,6 +491,7 @@ export function SaveTools() {
 
 export function Inspection() {
   const [note, display] = useState('')
+  const [card, showCard] = useState('')
   useEscape(100, !!note, () => display(''))
   useEffect(() => {
     let id = 0,
@@ -508,6 +511,7 @@ export function Inspection() {
         block = true
         e.preventDefault()
         e.stopImmediatePropagation()
+        showCard(el.dataset.card ?? '')
         display(el.dataset.inspect)
         return
       }
@@ -517,9 +521,10 @@ export function Inspection() {
       id = window.setTimeout(() => {
         if (el.isConnected) {
           block = true
+          showCard(el.dataset.card ?? '')
           display(el.dataset.inspect!)
         }
-      }, 430)
+      }, holdTime)
     }
     function move(e: PointerEvent) {
       if (Math.hypot(x - e.clientX, y - e.clientY) > 12) stop()
@@ -561,8 +566,9 @@ export function Inspection() {
   }, [])
   return note ? (
     <div className="veil inspection" onClick={() => display('')}>
-      <section className="modal">
-        <h2>鉴物</h2>
+      <section className={'modal' + (card ? ' inspect-card' : '')}>
+        <h2>{card ? cards[card].name : '鉴物'}</h2>
+        {card && <img width="280" height="200" alt="" src={arcanaArt(card)} />}
         <p>{note}</p>
         <button onClick={() => display('')}>收起</button>
       </section>

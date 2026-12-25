@@ -235,7 +235,7 @@
   color: var(--paper);
 }
 
-.game .panel-start:has(.novice-start) {
+.game .panel-start.novice {
   width: 760px;
 }
 .novice-start img {

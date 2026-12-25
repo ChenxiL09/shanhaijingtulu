@@ -1,3 +1,4 @@
+import { Panel as Sheet, Dialog, Button, Tabs } from './kit'
 import { degraded } from '../fx/FxStage'
 import type { FxPreferences } from '../fx/quality'
 import { relicText } from '../data/equipment'
@@ -22,7 +23,6 @@ import {
   Swords,
   Volume2,
   Wind,
-  X,
 } from './InkIcons'
 import { cards, enemies, parts, relics, machines, axisNames, trials, tierNames } from '../data'
 import type { BattleState } from '../engine/battleTypes'
@@ -554,7 +554,7 @@ export function Panels(props: Props) {
   if (confirm && previous)
     return (
       <div className="veil confirm-replace">
-        <div className="modal" role="alertdialog">
+        <Dialog>
           <Corners />
           <h2>替换未完进度？</h2>
           <p>
@@ -567,15 +567,15 @@ export function Panels(props: Props) {
             　·　{previous.wins} 胜　气运 {previous.battle.hp}
           </p>
           <p>重开后，本局的卡牌、天赋与战斗进度将被覆盖。</p>
-          <div className="tabs">
-            <button autoFocus onClick={() => ask(undefined)}>
+          <Tabs>
+            <Button tone="Ghost" autoFocus onClick={() => ask(undefined)}>
               返回
-            </button>
-            <button className="destructive" onClick={() => props.restart(confirm)}>
+            </Button>
+            <Button tone="Danger" className="destructive" onClick={() => props.restart(confirm)}>
               确认覆盖
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Tabs>
+        </Dialog>
       </div>
     )
   const s = j.battle
@@ -591,16 +591,12 @@ export function Panels(props: Props) {
   const pile = panel === 'deck' ? s.deck : panel === 'draw' ? [...s.drawPile].sort() : s.discardPile
   return (
     <div className="veil" onClick={close}>
-      <div
-        role="dialog"
+      <Sheet
+        close={close}
         aria-label={title}
-        className={'modal panel-' + panel}
-        onClick={(e) => e.stopPropagation()}
+        className={'panel-' + panel + (!props.advanced && props.route === 'sandbox' ? ' novice' : '')}
       >
         <Corners />
-        <button className="close" aria-label="关闭" onClick={close}>
-          <X />
-        </button>
         <h2>{title}</h2>
         {panel === 'gene' && (
           <GeneBook
@@ -706,7 +702,7 @@ export function Panels(props: Props) {
         {panel === 'help' && <Guide {...props} />}
         {panel === 'start' && <Start {...props} restart={start} />}
         {panel === 'settings' && <Settings {...props} />}
-      </div>
+      </Sheet>
     </div>
   )
 }

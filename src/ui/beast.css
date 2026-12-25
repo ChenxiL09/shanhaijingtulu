@@ -10,9 +10,6 @@
 .combat:is(.striking, .retaliation) .foe .enemy-effigy {
   animation-play-state: paused;
 }
-.beast-rank-1 {
-  filter: saturate(0.55) sepia(0.14) brightness(0.92);
-}
 .beast-rank-2 {
   filter: saturate(0.9) contrast(1.04);
 }
@@ -39,10 +36,6 @@
     animation: none;
   }
 }
-.enemy-effigy image,
-.creature .slice {
-  filter: url(#ink-cut) drop-shadow(0 3px 4px #0007);
-}
 .beast-glint {
   mix-blend-mode: screen;
   animation: ember-rise 3.7s ease-in-out infinite alternate;
@@ -66,13 +59,8 @@
 
 /* Keep the contact flash over a cub's lower torso. Scale around the
    ground plane so light still pools beneath its feet. */
-.arena:has(.beast-rank-1) > :is(.impact, .impact-halo) {
-  transform-origin: 50% 360px;
-  transform: scaleY(0.77);
-}
 .beast-silk {
   animation: beast-current 3.8s cubic-bezier(0.62, 0.02, 0.34, 1) infinite;
-  filter: drop-shadow(0 0 3px currentColor);
 }
 @keyframes beast-current {
   from {
@@ -92,17 +80,6 @@
 }
 
 /* Tint only the shared figure. Keep metal tips, eyes and jewels bright. */
-.effigy-yulu image {
-  filter: url(#ink-cut) hue-rotate(162deg) saturate(1.5) brightness(1.16) drop-shadow(0 0 6px #9dddc24d);
-}
-.effigy-cangfeng image {
-  filter: url(#ink-cut) hue-rotate(183deg) saturate(0.62) contrast(1.12) brightness(1.3)
-    drop-shadow(0 3px 4px #191816bb);
-}
-.effigy-yulu.beast-rank-1,
-.effigy-cangfeng.beast-rank-1 {
-  filter: saturate(0.84) brightness(0.96);
-}
 .rain-thread {
   stroke-dasharray: 12 44;
   opacity: 0.74;
@@ -137,7 +114,6 @@
 .effigy-yulu[data-intent='骤雨'] .rain-thread {
   opacity: 1;
   stroke-width: 2.5;
-  filter: drop-shadow(0 0 4px #9dddc2);
   animation-duration: 0.7s;
 }
 .game.simple :is(.wing-near, .wing-rear) {
@@ -168,7 +144,6 @@
 .challenge-sheet .variant-beast {
   width: 94%;
   height: 236px;
-  filter: drop-shadow(0 12px 9px #0008);
 }
 .portraits .variant-beast {
   width: 110px;
@@ -177,18 +152,13 @@
 .game .portraits .variant-beast {
   height: 88px;
 }
-.portraits figure:not(.seen) .variant-beast {
-  filter: brightness(0.11) drop-shadow(0 0 3px #c4a7747a);
-}
 .j-portrait .variant-beast {
   width: 355px;
   height: 278px;
-  filter: drop-shadow(3px 8px 12px #0f0f0eb0);
 }
 .j-procession .variant-beast {
   height: 200px;
   width: 100%;
-  filter: grayscale(0.8) brightness(0.7);
 }
 .j-procession.fallen .variant-beast {
   filter: none;
@@ -210,11 +180,6 @@
 }
 .game .creature .slice {
   filter: url(#ink-cut);
-}
-.game .creature .slice.art-bronzeHide,
-.game img[src$='#inlay-bronzeHide'],
-.game .j-scene img.j-beast[src$='#inlay-bronzeHide'] {
-  filter: url(#bronze-patina) drop-shadow(0 4px 6px #0a0a09ad);
 }
 .game .j-scene .j-tile:has(> img[src$='#inlay-bronzeHide']) {
   background: radial-gradient(ellipse at 50% 28%, #35443b, #201d19 59%, var(--char));
@@ -292,7 +257,7 @@
   transform-box: fill-box;
   transform-origin: bottom;
 }
-.game .combat:has([data-mood~='danger'])::before {
+.game .combat.low-hp::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -311,7 +276,7 @@
   .game:not(.simple) .animal [data-mood~='danger'] .ribcage {
     animation-duration: 1.4s;
   }
-  .game:not(.simple) .combat:has([data-mood~='danger'])::before {
+  .game:not(.simple) .combat.low-hp::before {
     animation: bleed-edge 1.4s ease-in-out infinite alternate;
   }
   .game:not(.simple) .watch-eye {

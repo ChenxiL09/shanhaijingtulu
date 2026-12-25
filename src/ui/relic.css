@@ -106,7 +106,6 @@
 @keyframes pin-down {
   0% {
     transform: translateY(-10px);
-    filter: brightness(3);
   }
   28% {
     transform: translateY(3px);
@@ -178,7 +177,7 @@
 }
 /* The combat veil starts below the header. Hide the strip that projects
    above its top edge, including during a translucent fade-in. */
-.game:has(.veil) .combat .battle-goal {
+.game.panel-open .combat .battle-goal {
   visibility: hidden;
 }
 .combat .callout {
@@ -247,7 +246,6 @@
   left: 9px;
   width: 37px;
   height: 50px;
-  filter: drop-shadow(1px 4px 2px #161412dd);
   animation: pin-drop calc(0.31s / var(--pace)) ease-out both;
 }
 @keyframes pin-drop {
@@ -319,7 +317,6 @@
   stroke-width: 1.6px;
   z-index: 6;
   pointer-events: none;
-  filter: drop-shadow(1px 3px 2px #161412);
 }
 .coupling .cog g,
 .seating .cog g {
@@ -381,7 +378,6 @@
 @keyframes skip-tooth {
   40% {
     transform: translateY(8px);
-    filter: brightness(1.35);
     box-shadow:
       0 0 15px #c99e52,
       inset 0 -12px 19px #b83423;
@@ -436,5 +432,4 @@
 }
 .reel:is(:hover, :focus-visible) .blind-halo {
   opacity: 0.92;
-  filter: drop-shadow(0 0 6px var(--el));
 }

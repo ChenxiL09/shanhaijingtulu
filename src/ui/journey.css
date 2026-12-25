@@ -23,11 +23,6 @@
   color: inherit;
   cursor: pointer;
   text-shadow: inherit;
-  transition:
-    transform 0.24s,
-    filter 0.18s,
-    color 0.18s,
-    box-shadow 0.24s;
 }
 .j-scene button:disabled,
 .j-route button:disabled {
@@ -143,7 +138,6 @@
 }
 .j-scene .j-tile:enabled:hover {
   transform: translateY(-9px);
-  filter: brightness(1.16);
   color: #fff8df;
   border-color: var(--gold);
   box-shadow:
@@ -170,7 +164,6 @@
   object-fit: contain;
   width: 100%;
   height: 178px;
-  filter: drop-shadow(1px 5px 5px #0909088c);
 }
 .j-card-art {
   display: block;
@@ -259,7 +252,6 @@
 .j-scene .j-text:enabled:hover,
 .j-scene .j-confirm:enabled:hover {
   color: #e5c99f;
-  filter: brightness(1.2);
   transform: translateY(-2px);
 }
 .j-tabs {
@@ -368,7 +360,6 @@
   isolation: isolate;
   color: #472f1a;
   background: var(--tex-paper) center/100% 100% no-repeat;
-  filter: drop-shadow(0 16px 26px #12110fa8);
   text-shadow: 0 1px 0 #ffedcb73;
 }
 .j-route::before {
@@ -571,7 +562,6 @@
   place-items: center;
   color: var(--gold);
   background: url(/art/wheel.webp) center/contain no-repeat;
-  filter: drop-shadow(0 4px 6px #0b0b0ab8);
 }
 .j-icon svg {
   width: 53px;
@@ -602,7 +592,6 @@
 }
 .j-item {
   object-fit: contain;
-  filter: drop-shadow(0 3px 5px #000a);
 }
 .j-scene .j-tablet strong,
 .j-scene .j-product strong {
@@ -681,7 +670,6 @@
 }
 @keyframes j-reveal {
   50% {
-    filter: drop-shadow(0 0 32px #e5bd80) brightness(2);
     transform: scale(1.2);
   }
 }
@@ -721,7 +709,6 @@
   width: 355px;
   height: 278px;
   object-fit: contain;
-  filter: drop-shadow(3px 8px 12px #0f0f0eb0);
 }
 .j-portrait strong {
   font: 38px/1.4 var(--brush);
@@ -771,7 +758,6 @@
 }
 .j-grade.lit svg {
   color: var(--gold);
-  filter: drop-shadow(0 0 9px #ddb3737a);
   animation: j-starlight 0.21s cubic-bezier(0.23, 0.8, 0.3, 1) both;
 }
 .j-grade.lit:nth-child(3) svg {
@@ -869,7 +855,6 @@
   width: 298px;
   height: 180px;
   object-fit: contain;
-  filter: drop-shadow(3px 8px 7px #0009);
 }
 .j-gate strong {
   position: relative;
@@ -921,12 +906,6 @@
   height: 200px;
   width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 14px #0a0909ad);
-}
-.j-procession figure:last-child img,
-.j-procession.fallen figure:first-child img,
-.j-procession.fallen .j-seal {
-  filter: grayscale(0.8) brightness(0.7);
 }
 .j-procession.fallen figure:last-child img {
   filter: none;

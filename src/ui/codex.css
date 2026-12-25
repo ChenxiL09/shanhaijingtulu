@@ -184,22 +184,10 @@
 .cx-portrait .creature {
   position: relative;
   width: 85%;
-  filter: drop-shadow(0 7px 5px #0c0b0bda);
   transition: transform 0.4s;
-}
-.cx-recipe:not(.awakened) .cx-plate .creature {
-  filter: saturate(0.45) brightness(1.11) contrast(1.06) drop-shadow(0 0 2px #ffe6aa)
-    drop-shadow(0 5px 5px #100f0e);
-}
-.cx-recipe:not(.awakened) .cx-plate:hover .creature {
-  filter: saturate(0.84) brightness(1.17) drop-shadow(0 0 5px #e5c189a1);
 }
 .game .keepers button:disabled:has(.creature) {
   opacity: 0.82;
-}
-.game .register .sealed .creature,
-.game .keepers button:disabled .creature {
-  filter: saturate(0.45) brightness(1.1) drop-shadow(0 0 3px #e5c99f5c);
 }
 .cx-plate:hover .creature {
   transform: scale(1.05);

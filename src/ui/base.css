@@ -257,7 +257,6 @@ header svg,
 }
 .relics {
   position: absolute;
-  left: 948px;
   gap: 9px;
 }
 .relics button {
@@ -329,7 +328,6 @@ header .tip {
   display: grid;
   place-items: center;
   background: #0c0c0bbb;
-  backdrop-filter: blur(7px);
   animation: ink 0.2s both;
 }
 .modal {
@@ -444,9 +442,6 @@ header .tip {
 }
 .act4 {
   --backdrop: url('/art/land4.webp');
-}
-.game:not(.act1) .sky {
-  filter: brightness(0.76) saturate(0.84);
 }
 .game.simple * {
   animation: none !important;

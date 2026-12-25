@@ -5,7 +5,6 @@
   top: -18px;
   color: #e5c28c;
   opacity: 0.69;
-  filter: drop-shadow(0 0 6px #cb943faa);
   animation: revolve 145s ease-in-out infinite;
 }
 .animal,
@@ -132,7 +131,6 @@
 .face img {
   height: 94px;
   width: 124px;
-  filter: url(#ink-cut) drop-shadow(0 5px 4px #0009);
 }
 .part-label {
   min-width: 101px;
@@ -484,7 +482,6 @@
 @keyframes pulse {
   50% {
     box-shadow: 0 0 34px #d9ac663b;
-    filter: brightness(1.2);
   }
 }
 @keyframes revolve {
@@ -500,7 +497,6 @@
 @keyframes vanish {
   to {
     opacity: 0.1;
-    filter: blur(9px);
   }
 }
 @keyframes rise {
@@ -539,7 +535,6 @@
 }
 .aura {
   color: var(--el);
-  filter: drop-shadow(0 0 9px currentColor);
 }
 .aura-art {
   opacity: 0.55;
@@ -547,11 +542,7 @@
 }
 @keyframes awaken {
   from {
-    filter: brightness(2.7);
     opacity: 0.55;
-  }
-  to {
-    filter: brightness(1);
   }
 }
 .stamp.long {
@@ -586,7 +577,7 @@
 .villain .cap {
   white-space: nowrap;
 }
-.foe-chaos:has(.shadow) .foe {
+.foe-chaos.mirrored .foe {
   height: 237px;
 }
 .shadow {
@@ -660,13 +651,6 @@
     opacity: 0;
   }
 }
-.reel .face img,
-.slice,
-.part-tile img,
-.target img,
-.j-scene .j-beast {
-  filter: url(#ink-cut) drop-shadow(0 3px 4px #0007);
-}
 .animating .callout,
 .animating .stamp {
   animation-duration: calc(0.59s / var(--pace));
@@ -723,7 +707,6 @@
   object-fit: contain;
   opacity: 0.8;
   mix-blend-mode: screen;
-  filter: url(#ink-cut) grayscale(1) drop-shadow(0 0 3px #ff64ce);
 }
 .fox-omen b {
   font: bold 22px/1 var(--serif);
@@ -790,7 +773,6 @@
   fill: none;
   stroke: #c99e52;
   stroke-width: 2.6;
-  filter: drop-shadow(0 0 3px #c99e52);
 }
 .game header .relics button[data-pair] {
   border-color: #c99e52;

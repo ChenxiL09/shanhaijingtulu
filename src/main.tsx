@@ -1,3 +1,4 @@
+import { Button, Tooltip, Toast } from './ui/kit'
 import { Roll } from './ui/Roll'
 import { director } from './fx/director'
 import { makeSurfaces } from './ui/theme/textures'
@@ -135,118 +136,138 @@ function Header({
       ? (readout?.steps ?? [])
       : [])
   return (
-    <header>
-      <button className="logo" onClick={home} aria-label="保存并回到标题">
-        山海造化轮<i className="seal">山海</i>
-      </button>
-      <button
-        className="chapter"
-        onClick={() => open(s.rival?.kind === 'duel' ? 'log' : j.daily ? 'laws' : 'map')}
-        data-inspect={j.daily && ruleText(j.daily)}
-      >
-        <Map size={25} />
-        {j.daily && <span className="tip">{ruleText(j.daily)}</span>}
-        {s.rival?.kind === 'duel'
-          ? '以兽会友 · 演武场'
-          : j.mode === 'challenge'
-            ? '问道 · ' + challenges[j.level - 1].name
-            : j.mode === 'tower'
-              ? '无尽天梯'
-              : j.mode === 'sandbox'
-                ? '三关试炼'
-                : daily && j.daily
-                  ? '残卷 · ' + conditions[j.daily.rule][0]
-                  : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
-        <small>
-          {s.rival?.kind === 'duel'
-            ? '一对一'
-            : j.mode === 'challenge'
-              ? j.level + ' / ' + challenges.length
-              : j.mode === 'tower'
-                ? '第 ' + j.floor + ' 层'
-                : j.step + ' / ' + j.map.length}
-        </small>
-      </button>
-      {advanced && j.legacy && (
+    <header className="hud">
+      <div className="hud-left">
+        <button className="logo" onClick={home} aria-label="保存并回到标题">
+          <i className="seal">山海</i>山海轮
+        </button>
         <button
-          className={'root-button' + (j.points && j.scene !== 'battle' ? ' lit' : '')}
-          onClick={() => open('roots')}
+          className="chapter"
+          onClick={() => open(s.rival?.kind === 'duel' ? 'log' : j.daily ? 'laws' : 'map')}
+          data-inspect={j.daily && ruleText(j.daily)}
         >
-          <Orbit size={24} />
-          命星　{j.points ?? 0}
+          <Map size={25} />
+          {j.daily && <Tooltip>{ruleText(j.daily)}</Tooltip>}
+          {s.rival?.kind === 'duel'
+            ? '以兽会友 · 演武场'
+            : j.mode === 'challenge'
+              ? '问道 · ' + challenges[j.level - 1].name
+              : j.mode === 'tower'
+                ? '无尽天梯'
+                : j.mode === 'sandbox'
+                  ? '三关试炼'
+                  : daily && j.daily
+                    ? '残卷 · ' + conditions[j.daily.rule][0]
+                    : (daily ? '残卷' : '卷' + '一二三终'[j.act - 1]) + ' · ' + volumeNames[j.act - 1]}
+          {j.mode === 'campaign' && (
+            <span className="milestones" aria-hidden>
+              {j.map.map((_, i) => (
+                <i key={i} data-lit={i < j.step} />
+              ))}
+            </span>
+          )}
+          <small>
+            {s.rival?.kind === 'duel'
+              ? '一对一'
+              : j.mode === 'challenge'
+                ? j.level + ' / ' + challenges.length
+                : j.mode === 'tower'
+                  ? '第 ' + j.floor + ' 层'
+                  : j.step + ' / ' + j.map.length}
+          </small>
         </button>
-      )}
-      {j.mode === 'campaign' && (
-        <button className="laws" onClick={() => open('laws')}>
-          游历法则<small>{markLine(j)}</small>
-        </button>
-      )}
-      <div className="relics">
-        {s.relics.map((id) => (
-          <button
-            key={id}
-            data-pair={activePair(s.relics, id)?.key}
-            data-relic={id}
-            aria-label={relics[id].name + ' · ' + relicText(s.relics, id)}
-            className={
-              (beats.some((step) => step.relic === id) ? 'relic-live' : '') +
-              (motion?.beat?.relic === id ? ' relic-chime' : '')
-            }
-            data-inspect={relics[id].name + '　' + relicText(s.relics, id)}
-            onClick={() => open('reels')}
-          >
-            <img width="34" height="34" src={art('items/' + id)} alt={relics[id].name} />
-            <div className="tip">
-              {relics[id].name}
-              <br />
-              {relicText(s.relics, id)}
-            </div>
+        {advanced && j.legacy && (
+          <button className={'root-button' + (j.points ? ' lit' : '')} onClick={() => open('roots')}>
+            <Orbit size={24} />
+            命星　{j.points ?? 0}
           </button>
-        ))}
-        <RelicLinks ids={s.relics} />
-      </div>
-      <div className="turn">
-        {j.scene === 'battle' ? (
-          <>
-            第 <b>{s.turn}</b> 回合
-          </>
-        ) : (
-          <>
-            {s.hp} / {s.maxHp} 气运
-          </>
         )}
       </div>
-      <div className="topbar">
-        <span className="cash">
-          <img width="39" height="39" src={art('items/pearl')} alt="妖丹" />
-          <Roll value={j.gold} />
-          <div className="tip">妖丹 · 可在天工铸炉购买宝物</div>
-        </span>
-        <button
-          className="quick-look"
-          aria-label="鉴物模式"
-          aria-pressed={inspect}
-          onClick={(event) => {
-            if (event.detail) event.currentTarget.blur()
-            toggleInspect()
-          }}
-        >
-          <ScanEye size={32} />
-        </button>
-        <button onClick={() => open('deck')}>
-          <ScrollText />
-          牌库
-        </button>
-        <button aria-label="图鉴" onClick={() => open('book')}>
-          <BookOpen />
-          图鉴
-        </button>
-        <button onClick={toggle} aria-label={mute ? '开启声音' : '关闭声音'}>
-          {mute ? <VolumeX /> : <Volume2 />}
-        </button>
-        <button onClick={() => open('settings')} aria-label="设置">
-          <Settings />
-        </button>
+      <div className="hud-middle">
+        {' '}
+        <div className="turn">
+          {j.scene === 'battle' ? (
+            <>
+              第 <b>{s.turn}</b> 回合
+            </>
+          ) : (
+            <>
+              {s.hp} / {s.maxHp} 气运
+            </>
+          )}
+        </div>
+        {j.mode === 'campaign' && (
+          <button
+            aria-label={'游历法则 ' + markLine(j)}
+            title="游历法则"
+            className="laws"
+            onClick={() => open('laws')}
+          >
+            <small>{markLine(j)}</small>
+          </button>
+        )}
+      </div>
+      <div className="hud-right">
+        <div className="relics">
+          {s.relics.slice(0, 5).map((id) => (
+            <button
+              key={id}
+              data-pair={activePair(s.relics, id)?.key}
+              data-relic={id}
+              aria-label={relics[id].name + ' · ' + relicText(s.relics, id)}
+              className={
+                (beats.some((step) => step.relic === id) ? 'relic-live' : '') +
+                (motion?.beat?.relic === id ? ' relic-chime' : '')
+              }
+              data-inspect={relics[id].name + '　' + relicText(s.relics, id)}
+              onClick={() => open('reels')}
+            >
+              <img width="34" height="34" src={art('items/' + id)} alt={relics[id].name} />
+              <div className="tip">
+                {relics[id].name}
+                <br />
+                {relicText(s.relics, id)}
+              </div>
+            </button>
+          ))}
+          <RelicLinks ids={s.relics.slice(0, 5)} />
+          {s.relics.length > 5 && (
+            <Button tone="Icon" onClick={() => open('reels')} aria-label="其余法宝">
+              +{s.relics.length - 5}
+            </Button>
+          )}
+        </div>
+        <div className="topbar">
+          <span className="cash">
+            <img width="39" height="39" src={art('items/pearl')} alt="妖丹" />
+            <Roll value={j.gold} />
+            <Tooltip>妖丹 · 可在天工铸炉购买宝物</Tooltip>
+          </span>
+          <Button
+            tone="Icon"
+            className="quick-look"
+            aria-label="鉴物模式"
+            aria-pressed={inspect}
+            onClick={(event) => {
+              if (event.detail) event.currentTarget.blur()
+              toggleInspect()
+            }}
+          >
+            <ScanEye size={32} />
+          </Button>
+          <Button tone="Icon" aria-label="牌库" title="牌库" onClick={() => open('deck')}>
+            <ScrollText />
+          </Button>
+          <Button tone="Icon" aria-label="图鉴" title="图鉴" onClick={() => open('book')}>
+            <BookOpen />
+          </Button>
+          <Button tone="Icon" onClick={toggle} aria-label={mute ? '开启声音' : '关闭声音'}>
+            {mute ? <VolumeX /> : <Volume2 />}
+          </Button>
+          <Button tone="Icon" onClick={() => open('settings')} aria-label="设置">
+            <Settings />
+          </Button>
+        </div>
       </div>
     </header>
   )
@@ -670,6 +691,7 @@ function App() {
           'game act' +
           j.act +
           (fighting || lesson ? ' at-table' : '') +
+          (panel ? ' panel-open' : '') +
           (simple ? ' simple' : '') +
           (unlocked ? ' illuminated' : '')
         }
@@ -939,11 +961,7 @@ function App() {
             </div>
           </div>
         )}
-        {msg && !panel && (
-          <div role="status" className="toast">
-            {msg}
-          </div>
-        )}
+        {msg && !panel && <Toast>{msg}</Toast>}
       </div>
       {rotateTip && !lesson && (
         <button
@@ -967,3 +985,5 @@ function App() {
 createRoot(document.getElementById('root')!).render(<App />)
 import './ui/mechanism.css'
 import './ui/cardMotion.css'
+import './ui/kit/buttons.css'
+import './ui/layout.css'

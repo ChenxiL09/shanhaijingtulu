@@ -44,7 +44,7 @@
   right: 8px;
 }
 /* 淬炼印只包裹卡面，不改变相邻手牌的悬停和触摸区域。 */
-.card:has(.tempered-title) {
+.card.tempered {
   outline: 2px solid #cfa462;
   outline-offset: -2px;
   box-shadow:
@@ -134,7 +134,7 @@
   letter-spacing: 0;
   color: var(--ink);
 }
-.game .card:has(.tempered-title) {
+.game .card.tempered {
   outline: 3px double var(--gold);
   outline-offset: -5px;
   box-shadow:

@@ -135,7 +135,6 @@
   top: 63px;
   width: 138px;
   transform: translateX(-50%);
-  filter: drop-shadow(1px 4px 2px #161412);
   pointer-events: none;
 }
 .blotted .card-title,
@@ -224,8 +223,4 @@
 .return-wild {
   right: 4%;
   top: 18px;
-}
-.gene-actions button:hover,
-.return-wild button:hover {
-  filter: brightness(1.22);
 }

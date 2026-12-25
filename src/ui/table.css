@@ -137,10 +137,10 @@
 .combat .shadow > div {
   color: var(--paper);
 }
-.combat.foe-chaos:has(.shadow) .foe {
+.combat.foe-chaos.mirrored .foe {
   height: 195px;
 }
-.game .combat.foe-chaos:has(.shadow) .decree {
+.game .combat.foe-chaos.mirrored .decree {
   left: 46%;
 }
 
@@ -1063,7 +1063,6 @@
 
 /* 选目标时借用上方山景。当前轴面、全手牌和牌费始终留在原位。 */
 .game .combat.aiming > .veil {
-  backdrop-filter: none;
   background: linear-gradient(#161412a6 37%, transparent 43%);
   align-items: start;
   padding-top: 6px;
@@ -1189,12 +1188,6 @@
 
 .game .world .enemy-effigy image {
   filter: none;
-}
-.game .world .effigy-yulu image {
-  filter: hue-rotate(162deg) saturate(1.5) brightness(1.16);
-}
-.game .world .effigy-cangfeng image {
-  filter: hue-rotate(183deg) saturate(0.62) contrast(1.12) brightness(1.3);
 }
 .game .world .creature .slice.art-bronzeHide {
   filter: sepia(0.6);

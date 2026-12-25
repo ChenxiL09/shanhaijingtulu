@@ -21,7 +21,6 @@
   background: var(--tex-paper) center/104% 115% no-repeat;
   padding: 22px 60px 22px 43px;
   animation: unwind-scroll 0.74s cubic-bezier(0.18, 0.76, 0.22, 1) both;
-  filter: drop-shadow(0 17px 19px #0806068c);
 }
 @keyframes unwind-scroll {
   from {
@@ -117,7 +116,6 @@
   from {
     opacity: 0;
     transform: translateY(17px) scale(0.8);
-    filter: brightness(1.7);
   }
 }
 .chronicle-mark {
@@ -356,7 +354,6 @@
   width: 118px;
   height: 100px;
   position: relative;
-  filter: drop-shadow(0 3px 5px #0009);
 }
 .chronicle-coffer svg {
   width: 118px;
@@ -468,7 +465,6 @@
   width: 60px;
   height: 60px;
   object-fit: contain;
-  filter: url(#ink-cut) drop-shadow(0 3px 6px #0c0b0bc9);
 }
 .chronicle-find span {
   text-align: left;
@@ -656,9 +652,6 @@
 }
 .report-actions button.report-png {
   background: #8c2d20;
-}
-.report-actions button:hover {
-  filter: brightness(1.18);
 }
 .chronicle .report-actions {
   position: absolute;

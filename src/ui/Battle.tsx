@@ -1,3 +1,4 @@
+import { Button, Badge, Chip, ProgressCapsule } from './kit'
 import { director } from '../fx/director'
 import { useRef, useLayoutEffect } from 'react'
 import { sound } from './audio'
@@ -108,15 +109,7 @@ const actions = ['点击或下拉轮盘，唤醒本命兽', '可点选部位锁�
 const format = (n: number) => +n.toFixed(2)
 const badge = { mixed: '凡', pair: '同', pure: '纯', cycle: '生', spirit: '真', custom: '灵' }
 
-export function Gauge({ hp, max, loss = 0 }: { hp: number; max: number; loss?: number }) {
-  return (
-    <div className={'gauge' + (hp <= max * 0.3 ? ' danger' : '')}>
-      <b style={{ transform: 'scaleX(' + hp / max + ')' }} />
-      <div style={{ transform: 'scaleX(' + hp / max + ')' }} />
-      <i style={{ transform: 'scaleX(' + Math.max(hp - loss, 0) / max + ')' }} />
-    </div>
-  )
-}
+export const Gauge = ProgressCapsule
 
 type Readings = Controls & { readout: ReturnType<typeof preview> }
 
@@ -181,12 +174,10 @@ function Receipt({ state: s, motion, readout, open, inspect }: Readings) {
             {obscure ? '–' : <Roll value={total('shield', shield)} speed={motion.beat ? 6 : 2} />}
           </strong>
         </span>
-        {!obscure && <span className="mult-badge">×{format(readout.mult)}</span>}
+        {!obscure && <Badge className="mult-badge">×{format(readout.mult)}</Badge>}
       </span>
-      {!obscure && damage !== hpDamage && (
-        <span className="net">实际扣血 {Math.min(s.enemyHp, hpDamage)}</span>
-      )}
-      <span className="effect">{effect}</span>
+      {!obscure && damage !== hpDamage && <Chip className="net">实伤 {Math.min(s.enemyHp, hpDamage)}</Chip>}
+      <Chip className="effect">{effect}</Chip>
     </button>
   )
 }
@@ -300,7 +291,14 @@ function Enemy({ state: s, motion, open, readout: p }: Readings) {
         </div>
       )}
       <button
-        data-inspect={description}
+        data-inspect={[
+          description,
+          alert,
+          traits[e.id],
+          s.sigil && s.turn === 1 ? '劫印 · 转尽失 8，双克免' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         className={'villain' + (alert || s.sigil ? ' marked' : '')}
         onClick={() => open('log')}
         aria-label="敌方意图与交战记录"
@@ -341,14 +339,23 @@ function Enemy({ state: s, motion, open, readout: p }: Readings) {
             </span>
           )}
         </div>
-        <div className={'intent' + (s.intent.shield > 0 ? ' split' : '')}>
+        <div
+          data-broken={(reveal && p.stunned) || undefined}
+          className={'intent' + (s.intent.shield > 0 ? ' split' : '')}
+        >
           <Sword size={27} />
           <span>{s.intent.name}</span>{' '}
-          <strong>{reveal && p.stunned ? '已破' : c.volleys && reveal ? c.incoming : s.intent.attack}</strong>
+          <strong>
+            {reveal && p.stunned ? (
+              '已破'
+            ) : (
+              <Roll value={c.volleys && reveal ? c.incoming : s.intent.attack} />
+            )}
+          </strong>
           {s.intent.shield > 0 && (
             <b className="guard">
               <Shield size={18} />
-              {s.intent.shield}
+              <Roll value={s.intent.shield} />
             </b>
           )}
         </div>
@@ -360,7 +367,7 @@ function Enemy({ state: s, motion, open, readout: p }: Readings) {
             : '首躯尾 · ' + elementNames[c.weakTo] + '克敌，双克破招'}
         </div>
         {alert && <div className="alert">{alert}</div>}
-        {reveal && c.next && <div className="foretell">下招　{c.next}</div>}
+        {!alert && reveal && c.next && <div className="foretell">下招　{c.next}</div>}
         <div className="enemy-skill">
           {s.hazard
             ? hazardNames[s.hazard] +
@@ -1213,7 +1220,7 @@ export function Battle(props: Controls) {
     return () => window.removeEventListener('keydown', key)
   })
   const len = s.hand.length
-  const columns = len <= 6 ? len : Math.ceil(len / 2)
+  const columns = len
   const glow = motion.cue
   const listening = useMemo(() => (busy || initial ? null : suspenseKind(s)), [s, busy, initial])
   const focusedCard =
@@ -1250,6 +1257,9 @@ export function Battle(props: Controls) {
       className={
         'combat ' +
         (len > 6 ? 'packed ' : '') +
+        (s.shadow.length ? 'mirrored ' : '') +
+        (s.hp <= s.maxHp * 0.3 ? 'low-hp ' : '') +
+        (props.goal ? 'has-goal ' : '') +
         (target !== null ? 'aiming ' : '') +
         (choosing ? 'axis-aim ' : '') +
         (busy ? 'animating ' : '') +
@@ -1386,6 +1396,7 @@ export function Battle(props: Controls) {
         <Pile label="抽牌堆" count={s.drawPile.length} onClick={() => open('draw')} />
         <div
           className="hand"
+          data-count={len}
           role="group"
           aria-label={'手牌，共' + len + '张'}
           style={{ '--columns': Math.max(1, columns) } as CSSProperties}
@@ -1397,6 +1408,7 @@ export function Battle(props: Controls) {
             return (
               <button
                 className={blot ? 'grip blotted' : 'grip'}
+                data-card={blot ? undefined : id}
                 data-neighbor={hover < 0 || busy || hover === i ? undefined : i < hover ? 'left' : 'right'}
                 aria-pressed={target === i}
                 onMouseEnter={() => over(i)}
@@ -1420,11 +1432,16 @@ export function Battle(props: Controls) {
                 disabled={busy}
                 style={
                   {
-                    '--turn': (len <= 5 ? d * 1.1 : 0) + 'deg',
+                    '--turn': (len < 7 ? d * 0.88 : 0) + 'deg',
+                    '--lift': d * d * (len < 7 ? 1.5 : 0.49) + 'px',
                   } as CSSProperties
                 }
               >
-                <span className={'card ' + (cost > s.energy ? 'tired' : '')}>
+                <span
+                  className={
+                    'card ' + (cards[id].upgraded ? 'tempered ' : '') + (cost > s.energy ? 'tired' : '')
+                  }
+                >
                   <HandFace id={id} cost={cost} />
                   {blot && (
                     <svg className="ink-blot" viewBox="0 0 180 90" preserveAspectRatio="none">
@@ -1466,7 +1483,9 @@ export function Battle(props: Controls) {
           simple={props.simple}
           spin={() => play({ type: 'spin' })}
         />
-        <button
+        <Button
+          tone="Primary"
+          ready={!!spirit || form.kind === 'custom'}
           aria-label="造化成形出击"
           className={'attack-btn' + (lethal ? ' danger' : '')}
           disabled={initial || busy}
@@ -1474,10 +1493,11 @@ export function Battle(props: Controls) {
         >
           <Swords size={30} />
           出击
-        </button>
+        </Button>
         {visible && !initial && !busy && (
           <button
             className="check-hp"
+            data-risk={lethal ? 'lethal' : cl.hpAfter < s.hp ? 'loss' : targetDead ? 'win' : 'safe'}
             onClick={() => inspect('cost', true)}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') inspect('cost')
@@ -1503,9 +1523,14 @@ export function Battle(props: Controls) {
             <span>击后气运 {cl.hpAfter}</span>
           </button>
         )}
-        <button className="lookup" onClick={() => open('book')}>
+        <Button
+          tone="Secondary"
+          className="lookup"
+          data-alert={listening === 'recipe' || listening === 'custom' || undefined}
+          onClick={() => open('book')}
+        >
           <BookOpen size={19} /> 真灵配方
-        </button>
+        </Button>
       </div>
       {choosing && (
         <div className="target-tip" role="status">

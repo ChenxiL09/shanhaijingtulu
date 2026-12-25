@@ -31,7 +31,6 @@
 .game header .relics .relic-chime {
   z-index: 5;
   transform: scale(1.56);
-  filter: brightness(1.45) drop-shadow(0 0 9px #e5a84a);
 }
 .simple .beat-tally {
   animation: none;

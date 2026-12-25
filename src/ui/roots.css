@@ -25,24 +25,8 @@
   padding: 8px 0;
   white-space: nowrap;
 }
-header:has(.root-button) {
-  gap: 18px;
-  padding: 0 26px 10px;
-}
-header:has(.root-button) .chapter {
-  padding-left: 14px;
-  letter-spacing: 0;
-  font-size: 18px;
-}
-header:has(.root-button) .topbar {
-  gap: 18px;
-}
-header:has(.root-button) .relics {
-  gap: 4px;
-}
 .root-button.lit {
   color: #e5c28d;
-  filter: drop-shadow(0 0 7px #e5a749);
 }
 .harvest {
   position: absolute;
@@ -279,10 +263,6 @@ header:has(.root-button) .relics {
 .engrams .sealed {
   background: #12110f;
 }
-.engrams .sealed img,
-.engrams .sealed > svg {
-  filter: brightness(0.53) saturate(0.4);
-}
 .engrams .sealed small {
   color: #c0a986;
 }
@@ -449,7 +429,6 @@ header:has(.root-button) .relics {
 }
 .star-node.on i {
   outline-color: white;
-  filter: drop-shadow(0 0 8px var(--tint));
 }
 .star-node.on span {
   color: var(--tint);
@@ -553,7 +532,7 @@ header:has(.root-button) .relics {
   color: #e5be81;
 }
 
-.combat.foe-chaos:has(.shadow) .decree {
+.combat.foe-chaos.mirrored .decree {
   left: 592px;
   font-size: 18px;
   top: 12px;

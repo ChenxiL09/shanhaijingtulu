@@ -1,3 +1,4 @@
+import { Drawer } from './kit'
 import { cards } from '../data'
 import { sealCost, pressureHint, lawGuard } from '../engine/pressure'
 import { cardCost, combatReducer, preview, type BattleState } from '../engine/combatReducer'
@@ -78,7 +79,9 @@ export function Ledger({ state: s, type }: { state: BattleState; type: 'cost' | 
   if (c.hpAfter > Math.min(s.maxHp, s.hp + p.healing - p.selfDamage) - c.loss && c.hpAfter > 0)
     trace.cost.push('补天石续命')
   return (
-    <div
+    <Drawer
+      data-lines={trace[type].length}
+      data-dense={trace[type].length >= (type === 'cost' ? 6 : 17) || undefined}
       role="status"
       className={'ledger ledger-' + type + (type === 'attack' && trace.attack.length > 8 ? ' long' : '')}
     >
@@ -106,6 +109,6 @@ export function Ledger({ state: s, type }: { state: BattleState; type: 'cost' | 
             p.hpDamage +
             (p.hpDamage > s.enemyHp ? '　溢出 ' + (p.hpDamage - s.enemyHp) : '')}
       </strong>
-    </div>
+    </Drawer>
   )
 }

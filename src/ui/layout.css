@@ -1,0 +1,732 @@
+/* 同一个坐标系同时用于横屏和旋转竖屏。轮窗中心与屏幕中线重合。 */
+.game.at-table {
+  --bar: 56px;
+}
+.short-screen .game.at-table {
+  --bar: 40px;
+}
+.game.at-table header {
+  height: var(--bar);
+}
+.at-table main {
+  height: calc(900px - var(--bar));
+}
+.game header.hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 0 16px;
+  background: linear-gradient(90deg, #10131bd9, #272a33dd, #10131bd9), var(--tex-wood);
+  border-bottom: 3px solid var(--ink-core);
+  color: var(--scroll-paper);
+}
+.game header.hud:after {
+  display: none;
+}
+.hud-left,
+.hud-middle,
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  height: 100%;
+}
+.hud-right {
+  justify-content: flex-end;
+}
+.game .hud .logo {
+  color: #fff7dc;
+  font: 32px/1 var(--brush);
+  letter-spacing: 1px;
+  flex: none;
+}
+.game .hud .seal {
+  background: var(--cinnabar);
+  color: white;
+}
+.game .hud .chapter {
+  gap: 7px;
+  padding: 0 12px;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font: 700 18px var(--sans);
+  background: #10131b99;
+  border: 1px solid #555a5b;
+  border-radius: 22px;
+}
+.game .hud .chapter small {
+  font: 700 18px var(--digits);
+}
+.milestones {
+  display: flex;
+  gap: 2px;
+}
+.milestones i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #555967;
+}
+.milestones i[data-lit='true'] {
+  background: var(--amber);
+}
+.hud .root-button.lit:before,
+.lookup[data-alert]:after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--amber);
+  border: 2px solid #ffe585;
+  border-radius: 50%;
+}
+.game .hud .turn,
+.game .hud .laws,
+.game .hud .relics,
+.game .hud .topbar {
+  left: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  position: relative;
+  transform: none;
+  translate: none;
+  margin: 0;
+  flex: none;
+  width: auto;
+  min-height: 0;
+  height: auto;
+  gap: 4px;
+  padding: 0;
+  line-height: 1;
+}
+.game .hud .turn {
+  font: 700 21px var(--sans);
+  gap: 6px;
+  white-space: nowrap;
+}
+.game .hud .turn:before,
+.game .hud .turn:after {
+  margin: 0 3px;
+}
+.game .hud .turn b {
+  font: 800 29px var(--digits);
+}
+.game .hud .laws {
+  border: 0;
+  min-height: 44px;
+  background: none;
+  white-space: nowrap;
+}
+.game .hud .laws small {
+  color: #ffe99f;
+  font: 700 17px var(--sans);
+  letter-spacing: 0;
+}
+.game .hud .cash {
+  font: 700 24px var(--digits);
+  gap: 6px;
+  padding: 0 10px 0 0;
+  margin-right: 5px;
+}
+.game .hud .cash img {
+  width: 32px;
+  height: 32px;
+}
+.game .hud .topbar button,
+.game .hud .relics button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font: 700 17px var(--digits);
+  border: 2px solid #15181f;
+  box-shadow: none;
+  color: var(--scroll-paper);
+  padding: 0;
+}
+.game .hud .topbar button[aria-pressed='true'] {
+  background: var(--cinnabar);
+}
+.game .hud .topbar svg {
+  width: 25px;
+  height: 25px;
+  color: #f5e6c9;
+}
+.game .hud .relics img {
+  width: 34px;
+  height: 34px;
+}
+.game .hud .relics button {
+  border-color: #92714a;
+}
+.short-screen .at-table .hud {
+  border: 0;
+}
+.short-screen .at-table .hud > div {
+  height: 40px;
+}
+.short-screen .at-table .hud button,
+.short-screen .at-table .hud .cash {
+  scale: 0.87;
+}
+.short-screen .at-table .hud-left,
+.short-screen .at-table .hud-right {
+  gap: 2px;
+}
+
+/* 三个格区分别承载舞台、转轴和操作坞。顶栏之外的高度分配给舞台。 */
+.game .combat {
+  --edge: 204px;
+  --lip: calc(416px - var(--bar));
+  --drum-top: calc(var(--lip) + 40px);
+  display: grid;
+  grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+  grid-template-rows: var(--lip) 238px 246px;
+}
+.game .combat > .arena,
+.game .combat > .wheel-bed,
+.game .combat > .resources,
+.game .combat > .hand-area,
+.game .combat > .moves {
+  position: relative;
+  inset: auto;
+  height: auto;
+  width: auto;
+  min-width: 0;
+}
+.game .combat > .arena {
+  grid-area: 1/1/2/-1;
+}
+.game .combat > .wheel-bed {
+  grid-area: 2/2;
+}
+.game .combat > .resources {
+  grid-area: 2/1;
+  margin: 29px 12px 0 9px;
+  padding: 2px 9px 4px;
+}
+.game .combat > .moves {
+  grid-area: 2/3/4/4;
+  margin: 0 11px 16px;
+  align-items: stretch;
+}
+.game .combat > .hand-area {
+  grid-area: 3/1/4/-1;
+  margin: 10px 0 13px;
+}
+.game .combat .instruction {
+  height: 40px;
+}
+.game .instruction .peak-sign {
+  height: 50px;
+  top: -5px;
+}
+.game .combat .reels {
+  height: 198px;
+  padding: 5px 10px 7px;
+}
+.game .combat .window {
+  height: 134px;
+}
+.game .combat .reel {
+  min-width: 0;
+}
+.game .combat .reel .lock-row {
+  height: 46px;
+}
+.game .combat .machine {
+  font-size: 22px;
+  gap: 4px;
+}
+.game .combat .resources .pins {
+  min-height: 35px;
+}
+.game .resources .oath {
+  font-size: 14px;
+}
+.game .resources .mana strong {
+  font-size: 30px;
+}
+.game .combat .moves .spin-btn {
+  width: 188px;
+  height: 202px;
+  margin-top: 25px;
+}
+.game .combat .moves .attack-btn {
+  height: 78px;
+  margin: 26px 0 0;
+  font: 42px var(--brush);
+  color: white;
+  letter-spacing: 5px;
+  outline: 1px solid #ffdaa1b5;
+  outline-offset: -9px;
+}
+.game .combat .moves .attack-btn:disabled {
+  --face: #403f3b;
+  --rim: #10131b;
+  opacity: 0.75;
+}
+.game .combat .moves .attack-btn.danger:enabled,
+.game .combat .moves .check-hp[data-risk='lethal'] {
+  background: repeating-linear-gradient(-55deg, #4b131a 0 12px, #791c1f 12px 24px);
+}
+.game .combat .moves .check-hp {
+  margin-top: 14px;
+  height: 66px;
+  gap: 1px;
+  border-radius: 12px;
+  color: #fff9e9;
+  background: #175c4d;
+  border: 2px solid #141418;
+}
+.game .combat .moves .check-hp[data-risk='win'] {
+  background: #285636;
+  color: #ffe496;
+}
+.game .combat .moves .check-hp[data-risk='loss'] {
+  background: #963d21;
+}
+.game .combat .moves .check-hp small {
+  color: inherit;
+  font-size: 21px;
+}
+.game .moves .lookup {
+  font-size: 19px;
+  height: 44px;
+  margin-top: auto;
+  white-space: nowrap;
+}
+.lookup[data-alert]:after {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  animation: ready-pulse 0.78s infinite alternate;
+}
+
+/* 战术读数留在固定层，镜头只作用于 world。 */
+.game .world :is(.animal, .dais) {
+  left: 26%;
+}
+.game .world :is(.foe, .foe-ground) {
+  left: 74%;
+}
+.game .world :is(.animal, .foe) {
+  width: 36%;
+  margin-left: -18%;
+  height: calc(100% - 91px);
+  bottom: 55px;
+}
+.game .world .foe {
+  bottom: 65px;
+  height: calc(100% - 106px);
+}
+.game .world :is(.dais, .foe-ground) {
+  bottom: 51px;
+  width: 33%;
+  margin-left: -16.5%;
+}
+.game .combat.mirrored .world .foe {
+  height: 189px;
+}
+.game .arena :is(.receipt, .villain) {
+  position: absolute;
+  top: auto;
+  bottom: 7px;
+  width: 34%;
+  height: 66px;
+  padding: 3px 13px 2px;
+  background: var(--tex-paper);
+  border: 3px solid var(--ink-core);
+  border-radius: 15px;
+  box-shadow: 0 3px 0 #141418;
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) auto;
+  grid-template-rows: 32px 23px;
+  column-gap: 10px;
+  align-items: center;
+}
+.game .arena .receipt {
+  left: 9%;
+}
+.game .arena .villain {
+  right: 9%;
+}
+.game .arena :is(.shape-name, .villain .foe-name) {
+  font: 27px/1 var(--brush);
+  gap: 6px;
+  letter-spacing: 0;
+}
+.game .arena .receipt .seal {
+  font-size: 18px;
+}
+.game .arena .gauge {
+  height: 17px;
+  border: 2px solid #141418;
+  border-radius: 12px;
+  margin: 0;
+}
+.game .arena .gauge i {
+  background: #d63e29;
+}
+.game .arena .receipt .gauge i {
+  background: #2a9d82;
+}
+.game .arena :is(.vital, .villain .hp) {
+  margin: 0;
+  height: 29px;
+  font: 700 19px var(--sans);
+  gap: 5px;
+  white-space: nowrap;
+}
+.game .arena :is(.hp, .vital) small {
+  font: 700 16px var(--digits);
+}
+.game .arena :is(.hp, .vital):after {
+  content: 'i';
+  border: 2px solid;
+  border-radius: 50%;
+  font: 700 16px/16px var(--digits);
+  width: 16px;
+  margin-left: 5px;
+  text-align: center;
+}
+.game .arena .hp .guard {
+  background: var(--jade-deep);
+  color: white;
+  border-radius: 16px;
+  padding: 2px 7px;
+  font: 800 19px var(--digits);
+  gap: 4px;
+}
+.game .arena .villain :is(.cap, .enemy-skill, .seal-risk) {
+  display: none;
+}
+.game .arena :is(.receipt .effect, .receipt .net, .villain .duel, .villain .alert, .villain .foretell) {
+  grid-column: 1/4;
+  grid-row: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 500 16px/1.25 var(--sans);
+  text-align: center;
+  margin: 0;
+  display: block;
+}
+.game .arena .receipt .net {
+  grid-column: 3/4;
+  justify-self: end;
+}
+.game .arena .receipt .net + .effect {
+  grid-column: 1/3;
+}
+.game .arena .villain :is(.duel, .foretell, .alert) {
+  justify-self: start;
+  max-width: 62%;
+}
+.game .arena .villain :is(.foretell, .alert) {
+  justify-self: end;
+  max-width: 38%;
+}
+.game .arena .villain .tip {
+  top: auto;
+  bottom: 110%;
+  left: 18%;
+  right: auto;
+}
+.game .combat .arena :is(.receipt .predictions, .villain .intent) {
+  position: absolute;
+  top: calc(81px - var(--lip));
+  left: 50%;
+  translate: -50% 0;
+  height: 50px;
+  width: max-content;
+  border: 0;
+  margin: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+.game .combat .arena :is(.meter, .villain .intent, .mult-badge) {
+  height: 48px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 3px solid var(--ink-core);
+  border-radius: 14px;
+  font: 700 20px var(--sans);
+  background: var(--tex-paper);
+  box-shadow: 0 3px 0 var(--ink-core);
+}
+.game .combat .arena .hit {
+  color: #982c1c;
+}
+.game .combat .arena .guard.meter {
+  color: var(--jade-deep);
+}
+.game .combat .arena .intent {
+  gap: 12px;
+}
+.game .combat .arena .intent strong {
+  font: 800 31px/1 var(--digits);
+}
+.game .combat .arena .intent[data-broken] {
+  background: #f9d1b6;
+}
+.game .combat .arena .intent[data-broken] strong {
+  font: 32px/1 var(--brush);
+  transform: rotate(-7deg);
+  background: var(--cinnabar);
+  border-radius: 6px;
+  padding: 3px 9px;
+  color: white;
+}
+.game .combat .arena .mult-badge {
+  font: 800 26px var(--digits);
+  color: #fff1af;
+  background: #a32d17;
+}
+.game .combat .arena .mult-badge:before {
+  content: '';
+  width: 16px;
+  height: 25px;
+  background: #ffb62a;
+  clip-path: polygon(14% 29%, 37% 43%, 73% 0, 100% 64%, 78% 98%, 21% 95%, 0 68%);
+}
+.game .arena .five {
+  top: auto;
+  bottom: 9px;
+  left: calc(9% - 66px);
+  translate: none;
+  width: 54px;
+  height: 54px;
+  border: 3px solid var(--ink-core);
+  border-radius: 50%;
+  z-index: 8;
+}
+.game .five .diagram {
+  bottom: 100%;
+  top: auto;
+}
+.game .arena .virtues {
+  bottom: 17px;
+  background: var(--tex-wood);
+  border: 3px solid #141418;
+  border-radius: 23px;
+  min-height: 44px;
+}
+.game .combat .battle-goal {
+  top: 0;
+  max-width: 31%;
+}
+.game .combat .decree {
+  left: 50%;
+  max-width: 35%;
+  white-space: normal;
+  text-align: center;
+  font-size: 17px;
+}
+.game .combat .shadow {
+  left: 74%;
+  top: 65px;
+}
+/* 每张卡的点击区各占一列。密排时只让纸边伸向相邻列，费用和牌名保持独立。 */
+.game .combat:not(.packed) .hand {
+  grid-template-columns: repeat(var(--columns), minmax(0, 192px));
+  gap: 8px;
+  inset: 0 calc(var(--edge) + 6px) 10px;
+}
+.game .combat .hand .grip {
+  padding: 0;
+  margin: 0;
+  translate: 0 var(--lift);
+}
+.game .combat .hand .grip .card {
+  padding: 5px 4px;
+}
+.game .combat .hand .card-image {
+  background-size: contain;
+  min-height: 23px;
+}
+.game .combat .hand .card-title {
+  font: 700 23px/1.2 var(--sans);
+  padding: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.game .combat .hand .card .card-info {
+  font: 500 18px/1.22 var(--sans);
+  padding: 3px 3px 0;
+  min-height: 49px;
+  text-wrap: balance;
+}
+.game .combat .hand .card .card-info.dense {
+  font-size: 16px;
+}
+.game .combat .hand .card .card-info.compact {
+  font-size: 15px;
+}
+.game .combat .hand .cost {
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  box-shadow:
+    0 0 0 4px #141418,
+    0 0 0 6px #d6ba85;
+  font-size: 23px;
+}
+.game .combat.packed .hand {
+  inset: 0 calc(var(--edge) + 7px) 17px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 168px));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2px;
+}
+.game .combat.packed .grip .card {
+  isolation: isolate;
+  border-radius: 12px;
+  padding: 4px 1px;
+}
+.game .combat.packed .grip .card:before {
+  content: '';
+  position: absolute;
+  inset: -3px -11px 0 -3px;
+  border-radius: 10px;
+  background: var(--tex-paper);
+  border: 3px solid #141418;
+  z-index: -1;
+}
+.game .combat.packed .grip .card-image {
+  display: block;
+  min-height: 35px;
+  margin-top: 15px;
+}
+.game .combat.packed .grip .ribbon {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 4px;
+  left: 57%;
+}
+.game .combat.packed .grip .cost {
+  height: 28px;
+  width: 28px;
+  top: 2px;
+  left: 1px;
+  font-size: 17px;
+  box-shadow: 0 0 0 2px #141418;
+}
+.game .combat.packed .grip .card-title {
+  font-size: 17px;
+}
+.game .combat.packed .card-title em {
+  font-size: 13px;
+  line-height: 16px;
+  padding: 0;
+}
+.game .combat.packed .grip .card .card-info {
+  font: 500 14px/1.17 var(--sans);
+  padding: 4px 2px 0;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.game .combat.packed .grip .card .card-info.dense {
+  font-size: 13px;
+}
+.game .combat.packed .grip .card .card-info.compact {
+  font-size: 12px;
+}
+@media (hover: hover) {
+  .game .combat.packed .grip[data-neighbor='left'] .card {
+    transform: translateX(-24px);
+  }
+  .game .combat.packed .grip[data-neighbor='right'] .card {
+    transform: translateX(24px);
+  }
+  .game .combat.packed .grip:enabled:is(:hover, :focus-visible) .card {
+    transform: translateY(-34px) scale(1.14);
+    width: max(100%, 139px);
+    margin-left: min(0px, calc(50% - 69px));
+  }
+  .game .combat.packed .grip:enabled:is(:hover, :focus-visible) .card .card-info {
+    font-size: 15px;
+  }
+}
+.game .combat.aiming > .veil {
+  align-items: end;
+  padding: 0 0 calc(484px + 6px);
+}
+.game .combat .modal.target {
+  min-height: 0;
+  max-height: 350px;
+}
+.game .combat .target .close {
+  min-height: 44px;
+  min-width: 44px;
+}
+.game .combat .hand-area .rewind {
+  border: 2px solid var(--bronze);
+  border-radius: 12px;
+}
+.game .combat .arena .receipt .mult-badge {
+  background: #a32d17;
+  color: #ffe89d;
+}
+.game .inspection .modal.inspect-card {
+  width: 520px;
+  max-height: 800px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  background: var(--tex-paper);
+  color: var(--ink-core);
+  border: 4px solid var(--ink-core);
+  border-radius: 19px;
+  padding: 30px;
+}
+.game .inspection .inspect-card h2 {
+  font: 52px var(--brush);
+  color: var(--ink-core);
+}
+.game .inspection .inspect-card p {
+  color: var(--ink-core);
+  font: 700 26px/1.5 var(--sans);
+  text-align: left;
+  margin: 0;
+}
+.game .inspection .inspect-card button {
+  color: white;
+  background: var(--jade-deep);
+  border-radius: 12px;
+}
+@media (pointer: coarse) {
+  /* 触屏密排时保留辅助阅读说明，按住卡牌可看完整图文。 */
+  .short-screen .game .combat.packed .hand .grip .card .card-info {
+    position: absolute;
+    inset: 24px 5px auto;
+    clip-path: inset(50%);
+  }
+  .short-screen .game .combat.packed .hand .grip .card-title {
+    font-size: 18px;
+    white-space: normal;
+    margin: 5px 0 15px;
+  }
+  .short-screen .game .combat.packed .hand .grip .card-image {
+    background-size: 117% auto;
+  }
+}
+.game .combat .target .option-row p {
+  color: #b5f3df;
+}
+.rotate-tip {
+  min-width: 44px;
+  min-height: 44px;
+}
+.short-screen .game .hud .topbar .quick-look {
+  width: 44px;
+  height: 44px;
+}

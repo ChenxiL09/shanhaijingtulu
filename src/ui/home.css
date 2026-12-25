@@ -15,7 +15,6 @@
 }
 .home > .landscape {
   background: url('/art/land.webp') 55% 50% / cover;
-  filter: saturate(0.78) brightness(0.85);
 }
 .home .red-sun {
   position: absolute;
@@ -55,7 +54,6 @@
   width: 1230px;
   left: 578px;
   bottom: 92px;
-  filter: url(#ink-cut) drop-shadow(0 14px 7px #0c0c0b) drop-shadow(3px -4px 12px #e5c38f2b);
   mask-image: linear-gradient(#000 65%, #000b 89%, transparent);
 }
 .home .tide {
@@ -97,7 +95,6 @@
   font: 125px/1 var(--brush);
   letter-spacing: -10px;
   transform: rotate(-4deg);
-  filter: drop-shadow(1px 7px 6px #0009);
 }
 .inscription h1 b {
   display: block;
@@ -338,7 +335,6 @@
   width: 94%;
   height: 236px;
   object-fit: contain;
-  filter: url(#ink-cut) drop-shadow(0 12px 9px #0008);
 }
 .challenge-sheet figcaption {
   font-size: 17px;
@@ -393,9 +389,6 @@
   object-fit: contain;
   filter: url(#ink-cut);
 }
-.portraits figure:not(.seen) img {
-  filter: url(#ink-cut) brightness(0.11) drop-shadow(0 0 3px #c4a7747a);
-}
 .portraits figure:not(.seen) {
   color: #afaa98;
 }
@@ -410,9 +403,6 @@
 .game .panel-start .begin > p {
   max-width: 1135px;
   margin: 15px auto 22px;
-}
-.game .home + .veil {
-  backdrop-filter: blur(9px);
 }
 .to-title {
   margin-left: 8px;
@@ -626,9 +616,6 @@
     linear-gradient(90deg, #161412f9 0%, #161412df 28%, transparent 56%),
     linear-gradient(0deg, var(--char), transparent 32%);
 }
-.home .mountain-soul {
-  filter: drop-shadow(3px 6px 3px #1a171452);
-}
 .home .companion.taotie,
 .home .guardian .creature:has(.spirit-art) {
   mask-image:
@@ -647,7 +634,6 @@
 .game .inscription h1 {
   letter-spacing: -5px;
   transform: rotate(-2deg);
-  filter: drop-shadow(2px 4px 2px #16141260);
 }
 .game .inscription h1 b {
   font-size: 119px;
@@ -735,7 +721,6 @@
 @keyframes unseal {
   from {
     opacity: 0;
-    filter: blur(4px);
     transform: translateY(-8px);
   }
 }

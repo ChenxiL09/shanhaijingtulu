@@ -81,9 +81,6 @@
 .drama:has(.copper-mirror) {
   background: radial-gradient(ellipse 40% 34% at 50% 22%, #161412ed, #16141280 70%, transparent);
 }
-.combat:has(.drama) .decree {
-  visibility: hidden;
-}
 .drama:has(.copper-mirror) .boss-line {
   top: 308px;
 }
@@ -130,9 +127,6 @@
     opacity: 0.25;
   }
 }
-.game:not(.simple) .combat:has(.axe-rite) .arena {
-  animation: axe-shake calc(800ms / var(--pace));
-}
 @keyframes axe-shake {
   16%,
   29% {
@@ -146,16 +140,9 @@
     transform: none;
   }
 }
-.game:not(.simple) .combat:has(.axe-rite) .reels > .reel:first-child {
-  animation: blackout calc(800ms / var(--pace));
-}
 @keyframes blackout {
-  18% {
-    filter: brightness(2);
-  }
   28%,
   75% {
-    filter: brightness(0.25);
     transform: translateY(9px) rotate(-2deg);
     clip-path: polygon(
       0 0,
@@ -218,7 +205,6 @@
   width: 378px;
   height: 378px;
   overflow: visible;
-  filter: drop-shadow(0 0 24px #161412);
 }
 .copper-mirror .shard {
   animation: fly-shard var(--length) cubic-bezier(0.76, 0, 0.78, 0.6) both;

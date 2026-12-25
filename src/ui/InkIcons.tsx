@@ -1,8 +1,7 @@
 import type { SVGProps } from 'react'
 
 type InkProps = SVGProps<SVGSVGElement> & { size?: number | string }
-// The second, broken impression thickens the downstrokes without rounding
-// off the tips of the knife cuts. All marks share the same 32-unit block.
+// A solid ink keyline, a mineral wash, then a broken dry-brush highlight.
 function carve(d: string) {
   return function Cut({ size = 24, strokeWidth, fill = 'none', ...rest }: InkProps) {
     return (
@@ -19,12 +18,21 @@ function carve(d: string) {
         aria-hidden
         {...rest}
       >
-        <path d={d} fillRule="evenodd" />
         <path
           d={d}
-          transform="translate(.55 .32)"
+          fillRule="evenodd"
+          fill={fill === 'none' ? 'var(--icon-wash, currentColor)' : fill}
+          fillOpacity={fill === 'none' ? 0.16 : 1}
+          strokeWidth="4.2"
+          stroke="var(--icon-ink,#141418)"
+        />
+        <path d={d} fill="none" strokeWidth="2.6" />
+        <path
+          d={d}
+          transform="translate(-.5 -.6)"
+          stroke="var(--icon-wash,#ffd47a)"
           fill="none"
-          strokeWidth="3.2"
+          strokeWidth="1.18"
           strokeDasharray="5 9 1 4 7 12"
         />
       </svg>
