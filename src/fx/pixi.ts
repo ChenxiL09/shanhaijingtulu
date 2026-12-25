@@ -38,7 +38,7 @@ export async function webgl(canvas: HTMLCanvasElement, context: WebGL2RenderingC
   first.texture = texture(atlas.get('starmetal')!)
   layers[1].addChild(first)
   renderer.render(stage)
-  first.visible=false
+  first.visible = false
   renderer.render(stage)
   let last = 0
   return {

@@ -30,119 +30,6 @@ const themes: Record<AttackKind, keyof typeof pigment> = {
 
 type Props = { motion: Motion; speed: number; state: BattleState; simple?: boolean; intensity?: number }
 
-// The camera, bodies and socket joints share the contact and release poses.
-function choreograph(
-  arena: HTMLElement,
-  ink: Ink,
-  hit: number,
-  total: number,
-  speed: number,
-  stop: number,
-  level: number,
-) {
-  const source = arena.querySelector(ink.incoming ? '.foe' : '.animal')
-  const target = arena.querySelector(ink.incoming ? '.animal' : '.foe')
-  const d = ink.incoming ? -1 : 1
-  const contact = hit / total,
-    release = (hit + stop) / total
-  const k = ink.power * ink.intensity
-  const slam = ['earth', 'axe', 'spike'].includes(ink.style)
-  const cast = ['fire', 'water', 'storm', 'fox', 'fuzhu', 'yinglong', 'void'].includes(ink.style)
-  const block = ink.blocked && !ink.amount
-  const force = (block ? 0.41 : 1) * k
-  const frame = (offset: number, x = 0, y = 0, rotation = 0, scale = 1) => ({
-    offset,
-    transform:
-      'translate3d(' + x * d + 'px,' + y + 'px,0) rotate(' + rotation * d + 'deg) scale(' + scale + ')',
-  })
-  const timing = { duration: total / speed, fill: 'both' as const }
-  const freeze = frame(
-    contact,
-    (level === 1 ? 129 : level === 2 ? 84 : cast ? -7 : 27) * k,
-    slam ? 6 : -6,
-    (slam ? 5 : 1.3) * k,
-    1 + 0.025 * k,
-  )
-  const hitPose = frame(contact + 0.012, 18 * force, -4 * force, 3 * force)
-  const impact = frame(contact + 0.012, -5 * k, 4 * k, 0, 1 + 0.022 * k)
-  const camera = [
-    frame(0),
-    frame(contact - 0.012, 0, 0, 0, 1 + 0.009 * k),
-    impact,
-    { ...impact, offset: release },
-    frame(release + 0.03, 8 * k, -4 * k, 0.28 * k, 1 + 0.019 * k),
-    frame(release + 0.06, -6 * k, 3.1 * k, -0.21 * k, 1 + 0.015 * k),
-    frame(release + 0.1, 3 * k, -2 * k, 0.13 * k, 1 + 0.01 * k),
-    frame(release + 0.15, -2 * k, 1.5 * k, 0, 1 + 0.006 * k),
-    frame(0.86),
-    frame(1),
-  ]
-  return [
-    source
-      ?.querySelector('.joint-neck')
-      ?.animate(
-        [
-          { transform: 'rotate(0)' },
-          { offset: contact * 0.65, transform: 'rotate(-14deg)' },
-          { offset: contact, transform: 'rotate(9deg)' },
-          { offset: release, transform: 'rotate(9deg)' },
-          { transform: 'rotate(0)' },
-        ],
-        timing,
-      ),
-    source?.animate(
-      [
-        frame(0),
-        frame(contact * 0.48, -17 * k, 5, -3 * k),
-        { ...frame(contact * 0.7, -20 * k, slam ? -21 : 1, -4 * k), easing: 'cubic-bezier(.7,0,.9,.4)' },
-        freeze,
-        { ...freeze, offset: release },
-        frame(0.71, -9 * k, 2, -1.6 * k),
-        frame(0.91),
-        frame(1),
-      ],
-      timing,
-    ),
-    target?.animate(
-      [
-        frame(0),
-        frame(contact),
-        hitPose,
-        { ...hitPose, offset: release, easing: 'cubic-bezier(.16,.78,.25,1)' },
-        frame(release + 0.074, 46 * force, slam ? 5 : -12 * force, 5 * force),
-        frame(0.73, -8 * force, 3, -1.4 * force),
-        frame(0.88, 3 * force),
-        frame(1),
-      ],
-      timing,
-    ),
-    source
-      ?.querySelector('.joint-tail')
-      ?.animate(
-        [
-          { transform: 'rotate(0deg)' },
-          { offset: contact * 0.85, transform: 'rotate(12deg)' },
-          { offset: release, transform: 'rotate(-8deg)' },
-          { transform: 'rotate(0deg)' },
-        ],
-        timing,
-      ),
-    source
-      ?.querySelector('.joint-wing')
-      ?.animate(
-        [
-          { transform: 'rotate(0deg)' },
-          { offset: contact * 0.65, transform: 'rotate(12deg)' },
-          { offset: contact, transform: 'rotate(-18deg)' },
-          { offset: release, transform: 'rotate(-18deg)' },
-          { transform: 'rotate(0deg)' },
-        ],
-        timing,
-      ),
-    arena.animate(camera, timing),
-  ]
-}
-
 export function Impact({ motion, state, speed, simple = false, intensity = 1 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
@@ -203,7 +90,7 @@ export function Impact({ motion, state, speed, simple = false, intensity = 1 }: 
       intensity: clamp(intensity),
     })
     const stop = cue === 'pursuit' ? 39 : level === 4 ? 131 : level === 3 ? 108 : heavy ? 96 : 62
-    const actors = seal || simpleMode ? [] : choreograph(arena, ink, hit, total, speed, stop, level)
+    const actors = [] as Animation[]
     const start = motion.startedAt ?? performance.now()
     const elapsed = Math.max(0, performance.now() - start)
     for (const actor of actors) if (actor) actor.currentTime = elapsed

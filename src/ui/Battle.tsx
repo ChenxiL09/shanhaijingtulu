@@ -1015,6 +1015,7 @@ export function Battle(props: Controls) {
   useEffect(() => {
     if (!busy) director.prepare(s)
   }, [busy, s])
+  useLayoutEffect(() => director.stage?.rig.update(s, motion), [s, motion])
   const [ledger, peek] = useState<'cost' | 'attack' | null>(null)
   const [pinned, pin] = useState<'cost' | 'attack' | null>(null)
   const [hover, over] = useState(-1)

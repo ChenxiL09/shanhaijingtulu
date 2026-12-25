@@ -1,3 +1,4 @@
+import { BeastAnimator } from '../ui/rig/BeastAnimator'
 import { lite, type Painter } from './lite'
 import { Anchors, type Point } from './anchors'
 import { Emitter } from './emitter'
@@ -15,6 +16,7 @@ export class FxStage {
   readonly host = document.createElement('div')
   readonly numbers = new Numbers(this.host)
   readonly anchors: Anchors
+  readonly rig: BeastAnimator
   readonly camera: Camera
   private painter: Painter = lite()
   private frame = 0
@@ -30,6 +32,7 @@ export class FxStage {
     root.appendChild(this.host)
     this.host.prepend(this.painter.canvas)
     this.anchors = new Anchors(root, () => this.resize())
+    this.rig = new BeastAnimator(root, this.time)
     this.camera = new Camera(root.querySelector<HTMLElement>('.world')!, this.host)
     this.host.dataset.running = 'false'
     bake()
@@ -83,6 +86,7 @@ export class FxStage {
   }
   configure(p: FxPreferences, simple: boolean) {
     const next = quality(p, simple)
+    this.rig.configure(simple)
     this.prefs = p
     this.simple = this.ink.simple = simple
     if (this.level !== next) {
@@ -159,6 +163,7 @@ export class FxStage {
   }
   destroy() {
     this.disposed = true
+    this.rig.destroy()
     this.time.cancel()
     cancelAnimationFrame(this.frame)
     this.painter.dispose()

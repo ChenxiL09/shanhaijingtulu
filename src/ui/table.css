@@ -1314,3 +1314,21 @@
 .world .animal .creature.beast-rank-4 {
   height: 94%;
 }
+
+.game .world :is(.ribcage, .creature, .enemy-effigy, .joint-neck, .joint-wing, .joint-tail, .slice) {
+  animation: none !important;
+}
+.game .world .enemy-effigy {
+  transform-origin: 50% 98%;
+}
+.world [data-socket='body'],
+.world [data-socket='aura'] {
+  transform-origin: 50% 55%;
+  transform-box: fill-box;
+}
+.world .ground-ink {
+  transform-origin: 0 0;
+}
+.game.simple .world :is(.woodcut, .enemy-effigy, [data-socket], .ground-ink, .foe-ground) {
+  transform: none !important;
+}

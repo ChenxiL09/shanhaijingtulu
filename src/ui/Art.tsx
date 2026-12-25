@@ -125,22 +125,8 @@ export const Zodiac = memo(function Zodiac() {
   )
 })
 
-import { WatchEye, skeletons, Socket, Ground, Ruff, Coverts } from './anatomy'
-const feet: Record<string, [number, number, number, number]> = {
-  sheep: [153, 332, 342, 334],
-  horse: [154, 339, 353, 340],
-  serpent: [153, 335, 345, 338],
-  turtle: [160, 331, 354, 335],
-  beast: [156, 337, 351, 339],
-  obsidian: [151, 339, 350, 342],
-  dragon: [161, 332, 355, 335],
-  basilisk: [158, 335, 355, 336],
-  iron: [161, 329, 355, 332],
-  jadeShell: [158, 345, 352, 345],
-  blaze: [160, 347, 354, 347],
-  rot: [155, 344, 348, 347],
-}
-
+import { skeletons, feet } from './rig/poseSpec'
+import { WatchEye, Socket, Ground, Ruff, Coverts } from './anatomy'
 export const Creature = memo(
   function Creature({
     stage = false,
@@ -230,10 +216,14 @@ export const Creature = memo(
         {!stage && (aura || rank >= 3) && (
           <Heaven id={prefix} x={307} y={173} r={rank === 4 ? 159 : 138} tier={rank} />
         )}
-        {aura && <g opacity={stage ? 0.28 : 0.65}>{img(aura, 149, 6, 227, 230)}</g>}
+        {aura && (
+          <g data-socket="aura" opacity={stage ? 0.28 : 0.65}>
+            {img(aura, 149, 6, 227, 230)}
+          </g>
+        )}
         <Ground size={scale} />
         <g transform={`translate(300 348) scale(${scale}) translate(-300 -348)`}>
-          <g className="woodcut">
+          <g className="woodcut" style={{ transformOrigin: (bx + fx) / 2 + 'px ' + Math.max(by, fy) + 'px' }}>
             <g className="ribcage">
               <Socket at={wingAnchor} kind="wing">
                 {!stage && rank >= 3 && (!wing || dorsal) && (
@@ -255,6 +245,7 @@ export const Creature = memo(
               </Socket>
               {whole ? (
                 <image
+                  data-socket="body"
                   key={spirit}
                   className="spirit-art"
                   href={art('spirits/' + spirit)}
@@ -292,13 +283,17 @@ export const Creature = memo(
                       )}
                     </g>
                   </Socket>
-                  {img(body, 108, 103, 383, 245)}
+                  <g data-socket="body">{img(body, 108, 103, 383, 245)}</g>
                   <Socket at={tailAnchor} kind="root">
-                    <Ruff ink={ink} tail />
+                    <Ruff ink={ink} tip={jewel[parts[tail].element]} tail />
                   </Socket>
                   {!broken && (
                     <Socket at={headAnchor} kind="neck">
-                      <Ruff ink={ink} armored={!stage && (rank > 1 || !!inlays[body])} />
+                      <Ruff
+                        ink={jewel[parts[body].element]}
+                        tip={jewel[parts[head].element]}
+                        armored={rank > 1}
+                      />
                       {inlays[head] && (
                         <Barb id={prefix} transform="translate(-23 -48) rotate(-58) scale(1.14)" />
                       )}
@@ -320,9 +315,9 @@ export const Creature = memo(
                       <Filigree id={prefix} x={hx - 98} y={hy + 17} carved={!!inlays[body]} />
                     </>
                   )}
-                  {!stage && rank >= 2 && (!dorsal || rank >= 3) && (
+                  {((stage && !!wing && !dorsal) || (!stage && rank >= 2 && (!dorsal || rank >= 3))) && (
                     <Socket at={wingAnchor} kind="wing">
-                      <Coverts ink={ink} spirit={spirit} id={prefix} />
+                      <Coverts ink={jewel[parts[wing || body].element]} spirit={spirit} id={prefix} />
                     </Socket>
                   )}
                   {paw &&

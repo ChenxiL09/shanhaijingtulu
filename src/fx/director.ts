@@ -1,3 +1,4 @@
+import { currentPart } from '../engine/evaluator'
 import type { BattleAction, BattleState, VisualEvent } from '../engine/battleTypes'
 import { fxRandom } from './ease'
 import { FxStage } from './FxStage'
@@ -47,6 +48,51 @@ export class FxDirector {
     f.ink.random = fxRandom(s.seed ^ s.turn)
     f.ink.strength = action?.type === 'card' && s.hand[action.index]?.endsWith('+') ? 1.3 : 1
     return f.time
+  }
+  assemble(i: number) {
+    const f = this.stage
+    if (!f || f.simple) return
+    f.rig.hero.pop(i)
+    const a = f.anchors.get('hero')
+    for (const d of [-1, 1])
+      f.ink.spray(
+        'cloud',
+        'ink',
+        { x: a.x + 50 * d, y: a.y + a.h * 0.46 },
+        {
+          size: 70,
+          height: 21,
+          alpha: 0.58,
+          to: { x: a.x + 148 * d, y: a.y + a.h * 0.4 },
+          life: 250,
+          end: 1.6,
+        },
+      )
+  }
+  windup(duration: number) {
+    const f = this.stage
+    if (!f || f.simple) return
+    f.time.later(Math.max(0, duration - 220), () => f.rig.hero.act('windup', f.time.now(), 245))
+  }
+  launch(s: BattleState, incoming: boolean, hit: number) {
+    const f = this.stage
+    if (!f || f.simple) return
+    const actor = incoming ? f.rig.enemy : f.rig.hero
+    const melee = incoming || ['beast', 'bird'].includes(currentPart(s.reels[0]).genus)
+    if (incoming) actor.act('windup', f.time.now(), hit)
+    f.time.later(Math.max(0, hit - 96), () => actor.act(melee ? 'lunge' : 'cast', f.time.now(), 132))
+  }
+  hit(incoming: boolean, damage: boolean, grade: number) {
+    const f = this.stage
+    if (!f || f.simple) return
+    const t = f.time.now(),
+      stop = [45, 65, 95, 135][grade - 1]
+    const target = incoming ? f.rig.hero : f.rig.enemy
+    target.act(damage ? 'hit' : 'block', t, 180)
+    const a = f.anchors.get(incoming ? 'hero' : 'foe')
+    if (damage) f.ink.burst({ x: a.x, y: a.y + a.h * 0.45 }, 'ink', 'cloud', 8, 92)
+    ;(incoming ? f.rig.enemy : f.rig.hero).freeze(t + stop)
+    f.shake(a, grade, incoming)
   }
   finish() {
     this.live = false

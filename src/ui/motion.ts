@@ -1,3 +1,4 @@
+import { grade } from '../engine/highlights'
 import type { FxDirector } from '../fx/director'
 import type { Timeline } from '../fx/timeline'
 import type { BattleAction } from '../engine/battleTypes'
@@ -217,8 +218,11 @@ export async function animate(
               await until(drum.start + (drum.stop - drum.start) * 0.706)
               sound('tooth', undefined, 5)
             }
+            await until(drum.stop - 45 / speed)
+            fx?.stage?.rig.hero.shrink(i)
             await until(drum.stop)
           }
+          fx?.assemble(i)
           const r = structuredClone(visible.reels[i])
           const dest = after.reels[i]?.currentIndex
           if (r.slots[dest]?.partId === e.partId) r.currentIndex = dest
@@ -320,6 +324,7 @@ export async function animate(
               : (rites[e.result.formation.recipeId ?? ''] ?? techniques[kind])
           let at = now()
           const { steps } = e.result
+          fx?.windup(steps.reduce((n, b, i) => n + beatDuration(b.kind, i, steps.length), 0))
           let relicBeat = 0
           for (const [i, beat] of steps.entries()) {
             const { kind } = beat
@@ -345,6 +350,7 @@ export async function animate(
             await until(at)
           }
           const { hit, total } = impactTiming('striking', e.result, visible)
+          fx?.launch(visible, false, hit)
           const voice = e.result.formation.recipeId ?? kind
           sound('cast', voice, 1, { from: -0.5, to: 0.6, seconds: hit / 1000 })
           show({
@@ -357,6 +363,11 @@ export async function animate(
             caption: '',
           })
           await wait(hit)
+          fx?.hit(
+            false,
+            e.result.hpDamage > 0 || (!!visible.enemyShield && !e.result.enemyShieldAfter),
+            grade(visible, e.result),
+          )
           sound('impact', voice, e.result.hpDamage >= before.enemyHp ? 1.25 : 1, { from: 0.6 })
           visible.enemyShield = e.result.enemyShieldAfter
           visible.hp = Math.min(
@@ -404,8 +415,10 @@ export async function animate(
           const cue = e.name === '追击' ? 'pursuit' : 'retaliation'
           const { hit, total } = impactTiming(cue)
           sound('cast', kind, 0.78, { from: 0.6, to: -0.5, seconds: hit / 1000 })
+          fx?.launch(visible, true, hit)
           show({ cue, caption: '', incoming: e, skill: e.name })
           await wait(hit)
+          fx?.hit(true, !!e.damage, 2)
           sound(e.damage ? 'impact' : 'repel', kind, 0.85, { from: -0.5 })
           visible.hp = Math.max(0, visible.hp - e.damage)
           show({ caption: e.damage ? '−' + e.damage : '格挡 ' + e.blocked })
