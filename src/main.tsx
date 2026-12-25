@@ -1,3 +1,4 @@
+import { Roll } from './ui/Roll'
 import { director } from './fx/director'
 import { makeSurfaces } from './ui/theme/textures'
 import { duel } from './engine/duels'
@@ -218,7 +219,7 @@ function Header({
       <div className="topbar">
         <span className="cash">
           <img width="39" height="39" src={art('items/pearl')} alt="妖丹" />
-          {j.gold}
+          <Roll value={j.gold} />
           <div className="tip">妖丹 · 可在天工铸炉购买宝物</div>
         </span>
         <button
@@ -236,7 +237,7 @@ function Header({
           <ScrollText />
           牌库
         </button>
-        <button onClick={() => open('book')}>
+        <button aria-label="图鉴" onClick={() => open('book')}>
           <BookOpen />
           图鉴
         </button>

@@ -62,7 +62,7 @@ import { Ledger, forecast } from './Forecast'
 import { FiveButton } from './Compass'
 import { JadeLights, Ridge, Dial } from './Mechanism'
 import { tier as spinTier } from '../fx/recipes/spin'
-import { Impact } from './Impact'
+import { Roll } from './Roll'
 import type { Motion } from './motion'
 
 const nudgeDirections = (upgraded?: boolean) => (upgraded ? ([-1, 1, -2, 2] as const) : ([-1, 1] as const))
@@ -110,9 +110,10 @@ const badge = { mixed: '凡', pair: '同', pure: '纯', cycle: '生', spirit: '�
 
 export function Gauge({ hp, max, loss = 0 }: { hp: number; max: number; loss?: number }) {
   return (
-    <div className="gauge">
-      <div style={{ width: (hp / max) * 100 + '%' }} />
-      <i style={{ width: (Math.max(hp - loss, 0) / max) * 100 + '%' }} />
+    <div className={'gauge' + (hp <= max * 0.3 ? ' danger' : '')}>
+      <b style={{ transform: 'scaleX(' + hp / max + ')' }} />
+      <div style={{ transform: 'scaleX(' + hp / max + ')' }} />
+      <i style={{ transform: 'scaleX(' + Math.max(hp - loss, 0) / max + ')' }} />
     </div>
   )
 }
@@ -124,6 +125,12 @@ function Receipt({ state: s, motion, readout, open, inspect }: Readings) {
   const blind = s.reels[0].blinded && !motion.result
   const waiting = s.phase === 'initial' && !motion.result
   const obscure = blind || waiting || !!motion.rolling.length
+  const subtotal =
+    motion.beat && motion.beat.kind !== 'strike'
+      ? readout.steps.slice(0, readout.steps.indexOf(motion.beat) + 1)
+      : null
+  const total = (key: 'attack' | 'shield', end: number) =>
+    subtotal ? subtotal.reduce((sum, b) => sum + (b[key] ?? 0), 0) : end
   const effect = waiting
     ? '转动造化轮，拼合本命兽'
     : blind
@@ -158,16 +165,23 @@ function Receipt({ state: s, motion, readout, open, inspect }: Readings) {
       <span className="vital">
         <Heart size={21} /> 气运{' '}
         <strong>
-          {s.hp} <small>/ {s.maxHp}</small>
+          <Roll value={s.hp} /> <small>/ {s.maxHp}</small>
         </strong>
       </span>
       <span className="predictions">
         <span className="meter hit">
-          <Swords size={22} />攻 <strong>{obscure ? '–' : damage}</strong>
+          <Swords size={22} />攻{' '}
+          <strong>
+            {obscure ? '–' : <Roll value={total('attack', damage)} speed={motion.beat ? 6 : 2} />}
+          </strong>
         </span>
         <span className="meter guard">
-          <Shield size={22} />盾 <strong>{obscure ? '–' : shield}</strong>
+          <Shield size={22} />盾{' '}
+          <strong>
+            {obscure ? '–' : <Roll value={total('shield', shield)} speed={motion.beat ? 6 : 2} />}
+          </strong>
         </span>
+        {!obscure && <span className="mult-badge">×{format(readout.mult)}</span>}
       </span>
       {!obscure && damage !== hpDamage && (
         <span className="net">实际扣血 {Math.min(s.enemyHp, hpDamage)}</span>
@@ -208,6 +222,7 @@ function Opponent({ state: s, motion, tier = 2 }: Controls) {
   const description = s.rival?.name ?? e.name
   return (
     <div className="foe" data-inspect={description}>
+      {s.enemyShield > 0 && <i className="jade-shell" />}
       {s.rival ? (
         <Creature
           stage
@@ -318,11 +333,11 @@ function Enemy({ state: s, motion, open, readout: p }: Readings) {
           }
         />
         <div className="hp">
-          {foeHP} <small>/ {s.enemyMaxHp}</small>
+          <Roll value={foeHP} /> <small>/ {s.enemyMaxHp}</small>
           {s.enemyShield > 0 && (
             <span className="guard">
               {' '}
-              <Shield size={18} /> {s.enemyShield}
+              <Shield size={18} /> <Roll value={s.enemyShield} />
             </span>
           )}
         </div>
@@ -1166,6 +1181,7 @@ export function Battle(props: Controls) {
             }
             data-land={motion.contact == null ? undefined : s.reels[motion.contact]?.axis}
           >
+            {!!motion.result?.shield && <i className="jade-shell" />}
             <Beast
               reels={s.reels}
               spirit={spirit}
@@ -1177,7 +1193,6 @@ export function Battle(props: Controls) {
             />
           </div>
           <Opponent {...props} />
-          <Impact motion={motion} speed={props.speed} state={s} simple={props.simple} />
         </div>
         <Receipt {...props} readout={readout} inspect={inspect} />
         <Enemy {...props} readout={readout} />

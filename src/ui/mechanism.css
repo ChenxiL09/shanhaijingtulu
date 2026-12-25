@@ -576,3 +576,85 @@
     transform: translateX(-136px);
   }
 }
+.gauge {
+  overflow: hidden;
+}
+.gauge > b {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left;
+  transition: transform 0.3s ease 0.12s;
+}
+.game .arena .gauge div {
+  background: repeating-linear-gradient(135deg, #df4330 0 6px, #fca175 6px 11px);
+}
+.game .arena .gauge.danger i {
+  background: #c7281f;
+  animation: gleam 1s infinite;
+}
+.numeral {
+  font-family: var(--digits);
+  font-variant-numeric: tabular-nums;
+}
+.game .receipt .predictions {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.game .receipt .meter {
+  font-size: 18px;
+  gap: 3px;
+  white-space: nowrap;
+}
+.game .receipt .meter strong {
+  font: 800 32px/1 var(--digits);
+}
+.mult-badge {
+  display: inline-flex;
+  font: 800 23px/1.1 var(--digits);
+  color: #ffe49c;
+  padding: 5px 8px;
+  background: #9e2c16;
+  border-radius: 10px;
+  border: 2px solid var(--ink-core);
+}
+.game .jade-shell {
+  position: absolute;
+  pointer-events: none;
+  left: 66%;
+  top: 13%;
+  height: 79%;
+  width: 28%;
+  z-index: 4;
+  clip-path: polygon(50% 0, 100% 21%, 100% 79%, 50% 100%, 0 80%, 0 20%);
+  background: linear-gradient(101deg, #6fffe416 4%, #a8ffec36 66%, #3cf1ccaa 91%);
+  border-right: 6px solid #b2ffda;
+}
+.foe .jade-shell {
+  left: 6%;
+  transform: scaleX(-1);
+}
+.fx-number {
+  background: linear-gradient(white 30%, var(--tone) 74%);
+  background-clip: text;
+  color: transparent;
+}
+.game .won .foe {
+  animation: roll-capture calc(0.78s / var(--pace)) both;
+}
+@keyframes roll-capture {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  42% {
+    opacity: 0.27;
+    transform: scale(0.96, 1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(0.07, 0.5) rotate(14deg);
+  }
+}

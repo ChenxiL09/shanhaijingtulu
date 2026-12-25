@@ -344,6 +344,7 @@ export async function animate(
           let relicBeat = 0
           for (const [i, beat] of steps.entries()) {
             const { kind } = beat
+            fx?.beat(visible, e.result, beat)
             sound('beat', kind, i, beat.relic ? { from: relicBeat++ % 2 ? 0.35 : -0.35 } : undefined)
             if (kind === 'strike') break
             const delay = beatDuration(kind, i, steps.length)
@@ -366,7 +367,7 @@ export async function animate(
             await until(at)
           }
           const { hit, total } = impactTiming('striking', e.result, visible)
-          fx?.launch(visible, false, hit)
+          fx?.launch(visible, false, hit, e.result)
           const voice = e.result.formation.recipeId ?? kind
           sound('cast', voice, 1, { from: -0.5, to: 0.6, seconds: hit / 1000 })
           show({
@@ -379,6 +380,7 @@ export async function animate(
             caption: '',
           })
           await wait(hit)
+          fx?.contact(visible, e.result)
           fx?.hit(
             false,
             e.result.hpDamage > 0 || (!!visible.enemyShield && !e.result.enemyShieldAfter),
@@ -395,7 +397,7 @@ export async function animate(
           show({
             beat: undefined,
             sun: false,
-            caption: amount ? '−' + amount : '挡下',
+            caption: fx ? '' : amount ? '−' + amount : '挡下',
             foeHP: Math.max(0, before.enemyHp - amount),
           })
           await until(started + (total - hit) / speed)
@@ -431,13 +433,14 @@ export async function animate(
           const cue = e.name === '追击' ? 'pursuit' : 'retaliation'
           const { hit, total } = impactTiming(cue)
           sound('cast', kind, 0.78, { from: 0.6, to: -0.5, seconds: hit / 1000 })
-          fx?.launch(visible, true, hit)
+          fx?.launch(visible, true, hit, strike?.result, kind)
           show({ cue, caption: '', incoming: e, skill: e.name })
           await wait(hit)
+          if (strike) fx?.contact(visible, strike.result, e)
           fx?.hit(true, !!e.damage, 2)
           sound(e.damage ? 'impact' : 'repel', kind, 0.85, { from: -0.5 })
           visible.hp = Math.max(0, visible.hp - e.damage)
-          show({ caption: e.damage ? '−' + e.damage : '格挡 ' + e.blocked })
+          show({ caption: fx ? '' : e.damage ? '−' + e.damage : '格挡 ' + e.blocked })
           await wait(total - hit)
           show({ cue: '', caption: '', skill: '', incoming: undefined })
           break
@@ -463,11 +466,11 @@ export async function animate(
             caption: {
               stage: drama ? '' : '异变 · 第' + after.stage + '阶段',
               revive: '补天续命',
-              won: '降 伏',
+              won: fx ? '' : '降 伏',
               lost: '气 运 已 尽',
             }[e.type],
           })
-          await wait(drama ? 810 : e.type === 'won' ? 485 : 595)
+          await wait(hold ?? (drama ? 810 : e.type === 'won' ? 485 : 595))
           if (drama) show({ drama: undefined, mirror: undefined })
       }
     }

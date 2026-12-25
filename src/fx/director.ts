@@ -1,3 +1,9 @@
+import { attack, contact, capture, enemyUrl, freeze } from './recipes/attack'
+import { beat } from './recipes/beats'
+import { hostile } from './recipes/enemy'
+import type { Preview } from '../engine/battleTypes'
+import type { ResolutionStep } from '../engine/steps'
+import type { AttackKind } from '../ui/impactTiming'
 import { synthesis, storm, mend } from './recipes/synth'
 import { sigil, rites } from './recipes/spirits'
 import { preview } from '../engine/combatReducer'
@@ -39,6 +45,7 @@ export class FxDirector {
   }
   prepare(s: BattleState) {
     if (!this.stage) return
+    portrait(enemyUrl(s))
     this.stage.anchors.refresh()
     for (const key of Object.keys(rites)) sigil(key)
     for (const id of ['taotie', 'yinglong', 'fox', 'fuzhu']) portrait(art('spirits/' + id))
@@ -87,8 +94,18 @@ export class FxDirector {
     if (!f || f.simple) return
     f.time.later(Math.max(0, duration - 220), () => f.rig.hero.act('windup', f.time.now(), 245))
   }
-  launch(s: BattleState, incoming: boolean, hit: number) {
+  beat(s: BattleState, p: Preview, b: ResolutionStep) {
+    if (this.stage) beat(this.stage, s, p, b)
+  }
+  contact(s: BattleState, p: Preview, e?: Extract<VisualEvent, { type: 'enemy' }>) {
+    if (this.stage) contact(this.stage, s, p, e)
+  }
+  launch(s: BattleState, incoming: boolean, hit: number, p?: Preview, kind?: AttackKind) {
     const f = this.stage
+    if (f) {
+      if (incoming && kind) hostile(f, kind, hit)
+      else if (p) attack(f, s, p, hit)
+    }
     if (!f || f.simple) return
     const actor = incoming ? f.rig.enemy : f.rig.hero
     const melee = incoming || ['beast', 'bird'].includes(currentPart(s.reels[0]).genus)
@@ -99,7 +116,7 @@ export class FxDirector {
     const f = this.stage
     if (!f || f.simple) return
     const t = f.time.now(),
-      stop = [45, 65, 95, 135][grade - 1]
+      stop = freeze[grade - 1]
     const target = incoming ? f.rig.hero : f.rig.enemy
     target.act(damage ? 'hit' : 'block', t, 180)
     const a = f.anchors.get(incoming ? 'hero' : 'foe')
@@ -137,6 +154,7 @@ export class FxDirector {
       f.ink.burst(a, 'metal', 'star', 6, 50)
       return 235
     }
+    if (e.type === 'won') return capture(f, before)
     if (e.type === 'evolve') {
       const b = f.anchors.get('axis' + e.reel)
       f.ink.burst(b, 'wood', 'leaf', 12, 126, 305)

@@ -110,7 +110,9 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: #d1b180;
-  transition: width 0.32s;
+  transition: transform 0.18s;
+  transform-origin: left;
+  width: 100%;
 }
 .gauge i {
   background: linear-gradient(#e87060, #c34737 37%, #a42019 98%);
