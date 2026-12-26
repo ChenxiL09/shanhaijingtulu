@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "bossIntro": { "verse": 1.65, "action": 1.32, "sever": 1.58, "quick": 0.42, "turn": 0.66 },
+  "card": { "thickness": 5.0, "parallax_depth": 0.028, "bevel_strength": 0.45 },
   "machine": {
     "bronze": {
       "yawDeg": 3, "pitchDeg": 2, "maxYawDeg": 6, "maxPitchDeg": 4,

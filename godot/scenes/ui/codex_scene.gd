@@ -8,6 +8,7 @@ var preview_beast: BeastRig
 var list_box: VBoxContainer
 var detail_name: Label
 var detail_desc: Label
+var _parts_line: HFlowContainer
 var tab_idx: int = 0
 var _tabs: Array[Button] = []
 var _return_scene: String = "res://scenes/title/title_screen.tscn"
@@ -108,23 +109,54 @@ func _ready() -> void:
 
 	_populate_list()
 
+static func recipe_rows(payload: Dictionary) -> Array:
+	var rows := []
+	var owned: Dictionary = payload.get("owned_parts", {})
+	for rid in DataDB.recipe_order:
+		var count := 0
+		var req: Dictionary = DataDB.recipes[rid].requiredPartIds
+		for axis in ShanhaiEvaluator.CORE_AXES:
+			if req[axis].any(func(pid): return owned.has(pid)): count += 1
+		var focus: bool = rid == payload.get("focus_recipe", "")
+		var status := "听牌 · 差一轴" if focus else ("可凑成" if count == 3 else ("差一轴" if count == 2 else ""))
+		rows.append({"id":rid, "focus":focus, "status":status, "rank":4 if focus else (count if count >= 2 else 0), "order":rows.size()})
+	rows.sort_custom(func(a,b): return a.rank > b.rank if a.rank != b.rank else a.order < b.order)
+	return rows
+
+static func recipe_line(rid: String, owned: Dictionary, px: int) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 3)
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	var req: Dictionary = DataDB.recipes[rid].requiredPartIds
+	for axis in ShanhaiEvaluator.CORE_AXES:
+		var options: Array = req[axis]
+		for pid in options:
+			var label := Label.new()
+			var prefix := "或" if pid != options[0] else ("  +  " if axis != "head" else "")
+			label.text = prefix + ("◆" if owned.has(pid) else "") + DataDB.parts[pid].name
+			InkTheme.apply_label(label, px, InkTheme.JADE_HI if owned.has(pid) else InkTheme.PAPER_WARM, "bold")
+			row.add_child(label)
+	return row
+
 func _populate_list() -> void:
+	if _parts_line: _parts_line.visible = tab_idx == 0
 	for c in list_box.get_children():
 		c.queue_free()
 
 	if tab_idx == 0:
-		for i in range(DataDB.recipe_order.size()):
-			var rid := str(DataDB.recipe_order[i])
+		var rows := recipe_rows(_return_payload)
+		for row in rows:
+			var rid: String = row.id
 			var r: Dictionary = DataDB.recipes[rid]
 			var seen: bool = SaveManager.archive.get("seals", []).has(rid)
 			var btn := Button.new()
-			btn.text = "%s「%s」  %s" % [str(r.get("name", rid)), str(r.get("sealText", "")), ("✓ 已收录" if seen else "未逢")]
+			btn.text = "%s「%s」  %s　%s" % [r.name, r.sealText, ("✓ 已收录" if seen else "未逢"), row.status]
 			btn.custom_minimum_size = Vector2(690, 72)
-			InkTheme.style_button(btn, "secondary" if seen else "ghost", 22)
-			var r_key := rid
-			btn.pressed.connect(func(): _show_spirit(r_key))
+			var style := "primary" if row.focus else ("secondary" if row.rank == 3 or seen else ("accent" if row.rank == 2 else "ghost"))
+			InkTheme.style_button(btn, style, 22)
+			btn.pressed.connect(_show_spirit.bind(rid))
 			list_box.add_child(btn)
-			if i == 0:
+			if rid == rows[0].id:
 				_show_spirit(rid)
 	elif tab_idx == 1:
 		var sp: Dictionary = SaveManager.archive.get("species", {})
@@ -162,11 +194,10 @@ func _show_spirit(rid: String) -> void:
 	var title := str(r.get("name",rid))
 	var seal := str(r.get("sealText",""))
 	detail_name.text = title if title==seal else title+"  ·  "+seal
-	var parts: Array[String] = []
-	for axis in ["head","body","tail"]:
-		var options: Array[String] = []
-		for id in r["requiredPartIds"][axis]: options.append(str(DataDB.parts[id]["name"]))
-		parts.append("或".join(options))
-	detail_desc.text = "%s\n%s\n%s" % [str(r.get("loreText","")),"　·　".join(parts),str(r.get("description",""))]
+	if _parts_line: _parts_line.queue_free()
+	_parts_line = recipe_line(rid, _return_payload.get("owned_parts", {}), 21)
+	detail_desc.get_parent().add_child(_parts_line)
+	detail_desc.get_parent().move_child(_parts_line, 1)
+	detail_desc.text = "%s\n%s" % [r.loreText, r.description]
 	preview_beast.set_lineup(["tiger", "sheep", "claw"], rid, false, false)
 	preview_beast.trigger_roar()

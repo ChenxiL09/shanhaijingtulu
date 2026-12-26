@@ -11,6 +11,9 @@ var dash := InkDash.new()
 var _shield_shader: Shader
 
 var _shadow: InkStage.Footing
+var _flight := Node2D.new()
+var _ground := Vector2.ZERO
+var _flight_height := 0.
 var _pivot: Node2D
 var _mesh: Polygon2D
 var _captured := false
@@ -64,9 +67,10 @@ func _ready() -> void:
 	_shadow.position = Vector2(0, 8)
 	add_child(_shadow)
 
+	add_child(_flight)
 	_pivot = Node2D.new()
 	_pivot.scale = Vector2(rig_scale, rig_scale)
-	add_child(_pivot)
+	_flight.add_child(_pivot)
 
 	_shield_rect = ColorRect.new()
 	_shield_rect.position = Vector2(-215, -345)
@@ -76,7 +80,22 @@ func _ready() -> void:
 	shmat.shader = _shield_shader
 	shmat.set_shader_parameter("shield_alpha", 0.0)
 	_shield_rect.material = shmat
-	add_child(_shield_rect)
+	_flight.add_child(_shield_rect)
+
+# Layer a ballistic pose outside the live hit springs, jaw rig and dissolve pivot.
+func set_mechanic_pose(ground := Vector2.ZERO, lift := 0., depth := 1., pitch := 0., flip := 0.) -> void:
+	if _captured: return
+	_ground = ground
+	var center := Vector2(0,-170*rig_scale*depth)
+	_flight.transform = Transform2D(pitch+flip,Vector2.ONE*depth,0.,ground-Vector2(0,lift)+center-center.rotated(flip))
+	_flight_height = lift
+	_update_shadow()
+
+func _update_shadow() -> void:
+	var lift := clampf((_flight_height-_pivot.position.y)/120.,0.,.8)
+	_shadow.position = _ground+Vector2(_pivot.position.x,8.)
+	_shadow.scale = rig_scale*_flight.scale.x*Vector2(1.-lift*.4,1.-lift*.3)
+	_shadow.modulate.a = 1.-lift*.58
 
 func set_depth_quality(level: int) -> void:
 	if level == _quality: return
@@ -105,6 +124,7 @@ func set_enemy(enemy_id: String, shield_amt: int = 0, element: String = "fire", 
 	if _capture: _capture.kill()
 	if _flash: _flash.kill()
 	_captured = false
+	set_mechanic_pose()
 	_enemy_id = enemy_id
 	_built_level = level
 	_pivot.show()
@@ -231,6 +251,7 @@ func _flash_all(col: Color, amount: float, duration: float) -> void:
 
 func play_capture_dissolve(dur: float = 0.55) -> void:
 	if _captured: return
+	set_mechanic_pose()
 	_captured = true
 	_shield_rect.hide()
 	_shadow.hide()
@@ -245,6 +266,7 @@ func play_capture_dissolve(dur: float = 0.55) -> void:
 
 func get_socket_world(kind: String) -> Vector2:
 	if _layered and _rig.sockets.has(kind): return _rig.sockets[kind].global_position
+	if kind == "weapon": return _pivot.to_global(Vector2(-84,-197))
 	return _pivot.to_global(Vector2(-130,-168) if kind in ["mouth","muzzle"] else Vector2(0,-140))
 
 func get_hit_center_world() -> Vector2:
@@ -379,10 +401,7 @@ func _process(delta: float) -> void:
 	_pivot.rotation = _lean * 0.075+dash.pitch
 
 	if _layered: _animate_boss(delta)
-	var lift := clampf(-_pivot.position.y / 120.0, 0.0, 0.6)
-	_shadow.position = Vector2(_pivot.position.x, 8.0)
-	_shadow.scale = Vector2(rig_scale * (1.0 - lift * 0.4), rig_scale * (1.0 - lift * 0.3))
-	_shadow.modulate.a = 1.0 - lift * 0.5
+	_update_shadow()
 
 	for mat in _materials: mat.set_shader_parameter("time_sec", _time)
 	if _mat != null:

@@ -16,6 +16,8 @@ var vfx: InkVfxCanvas
 var cam: CameraRig
 var hitstop: HitstopController
 var slot_machine: SlotMachine
+var boss_drama: BossDrama
+var boss_fx: BossMechanicFx
 
 var beat_scorer: BeatScorer
 var synth_fx: SynthChoreographer
@@ -24,6 +26,9 @@ var card_fx: CardChoreographer
 
 var busy: bool = false
 var _accel: float = 1.0
+var _pending_parts := {}
+var _staged_ids: Array = []
+var _flights := {}
 
 func _ready() -> void:
 	beat_scorer = BeatScorer.new()
@@ -43,7 +48,13 @@ func bind_refs(p_stage: InkStage, p_beast: BeastRig, p_enemy: EnemyRig, p_vfx: I
 	cam = p_cam
 	hitstop = p_hitstop
 	slot_machine = p_slot
-	slot_machine.drum_stopped.connect(beast.trigger_assemble)
+	slot_machine.drum_stopped.connect(_launch_part)
+	boss_fx = BossMechanicFx.new()
+	boss_fx.actor = enemy
+	boss_fx.machine = slot_machine
+	boss_fx.cam = cam
+	boss_fx.vfx = vfx
+	vfx._ui.add_child(boss_fx)
 
 	beat_scorer.vfx = vfx
 	beat_scorer.cam = cam
@@ -81,7 +92,10 @@ func bind_refs(p_stage: InkStage, p_beast: BeastRig, p_enemy: EnemyRig, p_vfx: I
 
 func accelerate() -> void:
 	_accel = 3.0
+	if boss_fx.visible: boss_fx.skip()
 	slot_machine.accelerate_spin()
+	for tw: Tween in _flights.values():
+		if tw.is_valid(): tw.set_speed_scale(3.25)
 	beat_scorer.set_accel(_accel)
 	synth_fx.set_accel(_accel)
 	attack_fx.set_accel(_accel)
@@ -104,8 +118,13 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 	var spd := maxf(0.5, float(SaveManager.prefs.get("speed", 1.0)))
 
 	# A single play can contain several spins. Each one has its own land events.
-	var before: Dictionary = slot_machine._state.get("captive",{})
+	var prior := slot_machine._state
+	var before: Dictionary = prior.get("captive",{})
+	var shown_seals := {}
+	var eid: String = final_state.enemyId
+	var daylight: bool = prior.get("daylight",false)
 	var spinning_axes: Array = []
+	var first: bool = slot_machine._state.get("phase") == "initial" and int(slot_machine._state.get("turn",1)) == 1
 	var refreshed := false
 	var i := 0
 	while i < events.size():
@@ -114,6 +133,10 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 		var eff_spd := maxf(0.5, spd * _accel)
 		match etype:
 			"spin":
+				if eid == "zhuyin":
+					daylight = not daylight
+					slot_machine.flip_daylight(daylight,eff_spd)
+					stage.set_eclipse(true,daylight,0. if boss_fx.is_quick(eff_spd) else .25/eff_spd)
 				cam.push_depth(6.,Vector2.DOWN)
 				var suspense := -1 if ev.get("suspense") == null else int(ev["suspense"])
 				if suspense >= 0:
@@ -124,7 +147,15 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 					if stage != null: stage.set_dim(0.22, 0.16 / eff_spd)
 				spinning_axes = ev["reels"].duplicate()
 				var stops := _stops(events,i,final_state["reels"])
+				var targets := {}
+				for axis in stops:
+					targets[axis] = final_state.reels[axis].slots[stops[axis]].partId
+				_plan_assembly(targets,final_state.reels,first)
+				first = false
 				await slot_machine.play_spin_anim(spinning_axes,suspense,eff_spd,stops)
+				# A free opening lock can leave a visible axis without a stop signal.
+				for axis in _pending_parts.keys(): _launch_part(axis)
+				await _finish_assembly()
 				if suspense >= 0:
 					AudioDirector.set_suspense_duck(false)
 					if beast != null: beast.set_mood(false, false)
@@ -135,7 +166,12 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 					spinning_axes.erase(r_idx)
 				else:
 					AudioDirector.play_sfx("land",.94+r_idx*.06,.02)
-					beast.trigger_assemble(r_idx)
+					var reel: Dictionary = final_state.reels[r_idx]
+					var stop := _stop_for(reel,ev.partId)
+					slot_machine.show_landing(r_idx,stop)
+					_plan_assembly({r_idx:ev.partId},final_state.reels,false)
+					_launch_part(r_idx)
+					await _finish_assembly()
 				if int(ev.get("slip",0)) != 0:
 					slot_machine.trigger_slip_sparks(r_idx)
 			"lock":
@@ -146,17 +182,29 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 					await get_tree().create_timer(.14).timeout
 			"card":
 				await card_fx.play_card(ev, spd)
+				if eid == "xingtian" and DataDB.base_card_id(ev.cardId) == "repair":
+					await boss_fx.play_cue(eid,final_state,"repair",spd*_accel)
+			"charm":
+				await boss_fx.play_cue(eid,final_state,"charm",eff_spd,int(ev.reel))
 			"highlight":
 				var items: Array = ev.get("items", [])
 				var prev := ShanhaiResolution.preview(final_state) if str(final_state.get("phase", "")) == "modify" else {}
+				# Give the final joint a visible snap before replacing the rig with a spirit portrait.
+				if (prev.get("formation",{}).get("kind") == "spirit" and beast._part_snap_t.max() > .06
+						and vfx.quality and not SaveManager.prefs.simple and eff_spd < 3.):
+					await get_tree().create_timer(.1/eff_spd).timeout
 				if not refreshed: ui_refresh_requested.emit(final_state)
 				refreshed = true
 				await synth_fx.play_highlight(final_state, prev, items, spd)
 			"seal":
 				var txt := str(ev.get("text", ""))
-				if final_state.get("enemyId") == "taotie" and enemy._layered and txt in ["吞槽","归还"]:
-					var axis := _captive_axis(before,final_state,events,txt)
-					play_seal(txt,axis,eff_spd)
+				if eid == "taotie" and txt in ["吞槽","归还"] and not shown_seals.has(txt):
+					shown_seals[txt] = true
+					for axis in _captive_axes(before,final_state,txt): play_seal(txt,axis,eff_spd)
+				if eid == "gonggong" and txt == "天倾":
+					await boss_fx.play_cue(eid,final_state,"reverse",eff_spd)
+					i += 1
+					continue
 				if txt != "" and vfx != null:
 					vfx.spawn_stamp_banner(Vector2(960, 200), txt, InkTheme.CINNABAR, 48, 0.62 / eff_spd)
 					AudioDirector.play_sfx("seal", 1.0, 0.03, 1.0)
@@ -170,18 +218,23 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 			"strike":
 				var res: Dictionary = ev.get("result", {})
 				var lineup: Dictionary = ev.get("lineup", {})
+				if eid == "dijiang" and prior.reels[0].blinded: slot_machine.sweep_veil(0.)
+				if eid == "luwu" and res.get("lawMet",false):
+					await boss_fx.play_cue(eid,final_state,"law",eff_spd)
+				if eid == "qiongqi" and slot_machine._verdict:
+					await boss_fx.play_cue(eid,final_state,"verdict",eff_spd)
 				await beat_scorer.play_steps(res, spd)
 				await attack_fx.play_player_strike(final_state, res, lineup, spd)
 			"enemy":
 				await attack_fx.play_enemy_hit(str(final_state.get("enemyId", "")), int(ev.get("damage", 0)), int(ev.get("blocked", 0)), str(ev.get("name", "")), spd)
 			"stage":
-				if vfx != null:
-					vfx.trigger_impact_frame(vfx.to_local(enemy.get_hit_center_world()))
-					vfx.spawn_stamp_banner(Vector2(960, 250), "二阶显现", InkTheme.CINNABAR, 62, 0.9 / eff_spd)
-				if cam != null:
-					cam.add_trauma(0.55)
 				AudioDirector.play_sfx("stage", 1.0, 0.01, 2.5)
-				await get_tree().create_timer(0.42 / eff_spd).timeout
+				var skipped := false
+				if not boss_fx.is_quick(eff_spd) and final_state.stage == 2:
+					boss_drama.show_boss(eid,true,1.12/eff_spd,enemy)
+					await boss_drama.finished
+					skipped = boss_drama.skipped
+				await boss_fx.play_cue(eid,final_state,"armor" if eid=="xingtian" else "mirror",eff_spd,-1,skipped)
 			"revive":
 				if vfx != null and beast != null:
 					vfx.spawn_spirit_array(beast.position, "baize", "metal", 230.0, 0.85 / eff_spd)
@@ -202,6 +255,7 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 				await get_tree().create_timer(0.10 / eff_spd).timeout
 			"turn":
 				card_fx.gather_kind = ""
+				await boss_fx.play_turn(prior,final_state,eff_spd)
 				if not refreshed: ui_refresh_requested.emit(final_state)
 				refreshed = true
 				await get_tree().create_timer(0.08 / eff_spd).timeout
@@ -213,6 +267,55 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 	if not refreshed: ui_refresh_requested.emit(final_state)
 	playback_finished.emit(final_state)
 
+# Snapshot the displayed lineup per spin, including intermediate passes of a multi-spin card.
+func _plan_assembly(targets: Dictionary, reels: Array, first: bool) -> void:
+	_staged_ids = beast._part_ids.duplicate()
+	for axis in mini(reels.size(),_staged_ids.size()):
+		var r: Dictionary = reels[axis]
+		if not r.unlocked or r.brokenTurns > 0 or r.get("blinded",false): continue
+		var old: String = _staged_ids[axis]
+		var id: String = targets.get(axis,old)
+		if not first and id == old: continue
+		_staged_ids[axis] = id
+		_pending_parts[axis] = id
+
+func _launch_part(axis: int) -> void:
+	if not _pending_parts.has(axis): return
+	if not _staged_ids.is_empty():
+		for pending in _pending_parts: beast.set_part_assembling(pending,true)
+		# Assemble ordinary parts first. The UI refresh promotes them to a whole spirit.
+		beast.set_lineup(_staged_ids,"",beast._broken_head,beast._blinded,beast._wild_flags,beast._shield_val,beast._broken_axes)
+		_staged_ids.clear()
+	var id: String = _pending_parts[axis]
+	_pending_parts.erase(axis)
+	var world := slot_machine.get_reel_window_center_world(axis)
+	var socket := beast.get_part_socket_world.bind(axis)
+	var rate := maxf(.5,float(SaveManager.prefs.speed)*_accel)
+	var fast: bool = SaveManager.prefs.simple or not vfx.quality or rate >= 3.
+	var duration := .08 if fast else (.19 if vfx.quality == InkDepth.Quality.LOW else .26)/rate
+	_flights[axis] = vfx.spawn_part_flight(id,world,socket.call(),DataDB.parts[id].element,duration,_arrive.bind(axis),socket)
+
+func _arrive(axis: int) -> void:
+	_flights.erase(axis)
+	beast.snap_part_in(axis)
+	var at := vfx.to_local(beast.get_part_socket_world(axis))
+	if vfx.quality and not SaveManager.prefs.simple:
+		vfx.spawn_ink_splatter(at,"metal",9 if vfx.quality > 1 else 4,.43,at.y+76)
+	else: vfx.spawn_star(at,"metal",24.)
+	var cue := "assemble_snap" if ResourceLoader.exists("res://assets/audio/sfx/assemble_snap.wav") else "beat_part"
+	AudioDirector.play_sfx(cue,1.+axis*.06,.012,-3.)
+
+func _finish_assembly() -> void:
+	while not _flights.is_empty():
+		await get_tree().process_frame
+
+static func _stop_for(reel: Dictionary, id: String) -> int:
+	var stop := int(reel.currentIndex)
+	if reel.slots[stop].partId != id:
+		for k in reel.slots.size():
+			if reel.slots[k].partId == id: return k
+	return stop
+
 func _stops(events: Array, start: int, reels: Array) -> Dictionary:
 	var stops := {}
 	for j in range(start+1,events.size()):
@@ -220,42 +323,37 @@ func _stops(events: Array, start: int, reels: Array) -> Dictionary:
 		if event["type"] == "spin": break
 		if event["type"] != "land": continue
 		var index := int(event["reel"])
-		var r: Dictionary = reels[index]
-		var slots: Array = r["slots"]
-		var stop := int(r["currentIndex"])
-		if slots[stop]["partId"] != event["partId"]:
-			for k in slots.size():
-				if slots[k]["partId"] == event["partId"]:
-					stop = k
-					break
-		stops[index] = stop
+		stops[index] = _stop_for(reels[index],event.partId)
 	return stops
 
-# A seal has no axis. Do not guess the order of several changes in one resolution.
+# Seals lack axes. Animate simultaneous UID changes together instead of guessing event order.
+static func _captive_axes(before: Dictionary, after: Dictionary, text: String) -> Array[int]:
+	var axes: Array[int] = []
+	var current: Dictionary = after.get("captive",{})
+	for i in after.reels.size():
+		for slot in after.reels[i].slots:
+			var uid := str(slot.uid)
+			if before.has(uid) != current.has(uid) and current.has(uid) == (text=="吞槽"):
+				axes.append(i)
+				break
+	return axes
+
 static func _captive_axis(before: Dictionary, after: Dictionary, events: Array, text: String) -> int:
 	var changes := 0
 	for event in events:
 		if event.type == "seal" and event.get("text") in ["吞槽","归还"]: changes += 1
 	if changes != 1: return -1
 	var current: Dictionary = after.get("captive",{})
-	var added := current.keys().filter(func(uid): return not before.has(uid))
-	var removed := before.keys().filter(func(uid): return not current.has(uid))
-	if added.size()+removed.size()!=1: return -1
-	var diff := added if text=="吞槽" else removed
-	if diff.is_empty(): return -1
-	var axis := -1
-	for i in after.reels.size():
-		for slot in after.reels[i].slots:
-			if str(slot.uid) != str(diff[0]): continue
-			if axis!=-1: return -1
-			axis = i
-	return axis
+	if current.keys().filter(func(uid): return not before.has(uid)).size() + before.keys().filter(func(uid): return not current.has(uid)).size() != 1: return -1
+	var axes := _captive_axes(before,after,text)
+	return axes[0] if axes.size()==1 else -1
 
 func play_seal(text: String, axis: int, rate: float) -> void:
-	if not enemy._layered or text not in ["吞槽","归还"]: return
+	if text not in ["吞槽","归还"]: return
 	var swallowing := text=="吞槽"
 	if swallowing: enemy.trigger_swallow(rate)
 	else: enemy.trigger_release(rate)
+	if SaveManager.prefs.simple or not vfx.quality: return
 	cam.focus_actor(vfx.to_local(enemy.get_socket_world("mouth")),.6)
 	var track := func(): return vfx.ui_point(enemy.get_socket_world("mouth"))
 	var mouth: Vector2 = track.call()
@@ -266,3 +364,5 @@ func play_seal(text: String, axis: int, rate: float) -> void:
 	if not swallowing: ribbon.reverse()
 	var follow := {"end" if swallowing else "start":track} if vfx.quality else {}
 	vfx.spawn_ribbon(ribbon,38.,"void",.116/rate,.01/rate,.105/rate,true,InkVfxCanvas.EffectPlane.UI,follow)
+	if axis >= 0 and not swallowing:
+		create_tween().tween_callback(vfx.spawn_ink_splatter.bind(source,"metal",12,.56,source.y+95.,InkVfxCanvas.EffectPlane.UI)).set_delay(.116/rate)

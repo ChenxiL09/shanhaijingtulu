@@ -34,6 +34,8 @@ var enemy: EnemyRig
 var vfx: InkVfxCanvas
 var director: EventDirector
 var boss_drama: BossDrama
+var boss_fx: BossMechanicFx
+var mechanism_btn: Button
 var settings_panel: SettingsPanel
 
 var ui_layer: CanvasLayer
@@ -60,6 +62,9 @@ var enemy_shd_lbl: Label
 var intent_panel: Control
 var intent_main_lbl: Label
 var intent_sub_lbl: Label
+var clash_tooltip: ClashTooltip
+var recipe_hint: Button
+var _near_recipes: Array = []
 var atk_badge: PanelContainer
 var atk_val_lbl: Label
 var shd_badge: PanelContainer
@@ -117,11 +122,21 @@ func _ready() -> void:
 		return vfx.ui_center(chip)
 	director.ui_refresh_requested.connect(func(st: Dictionary): _refresh_all(st))
 	director.playback_finished.connect(_on_playback_finished)
-	director.playback_started.connect(func(): tutorial_lbl.hide())
-	director.playback_finished.connect(func(_st: Dictionary): tutorial_lbl.show())
+	director.playback_started.connect(func():
+		tutorial_lbl.hide()
+		recipe_hint.hide()
+		clash_tooltip.hide())
+	director.playback_finished.connect(func(_st: Dictionary):
+		clash_tooltip.visible = clash_tooltip.pinned
+		tutorial_lbl.visible = not clash_tooltip.visible)
 
 	boss_drama = BossDrama.new()
 	add_child(boss_drama)
+	director.boss_drama = boss_drama
+	boss_fx = director.boss_fx
+	boss_fx.visibility_changed.connect(func():
+		atk_badge.get_parent().visible = not boss_fx.visible
+		tutorial_lbl.visible = not (boss_fx.visible or director.busy or clash_tooltip.visible))
 	settings_panel = SettingsPanel.new()
 	add_child(settings_panel)
 	settings_panel.graphics_changed.connect(_request_depth_settings)
@@ -133,8 +148,18 @@ func _ready() -> void:
 	AudioDirector.set_music("boss" if erank == "boss" else "battle", act, eid)
 
 	_refresh_all(state)
-	if erank == "boss" and not bool(payload.get("skip_intro", false)):
-		boss_drama.show_boss(eid, false, 1.9, enemy)
+	if eid in BossDrama.BOSS_RULE_TAGS and state.turn == 1 and state.phase == "initial" and not payload.get("skip_intro",false):
+		_opening(eid)
+
+func _opening(eid: String) -> void:
+	var speed := maxf(.5,float(SaveManager.prefs.speed))
+	var quick := boss_fx.is_quick(speed)
+	var timing: Dictionary = DataDB.depth_visuals.get("bossIntro",{})
+	var duration := minf(.5,timing.get("quick",.42)) if quick else float(timing.get("verse",1.65))/speed
+	if not quick and eid == "xingtian": slot_machine.set_axis_damaged(0,false,false)
+	boss_drama.show_boss(eid,false,duration)
+	await boss_drama.finished
+	await boss_fx.play_intro(eid,state,boss_drama.skipped or quick)
 
 func _request_depth_settings() -> void:
 	if director.busy:
@@ -150,6 +175,8 @@ func apply_depth_settings() -> void:
 	_depth.reset_window()
 	_depth_level = _depth.quality(SaveManager.prefs, depth_enabled, SaveManager.test_depth_quality)
 	vfx.quality = _depth_level if depth_features & InkDepth.Feature.EFFECTS else 0
+	hand_fan.set_depth_quality(vfx.quality)
+	clash_tooltip.diagram.pulse = vfx.quality > 0
 	cam_rig.effects_enabled = vfx.quality >= InkDepth.Quality.MEDIUM
 	for actor in [beast,enemy]:
 		actor.dash.quality = vfx.quality
@@ -186,6 +213,8 @@ func _on_view_changed(yaw: float, pitch: float, pan: Vector2) -> void:
 		enemy.set_view_angles(view.x,view.y)
 
 func _process(dt: float) -> void:
+	if recipe_hint.visible:
+		recipe_hint.modulate.a = 1. if SaveManager.prefs.simple or not vfx.quality else .9+.1*sin(cam_rig.time_sec*3.)
 	if not depth_features: return
 	if _depth_level > 0 and not SaveManager.prefs.simple:
 		var pointer := Vector2.ZERO
@@ -292,13 +321,29 @@ func _build_ui_layer() -> void:
 	enemy_hp_bar = _health_bar(foe,Rect2(207,14,350,26))
 	enemy_hp_lbl = InkTheme.label_at(foe,Rect2(209,3,346,46),"",22,InkTheme.IVORY,"heavy",4)
 	enemy_shd_lbl = InkTheme.label_at(foe,Rect2(560,3,106,45),"",20,InkTheme.JADE_HI,"bold")
+	mechanism_btn = Button.new()
+	mechanism_btn.position = Vector2(1125,70)
+	mechanism_btn.size = Vector2(91,46)
+	mechanism_btn.text = "机制"
+	InkTheme.style_button(mechanism_btn,"primary",19)
+	mechanism_btn.pressed.connect(_open_mechanism)
+	ui_layer.add_child(mechanism_btn)
 	intent_panel = _Flag.new()
-	intent_panel.position = Vector2(1653,130)
-	intent_panel.size = Vector2(236,121)
+	intent_panel.position = Vector2(1598,130)
+	intent_panel.size = Vector2(304,121)
 	ui_layer.add_child(intent_panel)
-	intent_main_lbl = InkTheme.label_at(intent_panel,Rect2(8,13,220,34),"",22,Color("#381610"))
-	intent_sub_lbl = InkTheme.label_at(intent_panel,Rect2(9,72,218,32),"",18,InkTheme.IVORY,"bold",2)
+	intent_main_lbl = InkTheme.label_at(intent_panel,Rect2(30,11,244,34),"",22,Color("#381610"))
+	intent_sub_lbl = InkTheme.label_at(intent_panel,Rect2(16,72,272,32),"",16,InkTheme.IVORY,"bold",3)
+	InkTheme.label_at(intent_panel,Rect2(258,12,30,30),"？",21,InkTheme.CINNABAR_DEEP,"bold")
+	clash_tooltip = ClashTooltip.new()
+	clash_tooltip.z_index = 35
+	ui_layer.add_child(clash_tooltip)
+	clash_tooltip.bind_flag(intent_panel)
+	var at := Vector2((1920.-clash_tooltip.size.x)*.5, 66)
+	clash_tooltip.position = at.clamp(Vector2.ZERO, Vector2(1920,1080) - clash_tooltip.size)
 	tutorial_lbl = InkTheme.label_at(ui_layer,Rect2(642,300,636,40),"",18,InkTheme.IVORY,"bold",5)
+	clash_tooltip.visibility_changed.connect(func():
+		tutorial_lbl.visible = not clash_tooltip.visible and not director.busy)
 	var badge_row := HBoxContainer.new()
 	badge_row.position = Vector2(661,356)
 	badge_row.size = Vector2(598,76)
@@ -323,6 +368,13 @@ func _build_ui_layer() -> void:
 	slot_machine.guide_requested.connect(_open_recipe_guide)
 	slot_machine.machine_info_requested.connect(_open_machine_info)
 	ui_layer.add_child(slot_machine)
+	recipe_hint = Button.new()
+	recipe_hint.position = slot_machine.position + Vector2(1160, 5)
+	recipe_hint.size = Vector2(462, 38)
+	InkTheme.style_button(recipe_hint,"secondary",16)
+	recipe_hint.pressed.connect(_open_recipe_guide)
+	recipe_hint.hide()
+	ui_layer.add_child(recipe_hint)
 
 	# Band 4: Left Piles & Undo | Center HandFan | Right Attack CTA Dock
 	var piles := VBoxContainer.new()
@@ -343,6 +395,7 @@ func _build_ui_layer() -> void:
 
 	hand_fan = HandFan.new()
 	hand_fan.reel_at = slot_machine.reel_at
+	hand_fan.reel_center = slot_machine.get_reel_center_viewport
 	hand_fan.position = Vector2(162, 792)
 	hand_fan.card_play_requested.connect(_on_card_play)
 	hand_fan.arm_changed.connect(func(armed: bool, legal: Array): slot_machine.set_card_target_mode(armed, legal))
@@ -471,9 +524,10 @@ func _refresh_all(st: Dictionary) -> void:
 
 	player_shd_lbl.text = ("护盾 %d" % int(state.get("shield", 0))) if int(state.get("shield", 0)) > 0 else ""
 
-	var e_el := str(DataDB.weakness.get(eid, "fire"))
+	var e_el := ShanhaiClash.element_at(state)
 	enemy.set_enemy(eid, int(state.get("enemyShield", 0)), e_el, false)
-	enemy_name_lbl.text = str(edef.get("name", eid)) + (" · 二阶" if int(state.get("stage", 1)) > 1 else "")
+	enemy_name_lbl.text = str(edef.get("name", eid)) + [""," · 二阶"," · 三阶"][int(state.get("stage",1))-1]
+	mechanism_btn.visible = eid in BossDrama.BOSS_RULE_TAGS
 	enemy_hp_bar.set_hp(float(state["enemyHp"]),float(state["enemyMaxHp"]))
 	enemy_hp_lbl.text = "%d/%d" % [int(state.get("enemyHp", 0)), int(state.get("enemyMaxHp", 100))]
 	enemy_shd_lbl.text = ("甲 %d" % int(state.get("enemyShield", 0))) if int(state.get("enemyShield", 0)) > 0 else ""
@@ -481,11 +535,16 @@ func _refresh_all(st: Dictionary) -> void:
 	var intent: Dictionary = state.get("intent", {})
 	var ia := int(intent.get("attack", 0))
 	var ish := int(intent.get("shield", 0))
-	var weak_el := str(preview.get("clash", {}).get("weakTo", DataDB.weakness.get(eid, ""))) if not preview.is_empty() else str(DataDB.weakness.get(eid, ""))
 	intent_main_lbl.text = str(intent.get("name","蓄势"))
 	intent_panel.set("values", Vector2i(ia,ish))
 	intent_panel.queue_redraw()
-	intent_sub_lbl.text = ( "破招 · " + str(DataDB.element_names.get(weak_el, weak_el))) if weak_el != "" else ""
+	clash_tooltip.refresh(state, preview.get("clash", {}), intent_sub_lbl)
+	_near_recipes = near_recipes(state) if not preview.is_empty() else []
+	recipe_hint.visible = not _near_recipes.is_empty()
+	if recipe_hint.visible:
+		var first: Dictionary = _near_recipes[0]
+		var extra := " (+%d)" % (_near_recipes.size()-1) if _near_recipes.size() > 1 else ""
+		recipe_hint.text = "听牌：差【%s轴·%s】成真灵「%s」%s" % [DataDB.axis_names[first.missingAxis], first.missingPartNames[0], first.name, extra]
 
 	# Center kinetic scoring badges
 	if not preview.is_empty():
@@ -539,6 +598,7 @@ func _refresh_all(st: Dictionary) -> void:
 	hand_fan.update_state(state)
 
 func _dispatch(action: Dictionary) -> void:
+	if boss_drama.visible or boss_fx.visible or _modal_root != null: return
 	if director.busy:
 		director.accelerate()
 		return
@@ -596,6 +656,10 @@ func _on_playback_finished(st: Dictionary) -> void:
 		_open_result_modal(false)
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if boss_drama.visible or boss_fx.visible: return
+	if _modal_root != null:
+		if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE: _close_modal()
+		return
 	if ev is InputEventMouseButton and ev.pressed and director.busy:
 		director.accelerate()
 		return
@@ -606,10 +670,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER: _on_attack()
 		KEY_Z: _on_undo()
 		KEY_ESCAPE:
-			if hand_fan.get_armed_index() >= 0:
+			if clash_tooltip.visible:
+				clash_tooltip.pinned = false
+				clash_tooltip.hide()
+			elif hand_fan.get_armed_index() >= 0 or hand_fan._popup_active:
 				hand_fan.cancel_arm()
-			elif _modal_root != null:
-				_close_modal()
 			else:
 				settings_panel.open()
 		_:
@@ -631,7 +696,11 @@ func _cycle_speed() -> void:
 
 func _open_modal(title_txt: String, body: Control, w: float = 760.0, h: float = 520.0) -> void:
 	_close_modal()
+	clash_tooltip.pinned = false
+	clash_tooltip.hide()
+	hand_fan.cancel_arm()
 	_modal_root = Control.new()
+	_modal_root.z_index = 60
 	_modal_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	ui_layer.add_child(_modal_root)
@@ -670,6 +739,49 @@ func _close_modal() -> void:
 		_modal_root.queue_free()
 		_modal_root = null
 
+static func near_recipes(st: Dictionary) -> Array:
+	var trio: Array = st.get("reels", []).slice(0,3)
+	if trio.size() < 3 or trio.any(func(r): return r.get("blinded",false)): return []
+	var hits := []
+	for rid in DataDB.recipe_order:
+		if ShanhaiEvaluator.matches_recipe(trio, rid): continue
+		var recipe: Dictionary = DataDB.recipes[rid]
+		for i in 3:
+			var reel: Dictionary = trio[i]
+			if not reel.unlocked or reel.brokenTurns > 0: continue
+			var accepted: Array = recipe.requiredPartIds[reel.axis]
+			var names: Array[String] = []
+			var candidate := trio.duplicate()
+			candidate[i] = reel.duplicate()
+			for j in reel.slots.size():
+				var slot: Dictionary = reel.slots[j]
+				if j == reel.currentIndex or slot.get("tempDisabledTurns",0) != 0: continue
+				var part: Dictionary = DataDB.parts[slot.partId]
+				if slot.partId not in accepted and part.get("parentId","") not in accepted: continue
+				# Validate the other two axes and the single wild allowance in the evaluator.
+				candidate[i].currentIndex = j
+				if ShanhaiEvaluator.matches_recipe(candidate, rid) and part.name not in names:
+					names.append(part.name)
+			if not names.is_empty():
+				hits.append({"recipeId":rid, "name":recipe.name, "missingAxis":reel.axis, "missingPartNames":names})
+				break
+	hits.sort_custom(func(a,b):
+		var diff := float(DataDB.recipes[a.recipeId].baseMult) - float(DataDB.recipes[b.recipeId].baseMult)
+		if diff == 0.: return DataDB.recipe_order.find(a.recipeId) < DataDB.recipe_order.find(b.recipeId)
+		return diff > 0.)
+	return hits
+
+func _recipe_payload() -> Dictionary:
+	var owned := {}
+	for reel in state.reels:
+		if not reel.unlocked: continue
+		for slot in reel.slots:
+			if slot.get("tempDisabledTurns",0) > 0: continue
+			owned[slot.partId] = true
+			var parent := str(DataDB.parts[slot.partId].get("parentId",""))
+			if parent != "": owned[parent] = true
+	return {"owned_parts":owned, "focus_recipe":_near_recipes[0].recipeId if _near_recipes else ""}
+
 func _open_recipe_guide() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(880, 500)
@@ -677,16 +789,19 @@ func _open_recipe_guide() -> void:
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
-	for rid in DataDB.recipe_order:
+	var payload := _recipe_payload()
+	for row in CodexScene.recipe_rows(payload):
+		var rid: String = row.id
 		var r: Dictionary = DataDB.recipes[rid]
 		var box := PanelContainer.new()
 		box.custom_minimum_size = Vector2(420, 82)
-		box.add_theme_stylebox_override("panel", InkTheme.box(Color("#232934"), InkTheme.BRONZE, 2, 10, 0, Color.TRANSPARENT, 12, 8))
+		box.add_theme_stylebox_override("panel", InkTheme.box(Color("#195449") if row.focus else Color("#232934"), InkTheme.BRONZE, 2, 10, 0, Color.TRANSPARENT, 12, 8))
 		var v := VBoxContainer.new()
 		var n := Label.new()
-		n.text = "%s「%s」" % [str(r.get("name", rid)), str(r.get("sealText", ""))]
+		n.text = r.name + "　" + row.status
 		InkTheme.apply_label(n, 22, InkTheme.AMBER_HI, "serif")
 		v.add_child(n)
+		v.add_child(CodexScene.recipe_line(rid, payload.owned_parts, 15))
 		var d := Label.new()
 		d.text = str(r.get("description", r.get("hint", "")))
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -706,8 +821,40 @@ func _open_machine_info() -> void:
 	InkTheme.apply_label(l, 22, InkTheme.PAPER_WARM, "serif")
 	_open_modal("机关匣铭文", l, 620, 340)
 
+func _open_mechanism() -> void:
+	var id: String = state.enemyId
+	var data: Dictionary = DataDB.enemies[id]
+	var lines := PackedStringArray([data.description])
+	match id:
+		"xingtian": lines.append("修复牌可提前接回首轴。一阶每逢第 4、8… 回合结算将再断首一回合，双克可阻。")
+		"qiongqi": lines.append("祥瑞指夫诸和应龙。混成或带诡异部位时优先判恶。")
+		"luwu": lines.append("天律每回合更换。首、躯、尾依次相生，或本次造化护盾达到 60，按机台显示的当回合律令判定。")
+		"gonggong": lines.append("从最后一根已解锁的轴开始，逐轴倒推。反转顺序的灵牌可以把次序翻回。")
+		"chaos":
+			if not state.get("campaign",false):
+				lines[0] = "闭窍时古方基础倍率减半，自创真灵伤害 ×1.3。开镜后再用已记录古方，普通伤害只剩两成并反伤 12，双克可破。"
+			lines.append("开镜后复制造化轮。试炼 12 起可入双镜，取两次镜映中伤害较高者。")
+			var names := PackedStringArray()
+			for rid in state.get("memorized",[]): names.append(DataDB.recipes[rid].name)
+			if names: lines.append("已记录　"+"、".join(names))
+		"dijiang": lines.append("偶数回合蔽轮，出击后散去。轮窗边缘微光对应当前停位的五行。")
+		"fox": lines.append("奇数回合拨 +1 格，偶数回合拨 −1 格。白泽免疫魅惑。")
+	var hint := ShanhaiPressure.pressure_hint(state)
+	if hint: lines.append("本回合　"+hint)
+	var body := Label.new()
+	body.text = "\n\n".join(lines)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	InkTheme.apply_label(body,22,InkTheme.PAPER_WARM,"serif")
+	_open_modal("%s · %s" % [data.name,data.title],body,820,408)
+
 func _open_codex_overlay() -> void:
-	SceneRouter.goto_scene("res://scenes/ui/codex_scene.tscn", {"return_scene": "res://scenes/battle/battle_scene.tscn", "journey": journey})
+	if director.busy: return
+	var payload := _recipe_payload()
+	payload.return_scene = "res://scenes/battle/battle_scene.tscn"
+	payload.skip_intro = true
+	if journey.is_empty(): payload.battle = state
+	else: payload.journey = journey
+	SceneRouter.goto_scene("res://scenes/ui/codex_scene.tscn", payload)
 
 func _open_promote_modal() -> void:
 	var pid := str(state["pendingSpecies"])
@@ -744,6 +891,12 @@ func _open_result_modal(won: bool) -> void:
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	InkTheme.apply_label(msg, 28, InkTheme.AMBER_HI if won else InkTheme.CINNABAR_HI, "serif")
 	body.add_child(msg)
+	if won and state.enemyId in DataDB.boss_verses:
+		var farewell := Label.new()
+		farewell.text = BossDrama.verse(state.enemyId,"fall")
+		farewell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		InkTheme.apply_label(farewell,23,InkTheme.PAPER_WARM,"serif")
+		body.add_child(farewell)
 
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -847,12 +1000,14 @@ class _Health extends Control:
 class _Flag extends Control:
 	var values: Vector2i
 	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0., Vector2(size.x/236., 1.))
 		var corners := PackedVector2Array([Vector2(6,6),Vector2(230,6),Vector2(219,115),Vector2(118,105),Vector2(18,115)])
 		draw_colored_polygon(corners,Color("#91261B"))
 		draw_polyline(corners,Color("#291714"),5,true)
 		draw_colored_polygon(PackedVector2Array([Vector2(9,8),Vector2(227,8),Vector2(219,72),Vector2(173,70),Vector2(95,75),Vector2(17,71)]),Color("#F6E3BB"))
 		draw_line(Vector2(0,5),Vector2(236,5),Color("#362114"),10)
 		draw_line(Vector2(2,3),Vector2(234,3),InkTheme.GILT,3)
+		draw_set_transform(Vector2((size.x-236.)*.5, 0))
 		var ink := Color("#902818")
 		draw_line(Vector2(46,63),Vector2(55,54),ink,4)
 		draw_line(Vector2(42,54),Vector2(54,66),ink,3)

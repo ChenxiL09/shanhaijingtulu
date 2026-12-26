@@ -6,6 +6,7 @@ var quality := 0
 var _rear := Node2D.new()
 var _main := Node2D.new()
 var _front := Node2D.new()
+var _flights := Node2D.new()
 var _impact_at := Vector2.ZERO
 var _shock_at := Vector2.ZERO
 static var _white: ImageTexture
@@ -24,6 +25,11 @@ func _ready() -> void:
 	for node in [_rear,_main,_front]: add_child(node)
 	_main.z_index = 2
 	_front.z_index = 45
+	# The opaque cabinet is on canvas 10. Bridge the front effects over it, below scoring (12).
+	var bridge := CanvasLayer.new()
+	bridge.layer = 11
+	_front.add_child(bridge)
+	bridge.add_child(_flights)
 	_rng.seed = 829
 	var layer := CanvasLayer.new()
 	layer.layer = 5
@@ -211,10 +217,11 @@ func _array_half(at: Vector2, motif: String, element: String, radius: float, dur
 	tw.tween_property(seal,"modulate:a",0.,dur*.24)
 	tw.tween_callback(seal.queue_free)
 
-func spawn_stamp_banner(pos: Vector2, text: String, col: Color, size_px: int = 58, dur: float = .75, plane := EffectPlane.FRONT) -> void:
+func spawn_stamp_banner(pos: Vector2, text: String, col: Color, size_px: int = 58, dur: float = .75, plane := EffectPlane.FRONT, trace_text := "") -> void:
 	var banner := _Scroll.new()
 	banner.position = pos
 	banner.word = text
+	banner.trace = trace_text
 	banner.ink = col
 	banner.px = mini(size_px,floori(660./maxi(1,text.length())))
 	banner.rotation = -.052
@@ -226,6 +233,48 @@ func spawn_stamp_banner(pos: Vector2, text: String, col: Color, size_px: int = 5
 	tw.tween_property(banner,"modulate:a",0.,dur*.27)
 	tw.parallel().tween_property(banner,"position:y",pos.y-18.,dur*.27)
 	tw.tween_callback(banner.queue_free)
+
+func spawn_part_flight(part_id: String, reel_world: Vector2, socket_world: Vector2, element: String,
+		duration: float, on_arrive: Callable, follow_socket := Callable()) -> Tween:
+	var start := InkDepth.between(self,_flights,to_local(reel_world))
+	var end := InkDepth.between(self,_flights,to_local(socket_world))
+	var lite: bool = duration <= .081 or quality == InkDepth.Quality.OFF or SaveManager.prefs.simple
+	var lift := 24. if lite else (78. if quality == InkDepth.Quality.LOW else clampf(absf(end.x-start.x)*.15,110.,170.))
+	var flight := Sprite2D.new()
+	flight.texture = DataDB.part_texture(part_id)
+	flight.position = start
+	var unit := 1.
+	if flight.texture:
+		var dims := flight.texture.get_size()
+		unit = minf(194./dims.x,166./dims.y)
+		var shade := Sprite2D.new()
+		shade.texture = flight.texture
+		shade.position = Vector2(5,8)/unit
+		shade.modulate = Color(.04,.023,.01,.65)
+		shade.show_behind_parent = true
+		flight.add_child(shade)
+	var target := func() -> Vector2:
+		if follow_socket.is_valid(): return InkDepth.between(self,_flights,to_local(follow_socket.call()))
+		return end
+	var ribbon: Polygon2D
+	if not lite:
+		var path := arc(start,end,(start+end)*.5-Vector2(0,lift*2.))
+		ribbon = spawn_ribbon(path,23.,element,duration,0.,.08,false,EffectPlane.FRONT,{"end":target})
+		ribbon.reparent(_flights,false)
+	_flights.add_child(flight)
+	flight.scale = Vector2.ONE*unit*.52
+	var tw := flight.create_tween()
+	tw.tween_method(func(u: float):
+		var rise := sin(PI*u)
+		flight.position = start.lerp(target.call(),u) - Vector2(0,4.*lift*u*(1.-u))
+		flight.rotation = signf(end.x-start.x)*.28*rise
+		flight.scale = Vector2.ONE*unit*(lerpf(.52,.70,u)+.34*rise)
+	,0.,1.,duration)
+	tw.tween_callback(func():
+		flight.queue_free()
+		if is_instance_valid(ribbon) and ribbon.material.get_shader_parameter("progress") < 1.: ribbon.queue_free()
+		if on_arrive.is_valid(): on_arrive.call())
+	return tw
 
 func spawn_orb_arc(start: Vector2, end: Vector2, el: String, dur: float = .26, lift: float = 105.,
 		plane := EffectPlane.UI, follow := {}) -> void:
@@ -328,12 +377,20 @@ class _Star extends Node2D:
 
 class _Scroll extends Node2D:
 	var word: String
+	var trace: String
 	var px: int
 	var ink: Color
 	func _draw() -> void:
 		var width := InkTheme.font_brush().get_string_size(word,0,-1,px).x
 		var w := width*.5+px*.92
 		var h := px*.71
+		if not trace.is_empty():
+			var f := InkTheme.font_serif_bold()
+			var font_px := mini(22, floori(754./trace.length()))
+			var span := f.get_string_size(trace, 0, -1, font_px).x
+			var rect := Rect2(-span*.5-22,h+12,span+44,40)
+			draw_style_box(InkTheme.box(Color("#182522"),InkTheme.GILT,2,8),rect)
+			draw_string(f,rect.position+Vector2(0,28),trace,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,font_px,InkTheme.AMBER_HI)
 		for side in [-1.,1.]:
 			for i in 32:
 				var y: float = side*h*i/32.

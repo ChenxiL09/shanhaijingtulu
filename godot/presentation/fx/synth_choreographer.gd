@@ -15,7 +15,7 @@ var _accel := 1.
 func set_accel(value: float) -> void:
 	_accel = value
 
-func play_highlight(state: Dictionary, preview: Dictionary, items: Array, speed: float = 1.) -> void:
+func play_highlight(state: Dictionary, preview: Dictionary, items: Array, speed: float = 1., trace_text: String = "") -> void:
 	var rate := speed*_accel
 	var grade := ShanhaiHighlights.grade(state,preview)
 	var form: Dictionary = preview.get("formation",{})
@@ -38,9 +38,6 @@ func play_highlight(state: Dictionary, preview: Dictionary, items: Array, speed:
 			seen.append(index)
 			var p: Vector2 = get_reel_pos.call(int(index))
 			vfx.spawn_star(p,el,32,true)
-			if not simple:
-				var socket := func(): return vfx.ui_point(beast.get_socket_world("chest"))
-				vfx.fly_to(p,socket,el,.23/rate,125.)
 	if grade<=1: return
 	if grade==2:
 		vfx.spawn_spirit_array(beast.position,kind,"jade",181.,.46/rate)
@@ -57,11 +54,43 @@ func play_highlight(state: Dictionary, preview: Dictionary, items: Array, speed:
 		vfx.trigger_impact_frame(vfx.to_local(beast.get_socket_world("chest")))
 		hitstop.trigger(.065)
 		await get_tree().create_timer(.075).timeout
-	summon(title,element,duration,spirit)
+	if trace_text.is_empty(): trace_text = formation_trace(state, form)
+	summon(title,element,duration,spirit,trace_text)
 	await get_tree().create_timer(duration*.83).timeout
 	stage.set_dim(0.,.2/rate)
 
-func summon(title: String, element: String, duration: float, spirit: bool) -> void:
+static func formation_trace(state: Dictionary, form: Dictionary) -> String:
+	if form.get("kind") not in ["spirit","pure","cycle","custom"]: return ""
+	var trio: Array = state.reels.slice(0,3)
+	if state.enemyId == "fox" and ShanhaiEvaluator.evaluate_formation(state).get("recipeId") != "baize":
+		var move := ShanhaiClash.fox_move(state)
+		if not move.prevented:
+			trio[move.reel] = trio[move.reel].duplicate()
+			trio[move.reel].currentIndex = move.slot
+	var names: Array[String] = []
+	var wild := false
+	for r in trio:
+		var p := ShanhaiEvaluator.current_part(r)
+		names.append(p.name)
+		var accepted: Array = DataDB.recipes.get(form.get("recipeId",""),{}).get("requiredPartIds",{}).get(r.axis,[])
+		if r.tempWildThisTurn and p.id not in accepted and p.get("parentId","") not in accepted: wild = true
+	var suffix := "（百搭代位）" if wild else ("（嫁接借效）" if trio[2].get("copiedEffectsFrom") == "head" else "")
+	if form.kind == "pure":
+		var kin: Array[String] = []
+		for key in form.pure: kin.append(DataDB.element_names.get(key,DataDB.genus_names.get(key,"")))
+		return "纯血共振：三轴皆为" + " · ".join(kin) + suffix
+	if form.kind == "cycle":
+		var cycle := ShanhaiEvaluator.CYCLE
+		for start in cycle.size():
+			var chain: Array[String] = []
+			for i in 3:
+				var el: String = cycle[(start+i)%5]
+				if not ShanhaiEvaluator.has_element(trio[i],el) and not ShanhaiMechanics.relay(state,trio[i],"omni_pattern",true): break
+				chain.append(DataDB.element_names[el])
+			if chain.size() == 3: return "五行相生：" + " → ".join(chain) + suffix
+	return ("古方触发：" if form.kind == "spirit" else "造化新种：") + " + ".join(names) + " → " + form.name + suffix
+
+func summon(title: String, element: String, duration: float, spirit: bool, trace_text: String = "") -> void:
 	var palette := InkTheme.elem_colors(element)
 	var at := InkDepth.between(beast,vfx,Vector2.ZERO)
 	var chest := vfx.to_local(beast.get_socket_world("chest"))
@@ -83,7 +112,7 @@ func summon(title: String, element: String, duration: float, spirit: bool) -> vo
 		var x := i*89.-177.
 		var p := at+Vector2(x,-16)
 		vfx.spawn_ribbon(vfx.arc(p,p+Vector2(73,-116.-i%2*109.),p-Vector2(85,87)),27.,element,.21*duration,.08*duration,.3*duration)
-	vfx.spawn_stamp_banner(Vector2(953,206),title,palette[1],115 if spirit else 71,duration)
+	vfx.spawn_stamp_banner(Vector2(953,206),title,palette[1],115 if spirit else 71,duration,InkVfxCanvas.EffectPlane.FRONT,trace_text)
 	vfx.trigger_shockwave(chest,318.,duration*.49)
 	beast.trigger_roar()
 	cam.add_trauma(.37)

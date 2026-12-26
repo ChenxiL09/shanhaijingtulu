@@ -17,6 +17,7 @@ var _bounce: PointLight2D
 var _spirit: PointLight2D
 var _flash: Tween
 var _shade: Tween
+var _eclipse: Tween
 var _motes: _Drift
 var _art: TextureRect
 var _dust: ColorRect
@@ -215,8 +216,15 @@ func set_act(volume: int) -> void:
 	_motes.volume = act
 	if changed: _rebuild_depth()
 
-func set_eclipse(zhuyin: bool, daylight: bool) -> void:
+func set_eclipse(zhuyin: bool, daylight: bool, duration := 0.) -> void:
+	if _eclipse: _eclipse.kill()
 	var value := 1.0 if zhuyin and not daylight else 0.0
+	if duration > 0.:
+		_eclipse = create_tween()
+		_eclipse.tween_method(_tint_sky,float(_paint.get_shader_parameter("eclipse")),value,duration).set_trans(Tween.TRANS_SINE)
+	else: _tint_sky(value)
+
+func _tint_sky(value: float) -> void:
 	_paint.set_shader_parameter("eclipse",value)
 	for layer in _depth_layers: layer.node.material.set_shader_parameter("eclipse",value)
 

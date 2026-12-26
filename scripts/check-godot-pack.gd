@@ -32,11 +32,30 @@ func _check() -> void:
 	ok = ok and beast._depth_meshes.size() == 5 and beast._smear_layer.get_child_count() == 4
 	for ghost in beast._smear_layer.get_children():
 		ok = ok and ghost.get_child_count() == 4 and ghost.material.shader != null
+	var effects = bs.vfx._ui
+	ok = ok and effects.get_children() == [bs.boss_fx]
 	bs.vfx.spawn_orb_arc(Vector2.ZERO,Vector2(192,130),"water")
-	ok = ok and bs.vfx._ui.get_child_count() == 2
+	ok = ok and effects.get_child_count()==3 and effects.get_child(1) is Polygon2D
+	ok = ok and effects.get_child(1).material.shader!=null and effects.get_child(2).radius==17
+	await create_timer(.55).timeout
+	ok = ok and effects.get_children() == [bs.boss_fx]
 	ok = ok and not FileAccess.file_exists("res://tests/golden_replays.json") and not ResourceLoader.exists("res://tests/depth_checks.tscn")
-	print("EMBEDDED PACK RESULT: ",ok)
 	bs.queue_free()
+	await process_frame
+	var page = load("res://scenes/journey/journey_scene.tscn").instantiate()
+	root.add_child(page)
+	var loaded := 0
+	for kind in ["rest","event","forge","altar","market"]:
+		for layer in ["icon","bg","fg"]:
+			var tex = page._landmark(kind,layer)
+			if tex != null and tex.get_size()==(Vector2(512,512) if layer=="icon" else Vector2(1280,460)):
+				loaded += 1
+	ok = ok and loaded==15 and page.ui_root.find_children("Standee","TextureRect",true,false).size()==10
+	var version = ProjectSettings.get_setting("application/config/version","")
+	print("EMBEDDED JOURNEY: ",version,", ",loaded,"/15 textures")
+	ok = ok and version=="2.2.0"
+	print("EMBEDDED PACK RESULT: ",ok)
+	page.queue_free()
 	for player in root.get_node("AudioDirector").get_children():
 		if player is AudioStreamPlayer:
 			player.stop()

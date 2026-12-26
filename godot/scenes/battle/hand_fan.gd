@@ -11,7 +11,7 @@ const FAN_H := 282.0
 const CARD_W := 150.0
 const CARD_H := 210.0
 
-const FOIL := preload("res://shaders/card_foil_tilt.gdshader")
+var _quality := 0
 var _card_nodes: Array = [] # Array of Dictionary
 var _state: Dictionary = {}
 var _hovered_idx: int = -1
@@ -21,9 +21,9 @@ var _drag_pos: Vector2 = Vector2.ZERO
 var _aim_layer: _AimCurveLayer
 var _popup: PanelContainer
 var _popup_active: bool = false
-var _time: float = 0.0
 var _forced := -1
 var reel_at: Callable
+var reel_center: Callable
 var _width := CARD_W
 
 func _ready() -> void:
@@ -59,7 +59,7 @@ func get_armed_index() -> int:
 	return _armed_idx
 
 func resolve_armed_on_reel(reel_idx: int) -> void:
-	if _armed_idx < 0:
+	if _armed_idx < 0 or reel_idx < 0 or reel_idx >= _state.reels.size() or not ShanhaiEvaluator.is_available(_state.reels[reel_idx]):
 		return
 	var hand: Array = _state.get("hand", [])
 	if _armed_idx >= hand.size():
@@ -102,34 +102,29 @@ func _rebuild_cards() -> void:
 
 	for i in range(n):
 		var raw_id := str(hand[i])
-		var cdef: Dictionary = DataDB.cards.get(raw_id, {})
 		var cost := ShanhaiControls.card_cost(_state, i)
-		var is_upg := raw_id.ends_with("+")
-		var rarity := str(cdef.get("rarity", "common"))
 		var can_stitch := (phase == "initial" and str(_state.get("enemyId", "")) == "xingtian" and DataDB.base_card_id(raw_id) == "repair" and int(_state["reels"][0]["brokenTurns"]) > 0)
 		var playable := (energy >= cost and (phase == "modify" or can_stitch))
-		var trim := Color("#3A8E73") if is_upg else (Color("#9C5385") if rarity=="special" else (Color("#C67B23") if rarity=="rare" else Color("#726046")))
+		var options := {"hand":true,"cost_override":cost,"interactive":playable,"playable":playable,"quality":_quality}
 		if i < _card_nodes.size():
 			var cn: Dictionary = _card_nodes[i]
-			var face: _CardFace = cn.face
-			if cn.id == raw_id and face.cost == cost and face.playable == playable: continue
+			if cn.id == raw_id and cn.face.cost == cost and cn.face.playable == playable: continue
 			cn.id = raw_id
 			cn.playable = playable
-			cn.holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if playable else Control.CURSOR_ARROW
-			_set_face(cn, cdef, cost, trim, is_upg or rarity in ["rare","special"])
+			cn.holder.setup(raw_id,options)
 			continue
 
 		var u := (float(i) - float(n - 1) * 0.5) / maxf(1.0, float(n - 1) * 0.5) if n > 1 else 0.0
 		var base_pos := Vector2(start_x + i * step, 34.0 + u * u * 19.0)
 		var base_rot := u * (.038 if n>=9 else .098)
 
-		var holder := Control.new()
+		var holder := InkCardWidget.new()
 		holder.position = base_pos
 		holder.size = Vector2(_width, CARD_H)
 		holder.pivot_offset = holder.size*.5
 		holder.rotation = base_rot
 		holder.z_index = i
-		holder.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if playable else Control.CURSOR_ARROW
+		holder.setup(raw_id,options)
 		holder.gui_input.connect(_on_card_gui_input.bind(i))
 		holder.mouse_entered.connect(func():
 			_hovered_idx = i
@@ -140,128 +135,12 @@ func _rebuild_cards() -> void:
 		)
 		add_child(holder)
 
-		var shadow := _CardShadow.new()
-		shadow.extent = holder.size
-		holder.add_child(shadow)
-		var vp := SubViewport.new()
-		vp.size = Vector2i(300,420)
-		vp.transparent_bg = true
-		vp.use_hdr_2d = true
-		vp.disable_3d = true
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		holder.add_child(vp)
-		var face := _CardFace.new()
-		face.w = _width*2.
-		vp.add_child(face)
-		var view := InkTheme.texture_at(holder,Rect2((_width-CARD_W)*.5,0,CARD_W,CARD_H),vp.get_texture())
-		view.stretch_mode = TextureRect.STRETCH_SCALE
-		var smat := ShaderMaterial.new()
-		smat.shader = FOIL
-		smat.set_shader_parameter("inset",(CARD_W-_width)/300.)
-		view.material = smat
-		_card_nodes.append({"idx":i,"holder":holder,"mat":smat,"face":face,"id":raw_id,"base_pos":base_pos,"base_rot":base_rot,
-			"playable":playable,"pos":base_pos,"rot":base_rot,"scale":1.0,"shadow":shadow,"tilt":Vector2.ZERO})
-		_set_face(_card_nodes[i], cdef, cost, trim, is_upg or rarity in ["rare","special"])
+		_card_nodes.append({"holder":holder,"mat":holder.mat,"face":holder.face,"id":raw_id,"base_pos":base_pos,"base_rot":base_rot,
+			"playable":playable,"pos":base_pos,"rot":base_rot,"scale":1.0,"shadow":holder.shadow})
 
-func _set_face(cn: Dictionary, card: Dictionary, cost: int, trim: Color, foil: bool) -> void:
-	var face: _CardFace = cn.face
-	face.cost = cost
-	face.card = card
-	face.art = DataDB.card_texture(cn.id)
-	face.playable = cn.playable
-	face.trim = trim
-	cn.mat.set_shader_parameter("foil",.84 if foil else .31)
-	cn.mat.set_shader_parameter("foil_color",trim.lightened(.37))
-	face.queue_redraw()
-	face.get_viewport().render_target_update_mode = SubViewport.UPDATE_ONCE
-
-class _CardShadow extends Node2D:
-	var extent: Vector2
-	func _draw() -> void:
-		for i in 7:
-			draw_rect(Rect2(Vector2(2,3),extent-Vector2(4,4)).grow(i*1.1),Color(.025,.018,.012,.11))
-
-class _CardFace extends Node2D:
-	var w: float
-	var cost: int
-	var card: Dictionary
-	var art: Texture2D
-	var trim: Color
-	var playable: bool
-	func _draw() -> void:
-		var x := (300.-w)*.5
-		var paper := Color("#F7E9CB") if playable else Color("#D6CFBE")
-		var gilt := Color("#F7CC80")
-		var ink := Color("#241911")
-		var stock := Rect2(x+2,3,w-4,413)
-		draw_style_box(InkTheme.box(paper,trim,3,12),stock)
-		draw_rect(stock.grow(-9),trim,false,6)
-		draw_rect(stock.grow(-15),gilt,false,2)
-		for side in [-1,1]:
-			var rail: float = 150.+(w*.5-11)*side
-			for i in 6:
-				var y := 250.+i*22.
-				var p := Vector2(rail,y)
-				draw_polyline(PackedVector2Array([p,p+Vector2(side*4,5),p+Vector2(0,10),p+Vector2(-side*4,5),p]),gilt,1.6,true)
-		var window := Rect2(x+17,17,w-34,167)
-		draw_rect(window.grow(3),ink)
-		draw_rect(window,Color("#182429"))
-		if art:
-			var dims := art.get_size()
-			dims *= minf(window.size.x/dims.x,window.size.y/dims.y)
-			draw_texture_rect(art,Rect2(window.get_center()-dims*.5,dims),false)
-		for k in 7:
-			draw_rect(window.grow(-k*2.),Color(ink,.42-k*.053),false,2.)
-		draw_rect(window,Color("#A98145"),false,3)
-		for side in [-1.,1.]:
-			for end in [-1.,1.]:
-				var q := Vector2(150+side*(w*.5-10),210+end*198)
-				var a := Vector2(-side*31,0)
-				var b := Vector2(0,-end*31)
-				draw_colored_polygon(PackedVector2Array([q,q+a,q+(a+b)*.63,q+b]),trim)
-				draw_polyline(PackedVector2Array([q+a,q,q+b,q+b*.52+a*.52,q+a]),gilt,3,true)
-		var banner := Rect2(x+7,173,w-14,58)
-		draw_rect(Rect2(banner.position+Vector2(0,5),banner.size),Color("#43271499"))
-		draw_style_box(InkTheme.box(Color("#E6CA90"),trim,2,8),banner)
-		for side in [-1.,1.]:
-			var pin := Vector2(150+side*(w*.5-19),201)
-			draw_line(pin-Vector2(0,18),pin+Vector2(0,18),Color("#764525"),3)
-			draw_circle(pin,5,trim)
-			draw_circle(pin-Vector2(1,1),2,gilt)
-		draw_string(InkTheme.font_serif_bold(),Vector2(x+9,215),str(card.get("name","")),HORIZONTAL_ALIGNMENT_CENTER,w-18,38,ink)
-		var o := Vector2(x+39,41)
-		for k in 5:
-			draw_circle(o,36-k*3,[ink,gilt,Color("#775125"),Color("#0D3835"),Color("#19805E") if playable else Color("#5D625F")][k],true,-1,true)
-		draw_arc(o,22,3.44,5.1,16,Color("#99E8D0"),3,true)
-		draw_string_outline(InkTheme.font_num_heavy(),o+Vector2(-32,15),str(cost),HORIZONTAL_ALIGNMENT_CENTER,64,43,5,ink)
-		draw_string(InkTheme.font_num_heavy(),o+Vector2(-32,15),str(cost),HORIZONTAL_ALIGNMENT_CENTER,64,43,Color.WHITE)
-		_text(str(card.get("description","")).replace(" ",""),ink)
-		draw_rect(Rect2(139,379,22,22),Color("#A2412D"),false,3)
-		draw_string(InkTheme.font_brush(),Vector2(141,398),"灵",0,-1,19,Color("#A2412D"))
-
-	func _text(desc: String, ink: Color) -> void:
-		var f := InkTheme.font_serif()
-		var lines: Array[String] = []
-		var line := ""
-		var limit := w-33
-		for ch in desc:
-			if f.get_string_size(line+ch,0,-1,28).x>limit:
-				lines.append(line)
-				line = ""
-			line += ch
-		if line != "": lines.append(line)
-		var step := minf(35.,139./maxi(lines.size(),1))
-		var y := 313.-(lines.size()-1)*step*.5
-		for text in lines:
-			var x := 150.-f.get_string_size(text,0,-1,28).x*.5
-			for ch in text:
-				var tone := ink
-				if ch in "攻击伤害": tone = Color("#9F2417")
-				elif ch in "盾防": tone = Color("#075F48")
-				elif ch in "倍率×0123456789%+": tone = Color("#914406")
-				draw_char(f,Vector2(x,y),ch,28,tone)
-				x += f.get_string_size(ch,0,-1,28).x
-			y += step
+func set_depth_quality(level: int) -> void:
+	_quality = level
+	for cn in _card_nodes: cn.holder.set_depth_quality(level)
 
 func _on_card_gui_input(ev: InputEvent, idx: int) -> void:
 	if idx < 0 or idx >= _card_nodes.size():
@@ -298,6 +177,7 @@ func _trigger_card_click(idx: int) -> void:
 	var target_kind := str(cdef.get("targetType", "none"))
 	var origin := _card_center_viewport(idx)
 
+	if _popup_active: cancel_arm()
 	if cid == "gather":
 		_show_gather_popup(idx)
 		return
@@ -340,97 +220,112 @@ func _show_gather_popup(idx: int) -> void:
 	_open_popup_at(box, _card_nodes[idx]["base_pos"].x)
 
 func _show_nudge_popup(idx: int, reel_idx: int) -> void:
+	var dirs := [-2,-1,1,2] if str(_state.hand[idx]).ends_with("+") else [-1,1]
+	_show_parts(idx,reel_idx,dirs)
+
+func _show_pick_popup(idx: int, reel_idx: int) -> void:
+	_show_parts(idx,reel_idx,[])
+
+static func prediction_badges(before: Dictionary, after: Dictionary) -> Array[String]:
+	var badges: Array[String] = []
+	var form: Dictionary = after.formation
+	var old: Dictionary = before.formation
+	if form.kind == "spirit" and form.recipeId != old.get("recipeId",""):
+		badges.append("可成真灵·" + form.name + "!")
+	elif form.kind in ["pure","cycle"] and (old.kind != form.kind or old.get("pure") != form.get("pure")):
+		badges.append("可成" + form.name)
+	if after.clash.interrupted and not before.clash.interrupted:
+		badges.append("触发双克破招!")
+	if after.clash.advantage.size() > before.clash.advantage.size():
+		badges.append("命中相克 ×1.4")
+	return badges
+
+func _show_parts(idx: int, reel_idx: int, dirs: Array) -> void:
 	_clear_popup()
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
-	var ttl := Label.new()
-	ttl.text = "拨动 " + str(DataDB.axis_names.get(str(_state["reels"][reel_idx]["axis"]), ""))
-	InkTheme.apply_label(ttl, 18, InkTheme.AMBER_HI, "serif")
-	box.add_child(ttl)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var dirs := [-2,-1,1,2] if str(_state["hand"][idx]).ends_with("+") else [-1,1]
-	for dir_v in dirs:
-		var proj := ShanhaiCombatReducer.project_card(_state, {"type": "card", "index": idx, "reel": reel_idx, "direction": dir_v})
-		var res: Dictionary = proj["result"]
-		var btn := Button.new()
-		btn.text = ("%s  攻%d 盾%d" % [("上" if dir_v < 0 else "下")+str(absi(dir_v))+"格", int(res.get("damage", 0)), int(res.get("shield", 0))])
-		InkTheme.style_button(btn, "secondary", 15)
-		var d: int = int(dir_v)
-		btn.pressed.connect(func():
-			var o := _card_center_viewport(idx)
-			cancel_arm()
-			card_play_requested.emit(idx, {"reel": reel_idx, "direction": d}, o)
-		)
-		row.add_child(btn)
-	box.add_child(row)
-	_open_popup_at(box, _card_nodes[idx]["base_pos"].x)
-
-func _show_pick_popup(idx: int, reel_idx: int) -> void:
-	_clear_popup()
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	var ttl := Label.new()
-	ttl.text = "偷天换日 · 择格"
-	InkTheme.apply_label(ttl, 18, InkTheme.AMBER_HI, "serif")
-	box.add_child(ttl)
+	var title := Label.new()
+	var reel: Dictionary = _state.reels[reel_idx]
+	title.text = "%s · %s轴" % [DataDB.cards[_state.hand[idx]].name, DataDB.axis_names[reel.axis]]
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	InkTheme.apply_label(title, 18, InkTheme.AMBER_HI, "serif")
+	box.add_child(title)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	var slots: Array = _state["reels"][reel_idx]["slots"]
-	for si in range(slots.size()):
-		if int(slots[si].get("tempDisabledTurns", 0)) > 0:
-			continue
-		var pname := str(DataDB.parts.get(str(slots[si]["partId"]), {}).get("name", ""))
-		var proj := ShanhaiCombatReducer.project_card(_state, {"type": "card", "index": idx, "reel": reel_idx, "slot": si})
-		var res: Dictionary = proj["result"]
-		var btn := Button.new()
-		btn.text = "%s\n攻%d 盾%d" % [pname, int(res.get("damage", 0)), int(res.get("shield", 0))]
-		InkTheme.style_button(btn, "dark", 14)
-		var s_val := si
-		btn.pressed.connect(func():
-			var o := _card_center_viewport(idx)
-			cancel_arm()
-			card_play_requested.emit(idx, {"reel": reel_idx, "slot": s_val}, o)
-		)
-		grid.add_child(btn)
-	box.add_child(grid)
-	_open_popup_at(box, _card_nodes[idx]["base_pos"].x)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	var slots: Array = reel.slots
+	var base := ShanhaiResolution.preview(_state)
+	for n in (range(slots.size()) if dirs.is_empty() else dirs):
+		var pick := dirs.is_empty()
+		var target := int(n) if pick else posmod(int(reel.currentIndex)+int(n),slots.size())
+		var slot: Dictionary = slots[target]
+		if pick and slot.get("tempDisabledTurns",0) > 0: continue
+		var params := {"reel":reel_idx, "slot" if pick else "direction":n}
+		var proj := ShanhaiCombatReducer.project_card(_state,{"type":"card","index":idx}.merged(params))
+		var result: Dictionary = proj.result
+		var header := "第 %d 格" % (target+1) if pick else ("▲ 上" if n < 0 else "▼ 下") + " %d 格" % absi(n)
+		if not proj.changed: header += " · 不可选"
+		var options := {"axis":reel.axis, "slot":slot, "target_idx":target, "header_text":header,
+			"compact":true, "quality":_quality, "interactive":proj.changed, "badges":prediction_badges(base,result),
+			"total_atk":result.damage, "total_shd":result.shield,
+			"delta_atk":result.damage-base.damage, "delta_shd":result.shield-base.shield}
+		var tile := InkPartTile.new()
+		tile.setup(slot.partId,options)
+		if proj.changed: tile.pressed.connect(_choose_part.bind(idx,params))
+		else: tile.modulate = Color(.72,.72,.72)
+		grid.add_child(tile)
+	var count := grid.get_child_count()
+	grid.columns = 3 if count in [5,6] else mini(4,maxi(1,count))
+	if count > 8:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size = Vector2(816,496)
+		scroll.add_child(grid)
+		box.add_child(scroll)
+	else:
+		box.add_child(grid)
+	_open_popup_at(box, _card_nodes[idx].base_pos.x, reel_idx)
+
+func _choose_part(idx: int, params: Dictionary) -> void:
+	var origin := _card_center_viewport(idx)
+	cancel_arm()
+	card_play_requested.emit(idx, params, origin)
 
 func _clear_popup() -> void:
 	for c in _popup.get_children():
+		_popup.remove_child(c)
 		c.queue_free()
 
-func _open_popup_at(content: Control, x_hint: float) -> void:
+func _open_popup_at(content: Control, x_hint: float, reel_idx := -1) -> void:
+	move_child(_popup,-1)
 	_popup.add_child(content)
-	_popup.visible = true
+	_popup.show()
 	_popup_active = true
 	_popup.reset_size()
-	_popup.position = Vector2(clampf(x_hint-80.,12.,maxf(12,FAN_W-_popup.size.x-6.)), -_popup.size.y-6.)
+	var extent := _popup.size
+	var pos := Vector2(x_hint-80.,-extent.y-6.)
+	if reel_idx >= 0 and reel_center.is_valid():
+		var center: Vector2 = get_global_transform_with_canvas().affine_inverse() * reel_center.call(reel_idx)
+		pos.x = center.x-extent.x*.5
+		pos.y = center.y+76 if center.y+global_position.y+extent.y+88 < 1080 else center.y-extent.y-14
+	_popup.global_position = (global_position+pos).clamp(Vector2(12,12),Vector2(1908,1068)-extent)
 
 func highlight_card_for_shot(idx: int) -> void:
 	_forced = idx
 
 func _process(delta: float) -> void:
-	_time += delta
 	var mpos := get_local_mouse_position()
 	var hover := _forced if _forced>=0 else (_drag_idx if _drag_idx>=0 else _hovered_idx)
+	var focus := hover if hover>=0 else _armed_idx
 	for i in range(_card_nodes.size()):
 		var cn: Dictionary = _card_nodes[i]
 		var bp: Vector2 = cn["base_pos"]
 		var brot: float = cn["base_rot"]
-		var is_hov := (i == hover or i == _armed_idx)
-		var part_x := 0.0
-		if hover >= 0 and i != hover:
-			var dist := i - hover
-			var span := hover if dist<0 else _card_nodes.size()-1-hover
-			var clearance := 10. if _width<150 else 18.
-			part_x = signf(dist)*clearance*(1.-float(absi(dist)-1)/span)
+		var is_hov := i == focus
+		# Move each side as a group. Tapering the offset squeezed adjacent hit boxes in a full hand.
+		var part_x := signf(i-focus)*(_width*.065+4.) if focus>=0 else 0.
 		var target_pos := bp + Vector2(part_x,0)
-		if is_hov:
-			target_pos.y = 17.
-		target_pos.x = clampf(target_pos.x,8.,FAN_W-_width-8.)
+		if is_hov: target_pos.y = 17.
 		var target_rot := 0.0 if is_hov else brot
 		var target_sc := 1.13 if is_hov else 1.0
 
@@ -442,17 +337,10 @@ func _process(delta: float) -> void:
 		h.position = cn["pos"]
 		h.rotation = cn["rot"]
 		h.scale = Vector2.ONE * float(cn["scale"])
-		h.z_index = 26 if i==hover else (25 if is_hov else i)
-		var shadow: Node2D = cn["shadow"]
-		shadow.position = shadow.position.lerp(Vector2(9,11) if is_hov else Vector2(3,4),t)
-		shadow.scale = shadow.scale.lerp(Vector2(1.04,1.04) if is_hov else Vector2.ONE,t)
-
-		var mat: ShaderMaterial = cn["mat"]
-		mat.set_shader_parameter("time_sec", _time)
-		var rel := (mpos-h.position-h.size*.5)/(h.size*.5)
-		if _forced>=0: rel = Vector2(.66,-.52)
-		cn.tilt = (cn.tilt as Vector2).lerp(rel.clamp(-Vector2.ONE,Vector2.ONE) if is_hov else Vector2.ZERO,t)
-		mat.set_shader_parameter("tilt",cn.tilt)
+		h.z_index = 26 if is_hov else i
+		var rel := h.get_local_mouse_position()*2./h.size-Vector2.ONE
+		if _forced >= 0: rel = Vector2(.9,-.72)
+		cn.holder.update_tilt(delta,is_hov,rel,i*1.37)
 
 	if _drag_idx >= 0 and _drag_idx < _card_nodes.size():
 		var start := InkDepth.between(_card_nodes[_drag_idx].holder, self, Vector2(_width*.5,24))

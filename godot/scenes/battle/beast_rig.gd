@@ -69,6 +69,8 @@ var _depth_meshes: Array[Dictionary] = []
 var _lineup_key := ""
 var _wild_flags: Array = []
 var _broken_axes := 0
+var _part_hide_mask := 0
+var _part_snap_t: Array[float] = [0.,0.,0.,0.,0.]
 var _tail_limit := .32
 var _aura_mat: ShaderMaterial
 var _phantom_mats: Array[ShaderMaterial] = []
@@ -545,6 +547,34 @@ func pulse_shield_block() -> void:
 	_sx.impulse(2.8)
 	_sy.impulse(-2.2)
 
+func get_part_socket_world(axis_idx: int) -> Vector2:
+	var socket: String = ["neck","chest","tail","wing","aura"][axis_idx]
+	return get_socket_world(socket)
+
+func set_part_assembling(axis_idx: int, hidden: bool) -> void:
+	var holder: Node2D = [_head_holder,_body_holder,_tail_holder,_wing_holder,_aura_holder][axis_idx]
+	var bit := 1 << axis_idx
+	_part_hide_mask = (_part_hide_mask | bit) if hidden else (_part_hide_mask & ~bit)
+	holder.visible = not hidden
+	if hidden: _part_snap_t[axis_idx] = 0.
+	if axis_idx == 2: _foot_inlay_holder.visible = not hidden
+	_buff_layer.visible = _part_hide_mask == 0
+	_spirit_holder.visible = _part_hide_mask == 0
+
+func snap_part_in(axis_idx: int) -> void:
+	set_part_assembling(axis_idx,false)
+	_part_snap_t[axis_idx] = .16
+	_y.impulse(38.)
+	if axis_idx == 0: _head_rot.impulse(-1.5)
+	if axis_idx == 2: _tail_rot.impulse(2.)
+
+func _snap_scale(axis: int, dt: float) -> float:
+	var remaining := _part_snap_t[axis]
+	if remaining <= 0.: return 1.
+	_part_snap_t[axis] = maxf(0.,remaining-dt)
+	var u := 1.-remaining/.16
+	return lerpf(1.28,.94,smoothstep(0.,.58,u)) if u < .58 else lerpf(.94,1.,smoothstep(.58,1.,u))
+
 func trigger_assemble(axis_idx: int) -> void:
 	var idx := clampi(axis_idx, 0, 4)
 	_assemble_pulse[idx].pos = 0.56
@@ -721,11 +751,11 @@ func _process(delta: float) -> void:
 	_shadow.modulate.a = 1.0 - lift_ratio * 0.55
 
 	# Per-axis assemble pop-in springs
-	var p_head: float = _assemble_pulse[0].step(dt, 1.0)*(1.+dash.depth_push*.62)
-	var p_body: float = _assemble_pulse[1].step(dt, 1.0)
-	var p_tail: float = _assemble_pulse[2].step(dt, 1.0)
-	var p_wing: float = _assemble_pulse[3].step(dt, 1.0)
-	var p_aura: float = _assemble_pulse[4].step(dt, 1.0)
+	var p_head: float = _assemble_pulse[0].step(dt, 1.0)*_snap_scale(0, delta)*(1.+dash.depth_push*.62)
+	var p_body: float = _assemble_pulse[1].step(dt, 1.0)*_snap_scale(1, delta)
+	var p_tail: float = _assemble_pulse[2].step(dt, 1.0)*_snap_scale(2, delta)
+	var p_wing: float = _assemble_pulse[3].step(dt, 1.0)*_snap_scale(3, delta)
+	var p_aura: float = _assemble_pulse[4].step(dt, 1.0)*_snap_scale(4, delta)
 	if not _whole_spirit:
 		if _depth_active:
 			_assembly_root.scale = Vector2.ONE * p_body

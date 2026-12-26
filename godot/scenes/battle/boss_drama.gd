@@ -1,7 +1,22 @@
 class_name BossDrama
 extends CanvasLayer
 
-## Anime split-screen Boss intro & phase-2 shift banner quoting DataDB.boss_verses!
+signal finished
+
+const BOSS_RULE_TAGS := {
+	"xingtian":"开局断首两回合 · 躯轴基础攻防×2",
+	"taotie":"连锁同槽两回被吞 · 累计250伤夺回",
+	"qiongqi":"纯血祥瑞添敌盾40% · 杂交诡异伤×1.8",
+	"luwu":"奉律眩晕敌方 · 游历第三张牌起敌盾+18",
+	"gonggong":"第二回合起逆序结算 · 象→首",
+	"zhuyin":"转轮换昼夜 · 昼伤×1.5无盾，夜伤减半双盾",
+	"chaos":"闭窍古方减半 · 开镜记旧方，双克破镜",
+	"dijiang":"偶数回合妖雾遮轮 · 可辨五行微光",
+	"fox":"魅惑拨动一格 · 锁住标记轴可免",
+	"gudiao":"偶数回合腐骨入躯 · 双土可阻",
+	"gudiaoElite":"偶数回合腐骨入躯 · 双土可阻",
+	"fei":"未克制则腐骨入躯 · 水克赤瘴，木克疫土",
+}
 
 var _root: Control
 var _dim: ColorRect
@@ -10,18 +25,20 @@ var _portrait: TextureRect
 var _title_lbl: Label
 var _verse_lbl: Label
 var _tag_lbl: Label
-var _dismissed: bool = false
+var _rule_badge: Label
+var _timeline: Tween
+var skipped := false
 var _actor: EnemyRig
 
 func _ready() -> void:
 	layer = 95
 	visible = false
+	set_process_input(false)
 
 func _build() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.gui_input.connect(_on_input)
 	add_child(_root)
 
 	_dim = ColorRect.new()
@@ -62,46 +79,55 @@ func _build() -> void:
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_portrait)
 
-	_tag_lbl = Label.new()
-	_tag_lbl.position = Vector2(240, 360)
-	InkTheme.apply_label(_tag_lbl, 28, InkTheme.AMBER_HI, "serif", 4, InkTheme.INK_CORE)
-	_root.add_child(_tag_lbl)
-
-	_title_lbl = Label.new()
-	_title_lbl.position = Vector2(236, 404)
-	InkTheme.apply_label(_title_lbl, 118, Color("#FFF7E8"), "brush", 10, InkTheme.INK_CORE)
-	_root.add_child(_title_lbl)
-
-	_verse_lbl = Label.new()
-	_verse_lbl.position = Vector2(244, 548)
-	_verse_lbl.custom_minimum_size = Vector2(860, 84)
+	_tag_lbl = InkTheme.label_at(_slash_bar,Rect2(334,31,820,44),"",26,InkTheme.AMBER_HI,"serif",4)
+	_title_lbl = InkTheme.label_at(_slash_bar,Rect2(330,74,820,132),"",104,InkTheme.IVORY,"brush",9)
+	_verse_lbl = InkTheme.label_at(_slash_bar,Rect2(335,211,888,70),"",28,InkTheme.PAPER_WARM,"serif",3)
 	_verse_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	InkTheme.apply_label(_verse_lbl, 30, InkTheme.PAPER_WARM, "serif", 3, InkTheme.INK_CORE)
-	_root.add_child(_verse_lbl)
+	for line in [_title_lbl,_tag_lbl,_verse_lbl]: line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_rule_badge = InkTheme.label_at(_slash_bar,Rect2(334,299,770,60),"",25,InkTheme.IVORY,"bold",3)
+	_rule_badge.add_theme_stylebox_override("normal",InkTheme.box(InkTheme.CINNABAR_DEEP,InkTheme.GILT,3,9,4))
+	InkTheme.label_at(_root,Rect2(1380,744,390,42),"点击 / 空格 / Esc 跳过",19,InkTheme.PAPER_WARM,"serif",3)
+
+static func verse(enemy_id: String, cue: String) -> String:
+	var entry = DataDB.boss_verses.get(enemy_id)
+	if entry is Dictionary:
+		for key in [cue, "phase2" if cue == "shift" else "intro", "open"]:
+			if entry.get(key): return str(entry[key])
+	elif entry is Array and not entry.is_empty():
+		return str(entry[mini(["enter","shift","fall"].find(cue),entry.size()-1)])
+	elif entry is String and entry != "": return entry
+	return str(DataDB.enemies.get(enemy_id,{}).get("description",""))
+
+static func is_skip(ev: InputEvent) -> bool:
+	return (ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]) \
+		or (ev is InputEventScreenTouch and ev.pressed) \
+		or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ESCAPE,KEY_SPACE])
 
 func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0, actor: EnemyRig = null) -> void:
-	_actor = actor
 	var edef: Dictionary = DataDB.enemies.get(enemy_id, {})
 	if edef.is_empty():
+		finished.emit()
 		return
 	if not _root: _build()
-	_dismissed = false
+	if _timeline: _timeline.kill()
+	_actor = actor
+	skipped = false
 	_portrait.texture = DataDB.enemy_texture(enemy_id)
 	_title_lbl.text = str(edef.get("name", enemy_id))
 	_tag_lbl.text = "二阶苏醒 · 禁忌显形" if phase_two else ("大荒巨凶 · 卷终强敌" if str(edef.get("rank", "")) == "boss" else "山海异兽 · 拦路强敌")
-	var v_entry = DataDB.boss_verses.get(enemy_id, "")
-	if v_entry is Dictionary:
-		_verse_lbl.text = str(v_entry.get("phase2" if phase_two else "intro", v_entry.get("open", "")))
-	elif v_entry is Array and not v_entry.is_empty():
-		_verse_lbl.text = str(v_entry[mini(1 if phase_two else 0, v_entry.size() - 1)])
-	else:
-		_verse_lbl.text = str(v_entry) if str(v_entry) != "" else str(edef.get("description", ""))
+	_verse_lbl.text = verse(enemy_id,"shift" if phase_two else "enter")
+	_rule_badge.text = BOSS_RULE_TAGS.get(enemy_id,"")
+	_rule_badge.visible = not _rule_badge.text.is_empty()
 
 	visible = true
+	set_process_input(true)
 	_root.modulate.a = 0.0
-	_slash_bar.position.x = -380.0
+	_slash_bar.position.x = -380.0 if auto_dur > .6 else -100.
 	_portrait.position.x = 1480.0
+	_portrait.scale = Vector2.ONE
 	var tw := create_tween()
+	_timeline = tw
+	tw.set_speed_scale(maxf(1.,.65/maxf(.05,auto_dur)))
 	tw.set_parallel(true)
 	if actor and actor._layered:
 		_portrait.pivot_offset = _portrait.size*.5
@@ -111,19 +137,20 @@ func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0,
 	tw.tween_property(_slash_bar, "position:x", -100.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_portrait, "position:x", 1140.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	await get_tree().create_timer(auto_dur).timeout
-	if not _dismissed:
-		_dismiss()
+	tw.tween_interval(maxf(.45,auto_dur-.16))
+	tw.chain().tween_property(_root,"modulate:a",0.,.16)
+	tw.chain().tween_callback(_dismiss)
 
-func _on_input(ev: InputEvent) -> void:
-	if ev is InputEventMouseButton and ev.pressed:
-		_dismiss()
+func _input(ev: InputEvent) -> void:
+	if not visible: return
+	get_viewport().set_input_as_handled()
+	if is_skip(ev): _dismiss(true)
 
-func _dismiss() -> void:
-	if _dismissed:
-		return
-	_dismissed = true
-	if is_instance_valid(_actor): _actor.trigger_roar()
-	var tw := create_tween()
-	tw.tween_property(_root, "modulate:a", 0.0, 0.22)
-	tw.tween_callback(func(): visible = false)
+func _dismiss(by_input := false) -> void:
+	if not visible: return
+	skipped = by_input
+	if _timeline: _timeline.kill()
+	visible = false
+	set_process_input(false)
+	if not skipped and is_instance_valid(_actor): _actor.trigger_roar()
+	finished.emit()

@@ -1,17 +1,18 @@
 class_name JourneyScene
 extends Node2D
 
-## Ink-scroll Campaign Journey Scene:
-## - Route map across 4 Acts (南山经/西山经/北山经/大荒海内经)
-## - Post-battle spoils (gold + card + part + relic)
-## - 天工铸炉 Forge (upgrade card / enchant slot)
-## - 造物坛 Altar (add part / unlock Wing & Aura axes!)
-## - 鬼市 Ghost Market (buy card / relic / heal)
-## - 山海奇遇 Event & 松崖歇息 Rest & Chronicle Ending
-
+const LANDMARKS := {"rest":"rest_pine", "event":"event_shrine", "forge":"forge_furnace", "altar":"altar_constellation", "market":"market_ghost"}
+const PAGE := Color("#F2E5C8")
+const INK := InkTheme.INK_CORE
+const RED := InkTheme.CINNABAR_DEEP
+const JADE := InkTheme.JADE_DEEP
 var journey: Dictionary = {}
 var stage: InkStage
 var ui_root: Control
+var _quality: int
+var _busy := false
+var _home: Button
+var _info: Panel
 
 func _ready() -> void:
 	add_child(InkTheme.make_world_environment())
@@ -43,7 +44,11 @@ func _ready() -> void:
 	_render_current()
 
 func _render_current() -> void:
+	_busy = false
+	_hide_info()
+	_quality = InkDepth.new().quality(SaveManager.prefs,true,SaveManager.test_depth_quality)
 	for c in ui_root.get_children():
+		c.hide()
 		c.queue_free()
 
 	var sc := str(journey.get("scene", "map"))
@@ -71,12 +76,15 @@ func _render_current() -> void:
 	stat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	InkTheme.apply_label(stat_lbl, 22, InkTheme.PAPER, "serif")
 	row.add_child(stat_lbl)
+	if sc=="reward":
+		InkTheme.texture_at(hdr,Rect2(1449,9,58,58),DataDB.item_texture("scroll"))
+		InkTheme.label_at(hdr,Rect2(1510,8,150,60),"牌库 · %d" % b_state.deck.size(),22,InkTheme.AMBER_HI)
 
-	var home_b := Button.new()
-	home_b.text = "返回主屏"
-	InkTheme.style_button(home_b, "dark", 18)
-	home_b.pressed.connect(func(): SceneRouter.goto_scene("res://scenes/title/title_screen.tscn"))
-	row.add_child(home_b)
+	_home = Button.new()
+	_home.text = "返回主屏"
+	InkTheme.style_button(_home, "dark", 18)
+	_home.pressed.connect(func(): SceneRouter.goto_scene("res://scenes/title/title_screen.tscn"))
+	row.add_child(_home)
 
 	match sc:
 		"reward": _render_reward()
@@ -99,73 +107,290 @@ func _make_scroll_panel(w: float = 1520.0, h: float = 760.0) -> VBoxContainer:
 	pc.add_child(v)
 	return v
 
-func _render_map() -> void:
-	var v := _make_scroll_panel(1640, 740)
-	var t := Label.new()
-	t.text = "山海行旅图 · 择路而行"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 48, InkTheme.INK_CORE, "brush")
-	v.add_child(t)
+func _moving() -> bool:
+	return _quality > InkDepth.Quality.OFF and not SaveManager.prefs.simple
 
-	var nodes: Array = journey.get("map", [])
-	var cur_step := int(journey.get("step", 0))
-	var track := ScrollContainer.new()
-	track.custom_minimum_size = Vector2(1560, 440)
-	v.add_child(track)
+func _page(title: String, w := 1240., h := 908.) -> Panel:
+	var at := Vector2((1920.-w)*.5, 580.-h*.5)
+	var rect := Rect2(at,Vector2(w,h))
+	InkTheme.panel_at(ui_root,rect.grow(9),InkTheme.LACQUER)
+	var p := InkTheme.panel_at(ui_root,rect,PAGE)
+	for x in [42.,w-42.]:
+		InkTheme.texture_at(p,Rect2(x-25,14,50,50),InkTheme.fitting(2))
+	InkTheme.label_at(p,Rect2(90,4,w-180,62),title,46,RED,"brush")
+	return p
 
-	var canvas := Control.new()
-	canvas.custom_minimum_size = Vector2(maxi(1540, nodes.size() * 142 + 120), 400)
-	track.add_child(canvas)
+func _action(p: Control, rect: Rect2, text: String, action: Callable, style := "primary", px := 26) -> Button:
+	if style == "primary":
+		for i in [3,2,1]:
+			InkTheme.panel_at(p,Rect2(rect.position+Vector2(i*.8,i*2.4),rect.size),[INK,InkTheme.GILT,InkTheme.BRONZE,INK][i])
+	var b := Button.new()
+	b.text = text
+	InkTheme.style_button(b,style,px)
+	b.position = rect.position
+	b.size = rect.size
+	b.pressed.connect(action)
+	p.add_child(b)
+	if style == "primary":
+		for x in [27.,rect.size.x-27.]:
+			InkTheme.texture_at(b,Rect2(x-17,rect.size.y*.5-17,34,34),InkTheme.fitting(2))
+	return b
 
-	# Winding ink path connecting nodes
-	var path_line := Line2D.new()
-	var scenery := InkTheme.texture_at(canvas,Rect2(0,0,1540,395),preload("res://assets/art/mountains.png"))
+func _seal(p: Control, rect: Rect2, text: String, px: int) -> Panel:
+	var stamp := InkTheme.panel_at(p,rect,RED)
+	stamp.pivot_offset = rect.size*.5
+	stamp.rotation = -.09
+	InkTheme.label_at(stamp,Rect2(Vector2.ZERO,rect.size),text,px,InkTheme.IVORY,"brush")
+	return stamp
+
+static func _landmark(kind: String, layer: String) -> Texture2D:
+	if not LANDMARKS.has(kind): return null
+	return DataDB.depth_texture("res://assets/depth/journey/%s/%s.png" % [LANDMARKS[kind],layer])
+
+func _mountains() -> AtlasTexture:
 	var slice := AtlasTexture.new()
-	slice.atlas = scenery.texture
-	slice.region = Rect2(0,314*(clampi(int(journey.get("act",1)),1,4)-1)+3,1254,304)
-	scenery.texture = slice
-	scenery.modulate = Color(1,1,1,.39)
-	path_line.width = 5.0
-	path_line.default_color = Color("#4A3F32")
-	var pts := PackedVector2Array()
-	for i in range(nodes.size()):
-		var px := 105.0 + i * 144.0
-		var py := 200.0 + sin(float(i) * 1.15) * 86.0
-		pts.append(Vector2(px, py))
+	slice.atlas = preload("res://assets/art/mountains.png")
+	slice.region = Rect2(0,[3,316,630,943][stage.act-1],1254,307)
+	slice.filter_clip = true
+	return slice
+
+# One clipped painting per page. Its moving layers never displace the hit regions.
+class _Painting extends Control:
+	var planes: Array[TextureRect] = []
+	var origins := PackedVector2Array()
+	var ratios := PackedFloat32Array()
+	var pan := Vector2.ZERO
+
+	func layer(tex: Texture2D, area: Rect2, ratio: float) -> TextureRect:
+		var img := InkTheme.texture_at(self,area,tex)
+		img.stretch_mode = TextureRect.STRETCH_SCALE
+		planes.append(img)
+		origins.append(area.position)
+		ratios.append(ratio)
+		return img
+
+	func _process(dt: float) -> void:
+		var target := Vector2.ZERO if get_viewport().gui_disable_input else (get_local_mouse_position()*2./size-Vector2.ONE).clamp(-Vector2.ONE,Vector2.ONE)
+		pan = pan.lerp(target*Vector2(14,8),1.-exp(-dt*6.))
+		for i in planes.size():
+			planes[i].position = origins[i] + pan*ratios[i]
+
+func _painting(p: Control, rect: Rect2) -> _Painting:
+	InkTheme.panel_at(p,rect.grow(8))
+	var view := _Painting.new()
+	view.position = rect.position
+	view.size = rect.size
+	view.clip_contents = true
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(view)
+	view.set_process(_moving() and _quality>=InkDepth.Quality.MEDIUM)
+	return view
+
+func _silhouette(parent: Control, area: Rect2, kind: String) -> void:
+	var back := InkTheme.texture_at(parent,area,InkTheme.fitting(0))
+	back.name = "Fallback"
+	back.modulate = Color("#94654a")
+	InkTheme.texture_at(parent,area.grow(-5),InkTheme.fitting(1))
+	InkTheme.label_at(parent,area,_node_glyph(kind),roundi(area.size.y*.32),InkTheme.IVORY,"brush",3)
+
+func _landscape(p: Control, kind: String, h := 328.) -> _Painting:
+	var view := _painting(p,Rect2(50,82,p.size.x-100,h))
+	var bg := _landmark(kind,"bg")
+	var fg := _landmark(kind,"fg")
+	var area := Rect2(Vector2.ZERO,view.size)
+	view.layer(bg if bg else _mountains(),area.grow_individual(42,24,42,24),-.36).name = "Distant"
+	if fg:
+		var extent := Vector2(1280,460) * ((h+34.)/460.)
+		view.layer(fg,Rect2(area.get_center()-extent*.5,extent),.82).name = "Subject"
+	else:
+		_silhouette(view,Rect2(area.get_center()-Vector2(95,95),Vector2(190,190)),kind)
+	return view
+
+func _render_map() -> void:
+	var p := _page("山海行旅图",1816,844)
+	var view := _painting(p,Rect2(32,90,1752,640))
+	var profile := DataDB.depth_profile("stages","act"+str(stage.act))
+	var full := Rect2(-22,-17,1796,674)
+	var layers: Array = profile.get("medium",[])
+	var textures: Array = layers.map(func(layer): return DataDB.depth_texture(profile.folder+layer.id+".png"))
+	if textures.size()==3 and not textures.has(null):
+		for i in 3:
+			var r: Array = layers[i].sourceRect
+			var area := Rect2(full.position+Vector2(0,r[1]*full.size.y/307.),Vector2(full.size.x,r[3]*full.size.y/307.))
+			view.layer(textures[i],area,1.55*float(layers[i].ratio)-.6)
+	else:
+		view.layer(_mountains(),full,.35)
+	InkTheme.lacquer(view,Rect2(Vector2.ZERO,view.size),Color("#F5E8CF79"),false)
+	for x in [19,1797]:
+		InkTheme.panel_at(p,Rect2(x-11,75,22,670),InkTheme.WOOD)
+		for y in [72,744]:
+			InkTheme.texture_at(p,Rect2(x-19,y-19,38,38),InkTheme.fitting(0))
+	var nodes: Array = journey.map
+	var step := int(journey.step)
+	var gap := minf(646.,1480./maxi(nodes.size()-1,1))
+	var points := PackedVector2Array()
+	for i in nodes.size():
+		var x := view.size.x*.5 + (i-(nodes.size()-1)*.5)*gap
+		points.append(Vector2(x,354.+sin(i*1.47+.28)*139.))
+		if i: _road(view,points[i-1],points[i],i<=step,i==step+1)
+	for i in nodes.size():
+		_station(view,points[i],i,nodes[i])
+	var label := str(nodes[step].get("label","")) if step<nodes.size() else "卷末"
+	InkTheme.label_at(p,Rect2(70,746,1676,48),"第 %d / %d 站　·　%s" % [mini(step+1,nodes.size()),nodes.size(),label],30,JADE,"brush")
+	InkTheme.label_at(p,Rect2(70,790,1676,36),"悬停查看情报　　点击八卦环标记的地点，继续行旅",19,InkTheme.WOOD)
+
+func _road(view: Control, a: Vector2, b: Vector2, past: bool, active: bool) -> void:
 	var route := Curve2D.new()
-	for i in pts.size(): route.add_point(pts[i],Vector2(-44,0),Vector2(44,0))
-	path_line.points = route.get_baked_points()
-	canvas.add_child(path_line)
+	var handle := Vector2((b.x-a.x)*.43,0)
+	route.add_point(a,Vector2.ZERO,handle)
+	route.add_point(b,-handle)
+	var stroke := Node2D.new()
+	view.add_child(stroke)
+	stroke.draw.connect(func():
+		var points := route.get_baked_points()
+		for j in range(1,points.size()):
+			if not past and j%6>3: continue
+			var normal := (points[j]-points[j-1]).normalized().orthogonal()
+			var w := 4.8+1.4*sin(j*.7)
+			stroke.draw_line(points[j-1],points[j],Color("#A73922") if past else Color("#453D3399"),w,true)
+			var offset := normal*(sin(j*.2)+1.)
+			stroke.draw_line(points[j-1]+offset,points[j]+offset,InkTheme.AMBER_HI if past else Color("#F9EEDDA1"),1.1,true)
+			if j%4:
+				stroke.draw_line(points[j-1]-normal*4.,points[j]-normal*3.5,Color("#7B452EAB"),.9,true)
+	)
+	if not active or not _moving(): return
+	var dot := Node2D.new()
+	stroke.add_child(dot)
+	dot.draw.connect(func():
+		for i in 5:
+			dot.draw_circle(Vector2.ZERO,13.-i*2.6,Color(1.7,1.05,.22,.08+i*.06),true,-1,true)
+		dot.draw_circle(Vector2.ZERO,3,InkTheme.IVORY)
+	)
+	dot.create_tween().set_loops().tween_method(func(u:float): dot.position = route.sample_baked(u),0.,route.get_baked_length(),2.3)
 
-	for i in range(nodes.size()):
-		var nd: Dictionary = nodes[i]
-		var k := str(nd.get("kind", "battle"))
-		var cleared := bool(nd.get("cleared", false))
-		var reachable := (i == cur_step)
-		var btn := Button.new()
-		btn.position = pts[i] - Vector2(60, 50)
-		btn.size = Vector2(122, 106)
-		btn.text = "%s\n%s" % ["已过" if cleared else ("此行" if reachable else _node_glyph(k)),str(nd.get("label",k))]
-		var var_name := "primary" if (reachable and k == "boss") else ("accent" if reachable else ("secondary" if cleared else "dark"))
-		InkTheme.style_button(btn, var_name, 19)
-		if cleared:
-			btn.add_theme_stylebox_override("disabled", InkTheme.box(InkTheme.JADE_DEEP, InkTheme.INK_CORE, 3, 12, 3, InkTheme.INK_CORE, 8, 6))
-			btn.add_theme_color_override("font_disabled_color", Color("#E4FFF6"))
-		btn.disabled = not reachable
-		if reachable:
-			var marker := InkTheme.texture_at(canvas,Rect2(pts[i]-Vector2(84,84),Vector2(168,168)),InkTheme.fitting(1))
-			marker.pivot_offset = marker.size*.5
-			marker.create_tween().set_loops().tween_property(marker,"rotation",TAU,27.).from(0.)
-		var n_idx := i
-		btn.pressed.connect(func(): _enter_node(n_idx))
-		canvas.add_child(btn)
+func _station(view: Control, center: Vector2, i: int, nd: Dictionary) -> void:
+	var k := str(nd.kind)
+	var done := bool(nd.get("cleared",false))
+	var current := i==int(journey.step) and not done
+	var enemy := str(nd.get("enemyId","xingxing"))
+	var tex := _landmark(k,"icon") if LANDMARKS.has(k) else DataDB.enemy_texture(enemy)
+	var factor := 1.35 if k=="boss" else (1.15 if k=="elite" else 1.)
+	var height := 136.*factor
+	var hit := Button.new()
+	hit.name = "Station"+str(i)
+	hit.position = center-Vector2(78,height+10)
+	hit.size = Vector2(156,height+79)
+	hit.flat = true
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.disabled = not current
+	for mode in ["normal","disabled","pressed","hover","focus"]:
+		hit.add_theme_stylebox_override(mode,StyleBoxEmpty.new())
+	view.add_child(hit)
+	var figure := Control.new()
+	figure.position = Vector2(78,height+10)
+	figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hit.add_child(figure)
+	var art := Rect2(-height*.5,-height+9,height,height)
+	if k in ["elite","boss"] or current:
+		_aura(figure,art,current,k)
+	figure.draw.connect(func():
+		figure.draw_set_transform(Vector2(2,12),0.,Vector2(1.,.3))
+		for j in 6: figure.draw_circle(Vector2.ZERO,76.-j*4.,Color(.07,.05,.03,.09),true,-1,true)
+		figure.draw_set_transform(Vector2.ZERO)
+	)
+	var base := Rect2(-63,-18,126,38)
+	for j in [3,2,1,0]:
+		var plate := InkTheme.texture_at(figure,Rect2(base.position+Vector2(0,j*3),base.size),DataDB.wheel_texture("bronze"))
+		plate.stretch_mode = TextureRect.STRETCH_SCALE
+		plate.modulate = [Color.WHITE,Color("#583a25"),Color("#b28952"),Color("#271d19")][j]
+	if tex:
+		var shadow := InkTheme.texture_at(figure,Rect2(art.position+Vector2(3,5),art.size),tex)
+		shadow.modulate = Color("#15100B9A")
+		var image := InkTheme.texture_at(figure,art,tex)
+		image.name = "Standee"
+		if done or k=="boss":
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://shaders/ink_cel_character.gdshader")
+			mat.set_shader_parameter("saturation_boost",.16 if done else 1.2)
+			mat.set_shader_parameter("outline_width",7. if k=="boss" else 2.)
+			mat.set_shader_parameter("simple_ink",true)
+			image.material = mat
+	else:
+		_silhouette(figure,art,k)
+	var label := str(nd.get("label",DataDB.enemies.get(enemy,{}).get("name",k)))
+	var caption := ("卷主 · " if k=="boss" else ("精英 · " if k=="elite" else ""))+label
+	var plaque := InkTheme.panel_at(figure,Rect2(-77,25,154,42),RED if current else InkTheme.LACQUER)
+	InkTheme.label_at(plaque,Rect2(0,0,154,42),caption,20,InkTheme.AMBER_HI if k=="boss" else InkTheme.IVORY)
+	if done:
+		_seal(figure,Rect2(9,-33,66,36),"已过",22)
+	elif current:
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.pressed.connect(_enter_node.bind(i))
+		if _moving():
+			var tw := figure.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			tw.tween_property(figure,"position:y",height+4,.95)
+			tw.tween_property(figure,"position:y",height+10,.95)
+	hit.mouse_entered.connect(_show_info.bind(hit,nd,tex,label))
+	hit.mouse_exited.connect(_hide_info)
 
-	var legend := Label.new()
-	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	legend.text = "行至第 %d / %d 站　·　战胜异兽可得兽骨与灵牌，前往造物坛可启封翼轴与象轴。" % [mini(cur_step + 1, nodes.size()), nodes.size()]
-	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(legend, 20, Color("#4A3C2C"), "serif")
-	v.add_child(legend)
+func _aura(parent: Control, area: Rect2, current: bool, kind: String) -> void:
+	var tone := Color("#7E328B") if kind=="elite" else Color("#DA8425")
+	parent.draw.connect(func():
+		for i in 9:
+			parent.draw_circle(area.get_center(),area.size.x*(.59-.035*i),Color(tone,.105),true,-1,true)
+	)
+	if kind in ["boss","elite"]:
+		var dial := InkTheme.texture_at(parent,area.grow(8),DataDB.wheel_texture("abyss" if kind=="elite" else "bronze"))
+		dial.modulate = Color("#D398FFBA") if kind=="elite" else Color("#BE8D50DA")
+		dial.pivot_offset = dial.size*.5
+		if _moving() and kind=="boss":
+			dial.create_tween().set_loops().tween_property(dial,"rotation",-TAU,38.).from(0.)
+	if current:
+		var ring := InkTheme.texture_at(parent,area.grow(12),InkTheme.fitting(1))
+		ring.name = "CurrentRing"
+		ring.pivot_offset = ring.size*.5
+		if _moving(): ring.create_tween().set_loops().tween_property(ring,"rotation",TAU,19.).from(0.)
+
+func _hide_info() -> void:
+	if is_instance_valid(_info):
+		_info.hide()
+		_info.queue_free()
+		_info = null
+
+func _show_info(hit: Button, nd: Dictionary, tex: Texture2D, label: String) -> void:
+	_hide_info()
+	var pos := hit.global_position
+	var x := clampf(pos.x-182,60,1340)
+	var y := pos.y-284 if pos.y>380 else pos.y+hit.size.y+12
+	_info = InkTheme.panel_at(ui_root,Rect2(x,y,520,270))
+	_info.z_index = 30
+	var desc: String
+	var subtitle: String
+	var k := str(nd.kind)
+	if LANDMARKS.has(k):
+		var hp := int(journey.battle.hp)
+		var cap := int(journey.battle.maxHp)
+		desc = {
+			"rest":"吐纳恢复最大气血的 40%%。\n本次可恢复 %d 点气血。" % (_rest_after()-hp),
+			"forge":"选择一张灵牌淬炼，预览强化后的费用与效果。也可直接离炉。",
+			"altar":"启封已有的封印轴，或祈灵疗愈。\n气血 %d → %d" % [hp,mini(hp+24,cap)],
+			"event":"取铜符换取贝币，或饮下琥珀灵酿，提高气血上限。",
+			"market":"山精灵芝 30 贝，秘传残卷 40 贝。\n持有 %d 贝币。" % journey.gold
+		}[k]
+		subtitle = "行旅地标"
+	else:
+		var e: Dictionary = DataDB.enemies.get(nd.get("enemyId","xingxing"),{})
+		subtitle = _node_glyph(k)+"　·　"+str(e.get("title",""))
+		desc = str(e.get("description",""))
+	if tex: InkTheme.texture_at(_info,Rect2(12,38,140,164),tex)
+	else: _silhouette(_info,Rect2(17,55,132,132),k)
+	InkTheme.label_at(_info,Rect2(155,9,345,44),label,34,InkTheme.AMBER_HI,"brush")
+	InkTheme.label_at(_info,Rect2(155,52,345,30),subtitle,19,InkTheme.JADE_HI)
+	var body := InkTheme.label_at(_info,Rect2(157,84,344,170),"",17)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.text = desc
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 func _node_glyph(k: String) -> String:
 	match k:
@@ -180,6 +405,7 @@ func _node_glyph(k: String) -> String:
 	return "●"
 
 func _enter_node(idx: int) -> void:
+	if idx!=int(journey.step) or journey.scene!="map": return
 	var nd: Dictionary = journey["map"][idx]
 	var k := str(nd["kind"])
 	if k in ["battle", "elite", "boss"]:
@@ -227,184 +453,308 @@ func _finish_step() -> void:
 	SaveManager.save_all()
 	_render_current()
 
+func _card(p: Control, at: Vector2, id: String, interactive := true) -> InkCardWidget:
+	var card := InkCardWidget.new()
+	card.setup(id,{"interactive":interactive,"quality":_quality})
+	card.position = at
+	p.add_child(card)
+	return card
+
+func _reel_for(pid: String) -> Dictionary:
+	for reel in journey.battle.reels:
+		if reel.axis == DataDB.parts[pid].axis: return reel
+	return {}
+
 func _render_reward() -> void:
-	var v := _make_scroll_panel(1420, 720)
-	var rew: Dictionary = journey.get("rewards", {})
-	var t := Label.new()
-	t.text = "大捷赐礼 · 贝币 +%d" % int(rew.get("gold", 30))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.CINNABAR, "brush")
-	v.add_child(t)
+	var p := _page("大捷赐礼",1220,926)
+	var rew: Dictionary = journey.rewards
+	InkTheme.label_at(p,Rect2(0,65,1220,40),"择一灵牌入册",25,JADE)
+	InkTheme.label_at(p,Rect2(0,429,1220,40),"择一兽骨镌入转轮",25,JADE)
+	var footer := InkTheme.panel_at(p,Rect2(30,812,1160,92))
+	InkTheme.label_at(footer,Rect2(6,6,210,80),"贝币 +%d" % int(rew.get("gold",30)),32,InkTheme.AMBER_HI,"brush")
+	var relic := str(rew.get("relic",""))
+	if relic:
+		var def: Dictionary = DataDB.relics.get(relic,{})
+		InkTheme.texture_at(footer,Rect2(210,7,78,78),DataDB.item_texture(relic)).name = "Relic"
+		InkTheme.label_at(footer,Rect2(294,4,490,30),str(def.get("name",relic)),21,InkTheme.AMBER_HI)
+		var desc := InkTheme.label_at(footer,Rect2(294,31,490,55),"",17)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.text = str(def.get("description",""))
+	var go := _action(footer,Rect2(812,10,330,65),"收讫 · 继续行旅",_continue_reward,"primary",28)
+	go.name = "Continue"
+	go.disabled = _busy
+	for i in rew.cards.size():
+		var card := _card(p,Vector2(505+(i-1)*326,118),rew.cards[i])
+		card.card_pressed.connect(_collect_card.bind(card,go))
+	for i in rew.parts.size():
+		var pid := str(rew.parts[i])
+		var allowed := not _reel_for(pid).is_empty()
+		var tile := InkPartTile.new()
+		tile.setup(pid,{"quality":_quality, "interactive":allowed, "header_text":"兽骨" if allowed else "尚无此轴 · 无法镌刻"})
+		tile.position = Vector2(480+(i-1)*326,481)
+		p.add_child(tile)
+		if allowed: tile.pressed.connect(_collect_part.bind(tile,go))
+	if rew.get("chosenCard",""):
+		var id := str(rew.chosenCard)
+		_card(p,Vector2(308,118),id,false)
+		_seal(p,Rect2(569,218,360,82),"已入册 · "+DataDB.cards[id].name,36)
+	if rew.get("chosenPart",""):
+		var id := str(rew.chosenPart)
+		var kept := InkPartTile.new()
+		kept.setup(id,{"interactive":false})
+		kept.position = Vector2(283,481)
+		p.add_child(kept)
+		_seal(p,Rect2(569,588,360,82),"已镌刻 · "+DataDB.parts[id].name,36)
 
-	var h1 := Label.new()
-	h1.text = "择一灵牌入册"
-	InkTheme.apply_label(h1, 24, InkTheme.INK_CORE, "serif")
-	v.add_child(h1)
-	var c_row := HBoxContainer.new()
-	c_row.add_theme_constant_override("separation", 18)
-	for cid in rew.get("cards", []):
-		var cd: Dictionary = DataDB.cards.get(str(cid), {})
-		var b := Button.new()
-		b.text = "%s (%d气)\n%s" % [str(cd.get("name", cid)), int(cd.get("cost", 1)), str(cd.get("description", ""))]
-		b.custom_minimum_size = Vector2(408, 130)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		InkTheme.style_button(b, "secondary", 18)
-		var c_key := str(cid)
-		b.pressed.connect(func():
-			journey["battle"]["deck"].append(c_key)
-			rew["cards"] = []
-			_render_current()
-		)
-		c_row.add_child(b)
-	v.add_child(c_row)
+func _lock_choice(button: Button) -> void:
+	_busy = true
+	button.disabled = true
+	_home.disabled = true
 
-	var h2 := Label.new()
-	h2.text = "择一兽骨镌入转轮"
-	InkTheme.apply_label(h2, 24, InkTheme.INK_CORE, "serif")
-	v.add_child(h2)
-	var p_row := HBoxContainer.new()
-	p_row.add_theme_constant_override("separation", 18)
-	for pid in rew.get("parts", []):
-		var pd: Dictionary = DataDB.parts.get(str(pid), {})
-		var b := Button.new()
-		var ax := str(pd.get("axis", "head"))
-		b.text = "%s · %s轴\n攻%d 盾%d" % [str(pd.get("name", pid)), str(DataDB.axis_names.get(ax, ax)), int(pd.get("baseAttack", 0)), int(pd.get("baseShield", 0))]
-		b.custom_minimum_size = Vector2(360, 100)
-		InkTheme.style_button(b, "accent", 18)
-		var p_key := str(pid)
-		b.pressed.connect(func():
-			for r in journey["battle"]["reels"]:
-				if str(r["axis"]) == ax:
-					r["slots"].append(ShanhaiSetup.make_slot("rew-" + str(randi()), p_key))
-					break
-			rew["parts"] = []
-			_render_current()
-		)
-		p_row.add_child(b)
-	v.add_child(p_row)
+func _collect_card(id: String, card: InkCardWidget, go: Button) -> void:
+	if _busy or id not in journey.rewards.cards: return
+	_lock_choice(go)
+	await card.play_collect_fly(Vector2(1500,48))
+	journey.battle.deck.append(id)
+	journey.rewards.cards = []
+	journey.rewards.chosenCard = id
+	_render_current()
 
-	var go := Button.new()
-	go.text = "收讫 · 继续行旅"
-	go.custom_minimum_size = Vector2(340, 68)
-	InkTheme.style_button(go, "primary", 28)
-	go.pressed.connect(func():
-		journey["gold"] = int(journey.get("gold", 0)) + int(rew.get("gold", 30))
-		var rel := str(rew.get("relic", ""))
-		if rel != "" and not journey["battle"]["relics"].has(rel):
-			journey["battle"]["relics"].append(rel)
-		_finish_step()
-	)
-	v.add_child(go)
+func _collect_part(tile: InkPartTile, go: Button) -> void:
+	var id := tile.part_id
+	if _busy or id not in journey.rewards.parts: return
+	var reel := _reel_for(id)
+	if reel.is_empty(): return
+	_lock_choice(go)
+	var flash := InkTheme.texture_at(ui_root,Rect2(tile.global_position+Vector2(66,30),Vector2(128,128)),InkTheme.fitting(1))
+	flash.pivot_offset = flash.size*.5
+	flash.modulate = Color(1.6,1.2,.72)
+	var tw := flash.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var duration := .34/maxf(1.,SaveManager.prefs.speed) if _moving() else .08
+	tw.tween_property(flash,"position",Vector2(73,48)-flash.pivot_offset,duration)
+	tw.tween_property(flash,"scale",Vector2(.4,.4),duration)
+	if _moving(): tw.tween_property(flash,"rotation",PI,duration)
+	await tw.finished
+	reel.slots.append(ShanhaiSetup.make_slot("rew-"+str(randi()),id))
+	journey.rewards.parts = []
+	journey.rewards.chosenPart = id
+	_render_current()
+
+func _continue_reward() -> void:
+	if _busy or journey.scene!="reward": return
+	var rew: Dictionary = journey.rewards
+	journey.gold = int(journey.gold) + int(rew.get("gold",30))
+	var relic := str(rew.get("relic",""))
+	if relic and not journey.battle.relics.has(relic):
+		journey.battle.relics.append(relic)
+	_finish_step()
 
 func _render_forge() -> void:
-	var v := _make_scroll_panel(1300, 660)
-	var t := Label.new(); t.text = "天工铸炉 · 淬炼牌骨"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.CINNABAR, "brush"); v.add_child(t)
-	var deck: Array = journey["battle"]["deck"]
-	var row := GridContainer.new(); row.columns = 4; row.add_theme_constant_override("h_separation", 12); row.add_theme_constant_override("v_separation", 12)
-	for i in range(mini(deck.size(), 12)):
-		var cid := str(deck[i])
-		var upg := DataDB.upgrade_card_id(cid)
-		var b := Button.new()
-		b.text = str(DataDB.cards.get(cid, {}).get("name", cid)) + (" → +" if upg != cid else " (已极)")
-		b.custom_minimum_size = Vector2(260, 64)
-		b.disabled = (upg == cid)
-		InkTheme.style_button(b, "accent" if upg != cid else "dark", 18)
-		var idx := i; var u_id := upg
-		b.pressed.connect(func():
-			journey["battle"]["deck"][idx] = u_id
-			_finish_step()
-		)
-		row.add_child(b)
-	v.add_child(row)
-	var skip := Button.new(); skip.text = "暂不淬炼 · 离炉"; InkTheme.style_button(skip, "dark", 20); skip.pressed.connect(_finish_step); v.add_child(skip)
+	var p := _page("天工铸炉",1240,916)
+	_landscape(p,"forge",300)
+	var deck: Array = journey.battle.deck
+	var selectors := ButtonGroup.new()
+	var before: InkCardWidget
+	var after: InkCardWidget
+	var forge := _action(p,Rect2(623,805,414,65),"确认淬炼",func():
+		var choice := selectors.get_pressed_button()
+		if not choice: return
+		var idx := int(choice.get_meta("slot"))
+		deck[idx] = DataDB.upgrade_card_id(deck[idx])
+		_finish_step()
+	)
+	forge.disabled = true
+	_action(p,Rect2(64,805,384,65),"暂不淬炼 · 离炉",_finish_step,"dark",23)
+	InkTheme.label_at(p,Rect2(64,405,384,43),"选择一张灵牌",24,JADE)
+	for i in mini(deck.size(),12):
+		var id := str(deck[i])
+		var up := DataDB.upgrade_card_id(id)
+		if up!=id and not before:
+			before = _card(p,Vector2(536,457),id)
+			after = _card(p,Vector2(916,457),up)
+		var rect := Rect2(64+(i%2)*196,460+floori(i/2.)*54,188,48)
+		var choice := _action(p,rect,DataDB.cards[id].name+(" · 已极" if up==id else ""),func():
+			before.setup(id)
+			after.setup(up)
+		,"accent",18)
+		choice.disabled = up==id
+		choice.toggle_mode = true
+		choice.button_group = selectors
+		choice.set_meta("slot",i)
+		if forge.disabled and not choice.disabled:
+			choice.button_pressed = true
+			forge.disabled = false
+	if forge.disabled:
+		InkTheme.label_at(p,Rect2(490,498,700,175),"灵牌均已淬炼至极",35,RED,"brush")
+		return
+	for widget in [before,after]:
+		widget.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		InkTheme.label_at(p,Rect2(widget.position.x,403,210,44),"原牌" if widget==before else "淬炼后",24,JADE)
+	InkTheme.label_at(p,Rect2(757,536,148,122),"→",60,RED,"bold")
+
+func _hp_text(after: int, cap: int) -> String:
+	return "气血 %d / %d → %d / %d" % [journey.battle.hp,journey.battle.maxHp,after,cap]
 
 func _render_altar() -> void:
-	var v := _make_scroll_panel(1200, 620)
-	var t := Label.new(); t.text = "造物坛 · 扩轴铸灵"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.JADE_DEEP, "brush"); v.add_child(t)
-	var reels: Array = journey["battle"]["reels"]
-	for i in range(reels.size()):
-		if not bool(reels[i].get("unlocked", false)):
-			var ax_n := str(DataDB.axis_names.get(str(reels[i]["axis"]), ""))
-			var b := Button.new()
-			b.text = "启封第 %d 轴 · %s轴" % [i + 1, ax_n]
-			b.custom_minimum_size = Vector2(460, 78)
-			InkTheme.style_button(b, "primary", 24)
-			var r_idx := i
-			b.pressed.connect(func():
-				reels[r_idx]["unlocked"] = true
-				_finish_step()
-			)
-			v.add_child(b)
-	var heal_b := Button.new(); heal_b.text = "祈灵疗愈 · 气血 +24"; b_fix(heal_b)
-	InkTheme.style_button(heal_b, "secondary", 22)
-	heal_b.pressed.connect(func():
-		journey["battle"]["hp"] = mini(int(journey["battle"]["maxHp"]), int(journey["battle"]["hp"]) + 24)
+	var p := _page("造物坛",1240,738)
+	_landscape(p,"altar",340)
+	var b: Dictionary = journey.battle
+	var after := mini(b.maxHp,b.hp+24)
+	var sealed: Array = b.reels.filter(func(r): return not r.unlocked)
+	InkTheme.label_at(p,Rect2(0,444,1240,50),"五轴星宿 · 选择一项赐福" if sealed else "星辉入脉 · 祈灵疗愈",30,JADE,"brush")
+	var w := 1090./(sealed.size()+1)
+	for i in sealed.size():
+		var reel: Dictionary = sealed[i]
+		var text := "启封 · %s轴" % DataDB.axis_names[reel.axis]
+		_action(p,Rect2(75+i*w,530,w-10,100),text,func():
+			reel.unlocked = true
+			_finish_step()
+		,"accent",24)
+	var rect := Rect2(75+w*sealed.size(),530,w-10,100)
+	if sealed.is_empty(): rect = Rect2(345,530,550,100)
+	_action(p,rect,"祈灵疗愈 · +%d\n%s" % [after-b.hp,_hp_text(after,b.maxHp)],func():
+		b.hp = after
 		_finish_step()
-	)
-	v.add_child(heal_b)
-
-func b_fix(b: Button) -> void:
-	b.custom_minimum_size = Vector2(460, 70)
+	,"secondary",21)
 
 func _render_market() -> void:
-	var v := _make_scroll_panel(1200, 620)
-	var t := Label.new(); t.text = "山海鬼市 · 奇珍易贝"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.SPECIAL_PURPLE, "brush"); v.add_child(t)
-	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 24)
-	var buy_heal := Button.new(); buy_heal.text = "山精灵芝 (30贝)\n气血 +30"; buy_heal.custom_minimum_size = Vector2(300, 120)
-	buy_heal.disabled = int(journey["gold"]) < 30
-	InkTheme.style_button(buy_heal, "secondary", 20)
-	buy_heal.pressed.connect(func():
-		journey["gold"] = int(journey["gold"]) - 30
-		journey["battle"]["hp"] = mini(int(journey["battle"]["maxHp"]), int(journey["battle"]["hp"]) + 30)
+	var p := _page("山海鬼市",1240,924)
+	_landscape(p,"market",300)
+	var b: Dictionary = journey.battle
+	var after := mini(b.maxHp,b.hp+30)
+	var herb := _landmark("market","fg")
+	var shelf := InkTheme.panel_at(p,Rect2(216,425,248,197))
+	if herb:
+		var crop := AtlasTexture.new()
+		crop.atlas = herb
+		crop.region = Rect2(687,233,214,167)
+		crop.filter_clip = true
+		InkTheme.texture_at(shelf,Rect2(8,8,232,181),crop).name = "Lingzhi"
+	else:
+		_silhouette(shelf,Rect2(46,18,160,160),"market")
+	InkTheme.label_at(p,Rect2(90,627,500,46),"山精灵芝 · +%d" % (after-b.hp),30,JADE,"brush")
+	InkTheme.label_at(p,Rect2(90,673,500,39),_hp_text(after,b.maxHp),22,RED)
+	var price := _action(p,Rect2(138,728,404,65),"购买灵芝 · 30 贝",func():
+		journey.gold -= 30
+		b.hp = after
 		_render_current()
-	)
-	hb.add_child(buy_heal)
-	var buy_card := Button.new(); buy_card.text = "秘传残卷 (40贝)\n习得「三头六臂」"; buy_card.custom_minimum_size = Vector2(300, 120)
-	buy_card.disabled = int(journey["gold"]) < 40
-	InkTheme.style_button(buy_card, "accent", 20)
-	buy_card.pressed.connect(func():
-		journey["gold"] = int(journey["gold"]) - 40
-		journey["battle"]["deck"].append("triple")
+	,"secondary",23)
+	price.disabled = journey.gold<30
+	var buy := _action(p,Rect2(698,728,404,65),"秘传残卷 · 40 贝",func():
+		journey.gold -= 40
+		b.deck.append("triple")
 		_render_current()
-	)
-	hb.add_child(buy_card)
-	v.add_child(hb)
-	var leave := Button.new(); leave.text = "收市 · 续行"; InkTheme.style_button(leave, "primary", 24); leave.pressed.connect(_finish_step); v.add_child(leave)
+	,"accent",23)
+	buy.disabled = journey.gold<40
+	var card := _card(p,Vector2(795,411),"triple")
+	card.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	_action(p,Rect2(428,823,384,62),"收市 · 续行",_finish_step)
 
 func _render_event() -> void:
-	var v := _make_scroll_panel(1120, 560)
-	var t := Label.new(); t.text = "山海奇遇"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.INK_CORE, "brush"); v.add_child(t)
-	var desc := Label.new(); desc.text = "苍崖云雾间，古巫遗下一枚刻满星宿的铜符与一碗琥珀灵酿……"
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(desc, 26, Color("#3B3126"), "serif"); v.add_child(desc)
-	var c1 := Button.new(); c1.text = "取铜符 · 贝币 +40，气血 -6"; InkTheme.style_button(c1, "accent", 22)
-	c1.pressed.connect(func():
-		journey["gold"] = int(journey["gold"]) + 40
-		journey["battle"]["hp"] = maxi(1, int(journey["battle"]["hp"]) - 6)
+	var p := _page("山海奇遇",1240,740)
+	_landscape(p,"event",340)
+	var b: Dictionary = journey.battle
+	var hp := int(b.hp)
+	var cap := int(b.maxHp)
+	var cost := maxi(1,hp-6)
+	var after := mini(cap+10,hp+15)
+	InkTheme.label_at(p,Rect2(50,448,1140,66),"苍崖云雾间，古巫遗下一枚星宿铜符与一盏琥珀灵酿……",25,INK)
+	_action(p,Rect2(64,540,540,120),"取铜符 · 贝币 +40　气血 -%d\n%s" % [hp-cost,_hp_text(cost,cap)],func():
+		journey.gold += 40
+		b.hp = cost
 		_finish_step()
-	); v.add_child(c1)
-	var c2 := Button.new(); c2.text = "饮灵酿 · 气血上限 +10，回血 +15"; InkTheme.style_button(c2, "secondary", 22)
-	c2.pressed.connect(func():
-		journey["battle"]["maxHp"] = int(journey["battle"]["maxHp"]) + 10
-		journey["battle"]["hp"] = mini(int(journey["battle"]["maxHp"]), int(journey["battle"]["hp"]) + 15)
+	,"accent",22)
+	_action(p,Rect2(636,540,540,120),"饮灵酿 · 上限 +10　气血 +%d\n%s" % [after-hp,_hp_text(after,cap+10)],func():
+		b.maxHp = cap+10
+		b.hp = after
 		_finish_step()
-	); v.add_child(c2)
+	,"secondary",22)
+
+class _RestAir extends Control:
+	var elapsed := 0.
+	var gather := 0.
+	var count := 32
+
+	func _process(delta: float) -> void:
+		elapsed += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var hearth := size*Vector2(.49,.65)
+		for i in count:
+			var phase := fposmod(elapsed*.14+i*.618,1.)
+			var at := Vector2(size.x*fposmod(i*.3819+phase*.11,1.),phase*size.y)
+			if i%3==0:
+				draw_line(at,at+Vector2(13,0).rotated(phase*7.+i),Color("#264937BA"),1.6,true)
+				draw_line(at,at+Vector2(9,0).rotated(phase*7.+i+.41),Color("#728344C9"),1.,true)
+			var mote := Vector2(fposmod(i*.717,1.)*size.x,(1.-phase)*size.y)
+			mote.x += 24.*sin(phase*6.+i)
+			mote = mote.lerp(hearth+Vector2.from_angle(i+gather*5.)*40.*(1.-gather),gather)
+			var alpha := sin(phase*PI)
+			draw_circle(mote,6.+gather*5.,Color(.19,1.,.62,.23*alpha),true,-1,true)
+			draw_circle(mote,2.,Color(.6,1.6,.94,alpha),true,-1,true)
+		for strand in 3:
+			var last := hearth
+			for j in range(1,30):
+				var t := j/30.
+				var pos := hearth+Vector2(t*36.*sin(t*9.-elapsed*1.8+strand*.38),-150.*t)
+				draw_line(last,pos,Color(.75,1.,.86,.35*(1.-t)),2.+t*5.,true)
+				last = pos
+
+func _rest_after() -> int:
+	var cap := int(journey.battle.maxHp)
+	return mini(cap,int(journey.battle.hp)+ceili(cap*.4))
 
 func _render_rest() -> void:
-	var v := _make_scroll_panel(980, 480)
-	var t := Label.new(); t.text = "松崖歇息"; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	InkTheme.apply_label(t, 44, InkTheme.JADE_DEEP, "brush"); v.add_child(t)
-	var heal := Button.new(); heal.text = "吐纳调息 · 恢复 40% 气血"; heal.custom_minimum_size = Vector2(420, 82)
-	InkTheme.style_button(heal, "secondary", 24)
-	heal.pressed.connect(func():
-		var gain := int(ceil(float(journey["battle"]["maxHp"]) * 0.4))
-		journey["battle"]["hp"] = mini(int(journey["battle"]["maxHp"]), int(journey["battle"]["hp"]) + gain)
+	var p := _page("松崖歇息",1240,700)
+	var view := _landscape(p,"rest",340)
+	var air := _RestAir.new()
+	air.size = view.size
+	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	air.count = 36 if _quality>=InkDepth.Quality.MEDIUM else 15
+	view.add_child(air)
+	air.visible = _moving()
+	air.set_process(air.visible)
+	var hp := int(journey.battle.hp)
+	var cap := int(journey.battle.maxHp)
+	var after := _rest_after()
+	var values := ["%d / %d" % [hp,cap],"+%d" % (after-hp),"%d / %d" % [after,cap]]
+	var current: Label
+	for i in 3:
+		var block := InkTheme.panel_at(p,Rect2(50+i*384,442,372,90),Color("#F9EED5"))
+		InkTheme.label_at(block,Rect2(0,5,372,32),["当前气血","吐纳恢复 · 最大气血 40%","恢复后"][i],20,INK)
+		var number := InkTheme.label_at(block,Rect2(0,32,372,51),values[i],35,RED if not i else JADE,"bold")
+		if not i: current = number
+	var track := InkTheme.panel_at(p,Rect2(50,547,1140,34))
+	var now := 1124.*hp/cap
+	var goal := 1124.*after/cap
+	var alive := InkTheme.lacquer(track,Rect2(8,8,now,18),Color("#982F25"),false)
+	alive.name = "CurrentHP"
+	var preview := InkTheme.lacquer(track,Rect2(8+now,8,goal-now,18),Color("#39CF98"),false)
+	preview.name = "Recovery"
+	var pulse: Tween
+	if _moving() and goal>now:
+		pulse = preview.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(preview.material,"shader_parameter/base",Color("#248D79"),.62)
+		pulse.tween_property(preview.material,"shader_parameter/base",Color("#62EBAB"),.62)
+	var heal := _action(p,Rect2(410,601,420,65),"吐纳调息",func():
+		if _busy or journey.scene!="rest": return
+		_lock_choice(p.get_node("Heal"))
+		if pulse: pulse.kill()
+		var tw := p.create_tween().set_trans(Tween.TRANS_SINE)
+		tw.tween_method(func(t:float):
+			air.gather = t
+			current.text = "%d / %d" % [roundi(lerpf(hp,after,t)),cap]
+			alive.size.x = lerpf(now,goal,t)
+			preview.position.x = 8.+alive.size.x
+			preview.size.x = maxf(0.,goal-alive.size.x)
+			p.modulate.a = 1.-smoothstep(.8,1.,t)
+		,0.,1.,.45/maxf(1.,SaveManager.prefs.speed) if _moving() else .08)
+		await tw.finished
+		journey.battle.hp = after
 		_finish_step()
-	); v.add_child(heal)
+	)
+	heal.name = "Heal"
 
 func _render_ending() -> void:
 	var v := _make_scroll_panel(1120, 560)

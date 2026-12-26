@@ -3,6 +3,7 @@ extends Node
 ## Run with Vulkan for PNGs. With --headless, the same fixtures and geometry assertions run without readback.
 const PILOT := ["qiongqiHead", "dragon", "thunderTail", "plume", "thunder"]
 const BATTLE := "res://scenes/battle/battle_scene.tscn"
+const JOURNEY := "res://scenes/journey/journey_scene.tscn"
 var _current: Node
 var _gpu := false
 var _count := 0
@@ -187,7 +188,7 @@ func _check_hand(bs: BattleScene) -> void:
 			var p: Vector2 = h.get_global_transform()*corner
 			_check(p.y<1080 and p.y>784 and p.x>145 and p.x<1646,"Card outside desk "+str(p))
 
-func _lineup(parts: Array, volume: int, foe: String = "xingxing") -> Dictionary:
+static func _lineup(parts: Array, volume: int, foe: String = "xingxing") -> Dictionary:
 	var j := _make_fuzhu_battle()
 	j["act"] = volume
 	var b: Dictionary = j["battle"]
@@ -229,7 +230,7 @@ func _run_all() -> void:
 		expected += 14
 		await _run_base()
 	if _suite in ["depth", "all"]:
-		expected += 34
+		expected += 44
 		get_tree().paused = true
 		SaveManager.prefs.merge({"speed":1., "simple":false}, true)
 		await _run_depth()
@@ -275,7 +276,7 @@ func _run_base() -> void:
 		_check(d.stop==spin["state"]["reels"][d.index]["currentIndex"] and d.speed==0,"Incorrect stop")
 	bs = await _battle(fuzhu)
 	bs.tutorial_lbl.hide()
-	bs.director.synth_fx.summon("夫诸","water",1.03,true)
+	bs.director.synth_fx.summon("夫诸","water",1.03,true,SynthChoreographer.formation_trace(bs.state,bs.preview.formation))
 	_step(.36)
 	await _save_shot("05_synth_fuzhu.png")
 	var melee := _lineup(["qiongqiHead","beast","thunderTail"],1)
@@ -300,7 +301,7 @@ func _run_base() -> void:
 	var journey := ShanhaiJourney.create_journey({"mode":"campaign","seed":2026})
 	journey["step"] = 2
 	for i in 2: journey["map"][i]["cleared"] = true
-	await _mount("res://scenes/journey/journey_scene.tscn",{"journey":journey})
+	await _mount(JOURNEY,{"journey":journey})
 	await _save_shot("11_journey_map.png")
 	SaveManager.archive["seals"] = ["taotie","fuzhu","yinglong","fox"]
 	var codex := await _mount("res://scenes/ui/codex_scene.tscn") as CodexScene
@@ -353,6 +354,9 @@ func _run_depth() -> void:
 	await _beast_shots(bs, active)
 	await _pilot_shots(requested)
 	await _effect_shots(requested)
+	await _journey_shots()
+	await _decision_shots()
+	await _mechanism_shots()
 	five.battle.reels.pop_back()
 	SaveManager.test_depth_quality = InkDepth.Quality.LOW
 	bs = await _battle(five)
@@ -629,3 +633,95 @@ func _check_arc(ribbon: Polygon2D, start: Vector2, end: Vector2) -> void:
 	var shift: Vector2 = ribbon.material.get_shader_parameter("end_shift")
 	_check(((points[0]+points[1])*.5).distance_to(start)<.01,"Orb origin")
 	_check(((points[-1]+points[-2])*.5+shift).distance_to(end)<.01,"Moving orb target")
+
+static func _journey_fixture(scene: String) -> Dictionary:
+	var j := ShanhaiJourney.create_journey({"mode":"campaign","seed":2026})
+	j.scene = scene
+	j.step = {"reward":0,"event":1,"forge":2,"map":3,"altar":4,"market":5,"rest":7}[scene]
+	for i in j.step: j.map[i].cleared = true
+	j.battle.hp = 36
+	j.battle.maxHp = 95
+	j.rewards = {"cards":["nudge","triple","gather"],"parts":["fuzhuHead","dragon","thunderTail"],"relic":"taiji","gold":42}
+	return j
+
+func _journey_shots() -> void:
+	var page := await _mount(JOURNEY,{"journey":_journey_fixture("reward")}) as JourneyScene
+	var controls := page.ui_root.find_children("*","Control",true,false)
+	_check(controls.filter(func(c): return c is InkCardWidget and c.face.art!=null).size()==3,"Reward cards")
+	_check(controls.filter(func(c): return c is InkPartTile and c.art!=null).size()==3,"Reward tiles")
+	await _save_shot("47_v22_reward_3d.png")
+	page = await _mount(JOURNEY,{"journey":_journey_fixture("map")}) as JourneyScene
+	_check(page.ui_root.find_children("Standee","TextureRect",true,false).size()==10,"Complete scroll")
+	await _save_shot("48_v22_journey_map.png")
+	page = await _mount(JOURNEY,{"journey":_journey_fixture("rest")}) as JourneyScene
+	var bar := page.ui_root.find_child("Recovery",true,false) as ColorRect
+	_check(bar!=null and is_equal_approx(bar.size.x,1124.*38/95),"Rest preview")
+	await _save_shot("49_v22_rest_pine.png")
+
+static func _near_fuzhu() -> Dictionary:
+	var run := _make_fuzhu_battle()
+	var b: Dictionary = run.battle
+	b.enemyId = "xingxing"
+	ShanhaiSetup.set_intent(b)
+	b.hand[3] = "nudge+"
+	b.reels[2] = ShanhaiSetup.start_reel("tail",["claw","fish","feather","brush","bone"])
+	b.reels[2].slots[1].permAttackBonus = 3
+	b.reels[2].slots[1].enchant = "crimson_gold"
+	return run
+
+func _decision_shots() -> void:
+	var bs := await _battle(_near_fuzhu())
+	bs.intent_panel.mouse_entered.emit()
+	_step(.22)
+	_check(bs.clash_tooltip.visible and bs.recipe_hint.visible,"Missing clash or recipe hint")
+	await _save_shot("50_v22_clash_tooltip.png")
+	bs.intent_panel.mouse_exited.emit()
+	var fan := bs.hand_fan
+	fan._trigger_card_click(3)
+	fan.resolve_armed_on_reel(2)
+	_step(.25)
+	_check(fan._popup.visible and fan._popup.get_child(0).get_child(1).get_child_count()==4,"Four nudge directions")
+	await _save_shot("51_v22_nudge_cards.png")
+	fan.cancel_arm()
+	bs = await _battle(_make_bronze_five())
+	bs.hand_fan.highlight_card_for_shot(5)
+	_step(.36)
+	_check_hand(bs)
+	await _save_shot("52_v22_card_3d_tilt.png")
+	bs.hand_fan.highlight_card_for_shot(-1)
+	bs.cam_rig.set_test_view(5,-3)
+	_step(.29)
+	await _save_shot("53_v22_reel_embedded_stats.png")
+	var run := _near_fuzhu()
+	run.battle.phase = "initial"
+	bs = await _battle(run)
+	var result := ShanhaiCombatReducer.reduce(bs.state,{"type":"spin"})
+	bs.director.play_events(result.state,result.events)
+	_step(.89 if bs.vfx.quality >= 2 else .76)
+	_check(bs.beast._part_hide_mask != 0 and not bs.director._flights.is_empty(),"Flight never left the reel")
+	await _save_shot("54_v22_part_flight_synth.png")
+	get_tree().paused = false
+	if bs.director.busy: await bs.director.playback_finished
+	_check(bs.beast._part_hide_mask == 0 and bs.state == result.state,"Assembly did not settle")
+	get_tree().paused = true
+
+func _mechanism_shots() -> void:
+	var run := _make_bronze_five()
+	run.battle = ShanhaiSetup.create_battle({"enemyId":"dijiang","reels":run.battle.reels,"seed":701})
+	ShanhaiSetup.begin_turn(run.battle)
+	run.battle = ShanhaiCombatReducer.reduce(run.battle,{"type":"spin"}).state
+	var bs := await _battle(run)
+	bs.cam_rig.set_test_view(5,-2)
+	_step(.24)
+	var m := bs.slot_machine
+	_check(m._drums.size()==5 and m._drums.all(func(d): return d.seal=="蔽" and d.blind==1.),"Dijiang five-window veil")
+	_check(m._rule_strip.visible and m._rule_strip.text==SlotMachine.BLIND_RULE and not m._rule_strip.get_rect().intersects(m._marquee.get_rect()),"Dijiang rule strip")
+	await _save_shot("55_v22_dijiang_blind_ink.png")
+	bs = await _battle({"battle":ShanhaiSetup.create_battle({"enemyId":"xingtian","seed":702})})
+	bs.boss_fx.play_intro("xingtian",bs.state)
+	_step(bs.boss_fx._duration*.58)
+	_check(bs.slot_machine._drums[0].damaged and not bs.boss_fx._impact.visible,"Axe has not reached first drum")
+	_check(bs.boss_fx._quick or bs.enemy._flight.scale.x>1.1,"Xingtian depth leap")
+	await _save_shot("56_v22_xingtian_sever_intro.png")
+	bs.boss_fx.skip()
+	_check(bs.enemy._flight.transform==Transform2D.IDENTITY and not bs.boss_fx.visible,"Leap not reset")
