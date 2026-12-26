@@ -1,0 +1,582 @@
+{
+  "enemies": {
+    "xingxing": {
+      "id": "xingxing",
+      "name": "狌狌",
+      "title": "招摇山客",
+      "rank": "normal",
+      "hp": 110,
+      "description": "水克火。用两处水打断偷袭，受伤则下回合少转一次。",
+      "intents": [
+        {
+          "name": "偷袭",
+          "damage": 18,
+          "shield": 0
+        }
+      ],
+      "assetKey": "xingxing"
+    },
+    "lushu": {
+      "id": "lushu",
+      "name": "鹿蜀",
+      "title": "杻阳赤尾",
+      "rank": "normal",
+      "hp": 130,
+      "description": "长鸣后使出冲锋，双火能打断。",
+      "intents": [
+        {
+          "name": "踏击",
+          "damage": 27,
+          "shield": 0
+        },
+        {
+          "name": "长鸣",
+          "damage": 14,
+          "shield": 22
+        },
+        {
+          "name": "冲锋",
+          "damage": 49,
+          "shield": 0
+        }
+      ],
+      "assetKey": "lushu"
+    },
+    "yulu": {
+      "id": "yulu",
+      "name": "雨鹿",
+      "title": "泽畔鸣泉",
+      "rank": "normal",
+      "hp": 160,
+      "description": "雨幕吸收第一击的一半。至少留一转或凑成相生可穿透。",
+      "intents": [
+        {
+          "name": "鸣泉",
+          "damage": 27,
+          "shield": 0
+        },
+        {
+          "name": "骤雨",
+          "damage": 40,
+          "shield": 15
+        }
+      ],
+      "assetKey": "lushu"
+    },
+    "cangfeng": {
+      "id": "cangfeng",
+      "name": "苍锋",
+      "title": "铁羽疾风",
+      "rank": "normal",
+      "hp": 260,
+      "description": "收翼须留一转或成真灵，展翼须至少重转一次。",
+      "intents": [
+        {
+          "name": "收翼",
+          "damage": 38,
+          "shield": 0
+        },
+        {
+          "name": "展翼",
+          "damage": 53,
+          "shield": 0
+        }
+      ],
+      "assetKey": "gudiao"
+    },
+    "gudiao": {
+      "id": "gudiao",
+      "name": "蛊雕",
+      "title": "泽中啼婴",
+      "rank": "normal",
+      "hp": 160,
+      "description": "偶数回合塞入腐骨，转到损失 5 气运。双土可阻。",
+      "intents": [
+        {
+          "name": "啄击",
+          "damage": 27,
+          "shield": 0
+        },
+        {
+          "name": "腐骨",
+          "damage": 43,
+          "shield": 0
+        }
+      ],
+      "assetKey": "gudiao"
+    },
+    "gudiaoElite": {
+      "id": "gudiaoElite",
+      "name": "蛊雕",
+      "title": "雷泽凶禽",
+      "rank": "elite",
+      "hp": 280,
+      "description": "偶数回合塞入腐骨，转到损失 5 气运。双土可阻。",
+      "intents": [
+        {
+          "name": "啄击",
+          "damage": 33,
+          "shield": 0
+        },
+        {
+          "name": "腐骨",
+          "damage": 54,
+          "shield": 25
+        }
+      ],
+      "assetKey": "gudiao"
+    },
+    "fox": {
+      "id": "fox",
+      "name": "青丘妖狐",
+      "title": "魅惑扰轴",
+      "rank": "elite",
+      "hp": 320,
+      "description": "提前标出魅惑目标。锁定该轴，可阻止她拨轮。",
+      "intents": [
+        {
+          "name": "魅惑",
+          "damage": 31,
+          "shield": 0
+        },
+        {
+          "name": "狐火",
+          "damage": 52,
+          "shield": 0
+        }
+      ],
+      "assetKey": "fox"
+    },
+    "xingtian": {
+      "id": "xingtian",
+      "name": "刑天",
+      "title": "无首舞干戚",
+      "rank": "boss",
+      "hp": 680,
+      "description": "开局断首两回合，断首时躯轴基础攻防翻倍。半血时获得 80 盾并蓄力重击。",
+      "intents": [
+        {
+          "name": "重劈",
+          "damage": 32,
+          "shield": 0
+        },
+        {
+          "name": "干戚防御",
+          "damage": 20,
+          "shield": 25
+        },
+        {
+          "name": "断首",
+          "damage": 45,
+          "shield": 0
+        },
+        {
+          "name": "致命重击",
+          "damage": 50,
+          "shield": 0
+        }
+      ],
+      "assetKey": "xingtian"
+    },
+    "qiongqi": {
+      "id": "qiongqi",
+      "name": "穷奇",
+      "title": "惩善扬恶",
+      "rank": "boss",
+      "hp": 650,
+      "description": "遇纯血或祥瑞真灵，先获伤害 40% 的护盾。遇杂交凡种或诡异部位，承伤 ×1.8。",
+      "intents": [
+        {
+          "name": "扬恶",
+          "damage": 34,
+          "shield": 0
+        },
+        {
+          "name": "惩善",
+          "damage": 60,
+          "shield": 0
+        }
+      ],
+      "assetKey": "qiongqi"
+    },
+    "baihu": {
+      "id": "baihu",
+      "name": "白虎",
+      "title": "西陲之守",
+      "rank": "normal",
+      "hp": 260,
+      "description": "先伏身蓄盾，继而猛扑。",
+      "intents": [
+        {
+          "name": "潜伏",
+          "damage": 23,
+          "shield": 48
+        },
+        {
+          "name": "猛扑",
+          "damage": 68,
+          "shield": 0
+        }
+      ],
+      "assetKey": "baihu"
+    },
+    "zheng": {
+      "id": "zheng",
+      "name": "狰",
+      "title": "章莪独角",
+      "rank": "normal",
+      "hp": 260,
+      "description": "以五尾横扫，再以独角冲撞。",
+      "intents": [
+        {
+          "name": "横扫",
+          "damage": 36,
+          "shield": 0
+        },
+        {
+          "name": "冲撞",
+          "damage": 58,
+          "shield": 16
+        }
+      ],
+      "assetKey": "zheng"
+    },
+    "dijiang": {
+      "id": "dijiang",
+      "name": "帝江",
+      "title": "无面之舞",
+      "rank": "elite",
+      "hp": 650,
+      "description": "隔回合隐去部位图文，可听停轴之音、辨五行微光。",
+      "intents": [
+        {
+          "name": "振翅",
+          "damage": 58,
+          "shield": 0
+        },
+        {
+          "name": "迷舞",
+          "damage": 22,
+          "shield": 40
+        }
+      ],
+      "assetKey": "dijiang"
+    },
+    "taotie": {
+      "id": "taotie",
+      "name": "饕餮",
+      "title": "贪食无厌",
+      "rank": "boss",
+      "hp": 1450,
+      "description": "连续两回合锁定同一槽位会被吞噬，累计造成 250 伤害后可夺回。",
+      "intents": [
+        {
+          "name": "吞食",
+          "damage": 38,
+          "shield": 0
+        },
+        {
+          "name": "裂地",
+          "damage": 72,
+          "shield": 0
+        }
+      ],
+      "assetKey": "taotie"
+    },
+    "luwu": {
+      "id": "luwu",
+      "name": "陆吾",
+      "title": "九部天律",
+      "rank": "boss",
+      "hp": 1400,
+      "description": "奉律眩晕且承伤翻倍。游历中每回合第 3 张牌起先叠 18 盾，可反夺。",
+      "intents": [
+        {
+          "name": "天罚",
+          "damage": 65,
+          "shield": 0
+        }
+      ],
+      "assetKey": "luwu"
+    },
+    "xuanwu": {
+      "id": "xuanwu",
+      "name": "玄武",
+      "title": "北冥玄甲",
+      "rank": "normal",
+      "hp": 600,
+      "description": "龟甲与蛇击交替而至。",
+      "intents": [
+        {
+          "name": "玄甲",
+          "damage": 27,
+          "shield": 100
+        },
+        {
+          "name": "蛇击",
+          "damage": 78,
+          "shield": 0
+        }
+      ],
+      "assetKey": "xuanwu"
+    },
+    "zhuyan": {
+      "id": "zhuyan",
+      "name": "朱厌",
+      "title": "小次兵燹",
+      "rank": "normal",
+      "hp": 600,
+      "description": "捶地后举石重击。",
+      "intents": [
+        {
+          "name": "撼地",
+          "damage": 44,
+          "shield": 0
+        },
+        {
+          "name": "飞石",
+          "damage": 79,
+          "shield": 0
+        }
+      ],
+      "assetKey": "zhuyan"
+    },
+    "zhujian": {
+      "id": "zhujian",
+      "name": "诸犍",
+      "title": "衔尾独目",
+      "rank": "normal",
+      "hp": 548,
+      "description": "奇数回合咆哮震钉。出击锁两轴及以上，下回合少 1 锁魂钉，双克可阻。",
+      "intents": [
+        {
+          "name": "裂吼",
+          "damage": 63,
+          "shield": 0
+        },
+        {
+          "name": "衔尾",
+          "damage": 30,
+          "shield": 44
+        }
+      ],
+      "assetKey": "zhujian"
+    },
+    "fei": {
+      "id": "fei",
+      "name": "蜚",
+      "title": "太山行疫",
+      "rank": "normal",
+      "hp": 565,
+      "description": "赤瘴宜水克，疫土宜木克。未克制则污染躯轴，落到腐骨失 5 气运，战后净化。",
+      "intents": [
+        {
+          "name": "赤瘴",
+          "damage": 34,
+          "shield": 21
+        },
+        {
+          "name": "疫土",
+          "damage": 56,
+          "shield": 0
+        }
+      ],
+      "assetKey": "fei"
+    },
+    "qitu": {
+      "id": "qitu",
+      "name": "鵸鵌",
+      "title": "三首六尾",
+      "rank": "normal",
+      "hp": 530,
+      "description": "三首齐鸣，常追两次，唳天追三次。锁翼少一击，双克全断。",
+      "intents": [
+        {
+          "name": "三喙",
+          "damage": 32,
+          "shield": 0
+        },
+        {
+          "name": "振羽",
+          "damage": 23,
+          "shield": 33
+        },
+        {
+          "name": "唳天",
+          "damage": 40,
+          "shield": 0
+        }
+      ],
+      "assetKey": "qitu"
+    },
+    "xiangliu": {
+      "id": "xiangliu",
+      "name": "相柳",
+      "title": "九首洪灾",
+      "rank": "elite",
+      "hp": 1700,
+      "description": "九首轮番吐息，间以洪水护身。",
+      "intents": [
+        {
+          "name": "吐息",
+          "damage": 45,
+          "shield": 0
+        },
+        {
+          "name": "洪流",
+          "damage": 83,
+          "shield": 85
+        }
+      ],
+      "assetKey": "xiangliu"
+    },
+    "gonggong": {
+      "id": "gonggong",
+      "name": "共工",
+      "title": "不周山倾",
+      "rank": "boss",
+      "hp": 3800,
+      "description": "第二回合起逆序结算，由天象至首部。",
+      "intents": [
+        {
+          "name": "洪波",
+          "damage": 38,
+          "shield": 0
+        },
+        {
+          "name": "触山",
+          "damage": 90,
+          "shield": 0
+        },
+        {
+          "name": "崩石",
+          "damage": 46,
+          "shield": 110
+        }
+      ],
+      "assetKey": "gonggong"
+    },
+    "zhuyin": {
+      "id": "zhuyin",
+      "name": "烛阴",
+      "title": "明晦之主",
+      "rank": "boss",
+      "hp": 3900,
+      "description": "每次转动交换昼夜。昼伤害 ×1.5、无盾，夜伤害减半、护盾翻倍。",
+      "intents": [
+        {
+          "name": "吐焰",
+          "damage": 32,
+          "shield": 0
+        },
+        {
+          "name": "寒息",
+          "damage": 72,
+          "shield": 0
+        }
+      ],
+      "assetKey": "zhuyin"
+    },
+    "chaos": {
+      "id": "chaos",
+      "name": "混沌",
+      "title": "浑沦未判",
+      "rank": "boss",
+      "hp": 9999,
+      "description": "闭窍时古方倍率减半、终结技照常，自创真灵破沌 ×1.3。开镜后奇回留1气、偶回转数归零，否则普通伤害仅余两成。自创不受节律限制。同形反10，连锁同轴另反18。旧方普通伤害仅余两成，反12且锁同形无法打断，双克可破。",
+      "intents": [
+        {
+          "name": "浑沦",
+          "damage": 82,
+          "shield": 0
+        },
+        {
+          "name": "未判",
+          "damage": 37,
+          "shield": 95
+        }
+      ],
+      "assetKey": "chaos"
+    }
+  },
+  "enemyOrder": [
+    "xingxing",
+    "lushu",
+    "yulu",
+    "cangfeng",
+    "gudiao",
+    "gudiaoElite",
+    "fox",
+    "xingtian",
+    "qiongqi",
+    "baihu",
+    "zheng",
+    "dijiang",
+    "taotie",
+    "luwu",
+    "xuanwu",
+    "zhuyan",
+    "zhujian",
+    "fei",
+    "qitu",
+    "xiangliu",
+    "gonggong",
+    "zhuyin",
+    "chaos"
+  ],
+  "bossRules": {
+    "releaseDamage": 250,
+    "consecutiveLocks": 2,
+    "lawShield": 60,
+    "lawGuard": 18,
+    "dayDamage": 1.5,
+    "nightDamage": 0.5,
+    "nightShield": 2,
+    "mirrorHealth": 5000,
+    "finalHealth": 2500,
+    "thirdStageTrial": 12
+  },
+  "prologues": [
+    "南山有木，其文如篆。取一枝以为轴，百兽乃得其形。",
+    "西极流沙，日沉昆仑。钟磬绝响，独闻玉关叩齿声。",
+    "北溟无岸，大雪封潮。一灯行于冰下，照万古未瞑之目。",
+    "天未有极，地未有名。谁执六爻分清浊，谁以此身补山河。"
+  ],
+  "bossVerses": {
+    "xingtian": {
+      "enter": "帝断吾首，埋之常羊。吾来索之。",
+      "shift": "无首何妨，干戚犹在！",
+      "fall": "干戚入土，明岁当生为木。"
+    },
+    "qiongqi": {
+      "enter": "善者在东，吾闻其骨香。",
+      "shift": "忠言逆耳，且啖其心！",
+      "fall": "逆风折翼，乃知归路。"
+    },
+    "taotie": {
+      "enter": "鼎中无物，借汝一身充之。",
+      "shift": "五内皆空，山河犹可吞！",
+      "fall": "食尽天下，余此一口饥。"
+    },
+    "luwu": {
+      "enter": "吾司帝囿，九门各有其律。",
+      "shift": "九尾齐指，天刑可逃乎？",
+      "fall": "关符已裂，昆仑自此无扃。"
+    },
+    "gonggong": {
+      "enter": "天柱犹在，吾怒何曾平。",
+      "shift": "一触不周，百川皆倒！",
+      "fall": "水归其壑，天缺谁缝？"
+    },
+    "zhuyin": {
+      "enter": "千载为一息，汝来正逢长夜。",
+      "shift": "瞑目为晦，视而为明。",
+      "fall": "烛火既灭，东方自白。"
+    },
+    "chaos": {
+      "enter": "昔有七窍，皆人所凿。今又何求？",
+      "shift": "汝之所造，即吾之相。",
+      "fall": "镜中万象，今还汝山海。"
+    }
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "machine": {
+    "bronze": {
+      "yawDeg": 3, "pitchDeg": 2, "maxYawDeg": 6, "maxPitchDeg": 4,
+      "atlas": "res://assets/depth/machine/bronze/fittings.png",
+      "padding": 6,
+      "wallTint": ["#47382f", "#bb8043"],
+      "blurSamples": [3, 7, 11],
+      "strength": [0, 0.8, 1],
+      "recess": [0.18, 0.28, 0.32],
+      "cylinderDepth": 32,
+      "glassZ": 12,
+      "ballZ": 65,
+      "ballScale": 0.13,
+      "flashSeconds": 0.30,
+      "rails": [[342,51,8], [342,276,8], [342,334,8]],
+      "cornerX": [246,1614],
+      "cornerY": [55,313],
+      "maskX": [741,1119],
+      "gearY": [84,244],
+      "pinionSpacing": 19,
+      "gearRatio": 1.33333333,
+      "recoilPx": 1.8,
+      "capKickPx": 3,
+      "pinScale": 0.12,
+      "sealZ": 32,
+      "sealLift": 5,
+      "sealTravel": 0.28,
+      "maxSliceGap": 1.45,
+      "maxFaceShift": 4,
+      "pieces": {
+        "rail":    { "region":[6,6,336,20],     "size":[168,10], "z":[-8,24],  "layers":[1,5,8], "relief":2.5 },
+        "corner":  { "region":[6,38,64,64],     "size":[32,32],  "z":[0,32],   "layers":[1,5,8], "relief":3 },
+        "mask":    { "region":[6,114,128,128],  "size":[52,52],  "z":[2,38],   "layers":[1,5,9], "relief":3 },
+        "gear":    { "region":[6,254,56,56],    "size":[24,24],  "z":[-8,16],  "layers":[1,4,6], "relief":2 },
+        "pinion":  { "region":[6,322,44,44],    "size":[18,18],  "z":[-8,16],  "layers":[1,4,6], "relief":2 },
+        "cap":     { "region":[6,378,16,348],   "size":[7,174],  "z":[-16,8],  "layers":[1,4,6], "relief":1.5 },
+        "pin":     { "region":[6,738,72,104],   "size":[36,52],  "z":[6,35],   "layers":[1,4,6], "relief":2, "pivot":[18,18] },
+        "bearing": { "region":[6,854,176,176],  "size":[88,88],  "z":[-6,26],  "layers":[1,5,8], "relief":3 },
+        "seal":    { "region":[6,1042,328,328], "size":[218,218],"z":[-12,16], "layers":[1,4,6], "relief":4 }
+      }
+    }
+  },
+  "parts": {
+    "head": { "depthZ": 35, "fixedRadius": 24, "freeRadius": 95, "tone": 0.035 },
+    "longNeck": { "depthZ": 35, "fixedRadius": 28, "freeRadius": 130, "tone": 0.035 },
+    "body": { "depthZ": 0, "footRadii": [20,90] },
+    "tail": { "depthZ": -20, "fixedRadius": 40, "freeRadius": 120, "tone": -0.045, "maxRotation": 0.32 },
+    "wing": { "depthZ": -35, "fixedRadius": 36, "freeRadius": 145, "tone": -0.07 },
+    "aura": { "depthZ": -60, "tone": -0.10 }
+  },
+  "attachmentOverrides": {
+    "rock": {
+      "maxRotation": 0.05, "depthZ": -8,
+      "offsetXByBody": {
+        "sheep": 32, "serpent": 48, "turtle": 24, "horse": 48, "beast": 40,
+        "dragon": 24, "basilisk": 24, "rot": 40, "obsidian": 48, "jadeShell": 24,
+        "bronzeHide": 40, "fogPelt": 48, "coiled": 32, "smelter": 40,
+        "cloudFleece": 16, "riverShell": 24, "reefShell": 24, "jadeSteed": 48,
+        "redSteed": 48, "blaze": 16, "furnaceArmor": 16, "thornFleece": 32
+      }
+    },
+    "forepaw": {
+      "baseTail": { "kuiniu": "claw", "gouMang": "brush", "flameHeel": "cinder", "goldHook": "thunderTail" },
+      "size": [86,89], "center": [7,-34.5]
+    },
+    "wing": {
+      "mirrorX": ["plume", "swift", "axe"],
+      "center": { "plume": [-83,-65], "swift": [-83,-65], "axe": [-83,-65], "iceWing": [-94,-72] }
+    }
+  },
+  "spirits": {
+    "fuzhu": {
+      "folder": "res://assets/depth/spirits/fuzhu/",
+      "sourceSize": [768,512],
+      "targetSize": [560,360],
+      "basePivot": [384,512],
+      "sockets": {"muzzle":["head",713,154],"head":["head",663,143],"neck":["neck",620,196],"chest":["body",555,286],"tail":["tail_near",371,275],"wing":["tail_far",386,244],"aura":["body",474,234],"hoof":["leg_front",580,476]},
+      "stacked": [],
+      "layers": [
+        {"id":"body","parent":"root","pivot":[515,318],"tip":[514,225],"depthZ":0,"order":30,"texture":"body.png","sourceRect":[231,79,456,391],"grid":[10,9],"outlineMode":2},
+        {"id":"neck","parent":"body","pivot":[604,245],"tip":[630,155],"depthZ":8,"order":40,"texture":"neck.png","sourceRect":[482,101,224,204],"grid":[5,5],"outlineMode":2},
+        {"id":"head","parent":"neck","pivot":[636,154],"tip":[719,153],"depthZ":28,"order":60,"texture":"head.png","sourceRect":[586,77,145,99],"grid":[4,3],"outlineMode":2},
+        {"id":"tail_far","parent":"body","pivot":[453,246],"tip":[26,248],"depthZ":-42,"order":5,"texture":"tail_far.png","sourceRect":[3,165,502,183],"grid":[11,4],"outlineMode":2},
+        {"id":"horn_far","parent":"head","pivot":[656,120],"tip":[507,34],"depthZ":-30,"order":10,"texture":"horn_far.png","sourceRect":[397,4,264,119],"grid":[6,3],"outlineMode":2},
+        {"id":"leg_back_far","parent":"root","pivot":[458,328],"tip":[480,466],"depthZ":-22,"order":15,"texture":"leg_back_far.png","sourceRect":[391,290,124,188],"grid":[3,4],"outlineMode":2},
+        {"id":"leg_front_far","parent":"root","pivot":[647,309],"tip":[712,471],"depthZ":-22,"order":16,"texture":"leg_front_far.png","sourceRect":[596,275,143,207],"grid":[3,5],"outlineMode":2},
+        {"id":"leg_back","parent":"root","pivot":[424,311],"tip":[341,470],"depthZ":14,"order":44,"texture":"leg_back.png","sourceRect":[251,291,199,227],"grid":[5,5],"outlineMode":2},
+        {"id":"leg_front","parent":"root","pivot":[592,299],"tip":[568,478],"depthZ":14,"order":45,"texture":"leg_front.png","sourceRect":[533,260,98,229],"grid":[3,5],"outlineMode":2},
+        {"id":"tail_near","parent":"body","pivot":[452,239],"tip":[72,439],"depthZ":18,"order":50,"texture":"tail_near.png","sourceRect":[14,192,460,288],"grid":[10,6],"outlineMode":2},
+        {"id":"horn_near","parent":"head","pivot":[644,115],"tip":[300,48],"depthZ":40,"order":65,"texture":"horn_near.png","sourceRect":[284,7,374,141],"grid":[8,3],"outlineMode":2},
+        {"id":"tassels","parent":"horn_near","pivot":[486,124],"tip":[487,178],"depthZ":46,"order":68,"texture":"tassels.png","sourceRect":[342,103,170,87],"grid":[4,2],"outlineMode":2},
+        {"id":"ornament","parent":"neck","pivot":[674,251],"tip":[695,365],"depthZ":46,"order":70,"texture":"ornament.png","sourceRect":[653,235,56,147],"grid":[2,4],"outlineMode":2}
+      ],
+      "medium": [
+        {"id":"body","parent":"root","pivot":[515,318],"tip":[514,225],"depthZ":0,"order":30,"texture":"body.png","sourceRect":[231,79,456,391],"grid":[10,9],"outlineMode":2},
+        {"id":"neck","parent":"body","pivot":[604,245],"tip":[630,155],"depthZ":8,"order":40,"texture":"neck.png","sourceRect":[482,101,224,204],"grid":[5,5],"outlineMode":2},
+        {"id":"head","parent":"neck","pivot":[636,154],"tip":[719,153],"depthZ":28,"order":60,"texture":"head.png","sourceRect":[586,77,145,99],"grid":[4,3],"outlineMode":2},
+        {"id":"tail_far","parent":"body","pivot":[453,246],"tip":[26,248],"depthZ":-42,"order":5,"texture":"tail_far.png","sourceRect":[3,165,502,183],"grid":[11,4],"outlineMode":2},
+        {"id":"horn_far","parent":"head","pivot":[656,120],"tip":[507,34],"depthZ":-30,"order":10,"texture":"horn_far.png","sourceRect":[397,4,264,119],"grid":[6,3],"outlineMode":2},
+        {"id":"leg_back_far","parent":"root","pivot":[458,328],"tip":[480,466],"depthZ":-22,"order":15,"texture":"leg_back_far_medium.png","sourceRect":[391,275,348,207],"grid":[6,4],"outlineMode":2},
+        {"id":"leg_back","parent":"root","pivot":[424,311],"tip":[341,470],"depthZ":14,"order":44,"texture":"leg_back.png","sourceRect":[251,291,199,227],"grid":[5,5],"outlineMode":2},
+        {"id":"leg_front","parent":"root","pivot":[592,299],"tip":[568,478],"depthZ":14,"order":45,"texture":"leg_front.png","sourceRect":[533,260,98,229],"grid":[3,5],"outlineMode":2},
+        {"id":"tail_near","parent":"body","pivot":[452,239],"tip":[72,439],"depthZ":18,"order":50,"texture":"tail_near.png","sourceRect":[14,192,460,288],"grid":[10,6],"outlineMode":2},
+        {"id":"horn_near","parent":"head","pivot":[644,115],"tip":[300,48],"depthZ":40,"order":65,"texture":"horn_near_medium.png","sourceRect":[284,7,374,183],"grid":[6,3],"outlineMode":2},
+        {"id":"ornament","parent":"neck","pivot":[674,251],"tip":[695,365],"depthZ":46,"order":70,"texture":"ornament.png","sourceRect":[653,235,56,147],"grid":[2,4],"outlineMode":2}
+      ]
+    }
+  },
+  "foes": {
+    "taotie": {
+      "folder": "res://assets/depth/bosses/taotie/",
+      "sourceSize": [512,512],
+      "targetSize": [440,340],
+      "basePivot": [256,512],
+      "sockets": {"mouth":["mouth",139,282],"muzzle":["jaw_upper",86,244],"chest":["body",289,280],"hit":["head",202,205],"head":["head",175,198],"claw":["claw_near",298,451]},
+      "stacked": ["horn_near","bronze"],
+      "layers": [
+        {"id":"body","parent":"root","pivot":[317,376],"tip":[313,166],"depthZ":0,"order":20,"texture":"body.png","sourceRect":[29,144,485,297],"grid":[11,7],"outlineMode":2},
+        {"id":"head","parent":"body","pivot":[258,243],"tip":[103,203],"depthZ":22,"order":40,"texture":"head.png","sourceRect":[11,107,311,297],"grid":[7,7],"outlineMode":2},
+        {"id":"mane","parent":"body","pivot":[323,243],"tip":[470,119],"depthZ":-38,"order":5,"texture":"mane.png","sourceRect":[59,46,448,230],"grid":[10,5],"outlineMode":2},
+        {"id":"claw_far","parent":"root","pivot":[146,349],"tip":[32,438],"depthZ":-26,"order":10,"texture":"claw_far.png","sourceRect":[-6,329,189,132],"grid":[4,3],"outlineMode":2},
+        {"id":"horn_far","parent":"head","pivot":[96,200],"tip":[125,58],"depthZ":-20,"order":15,"texture":"horn_far.png","sourceRect":[7,52,130,162],"grid":[3,4],"outlineMode":2},
+        {"id":"armor","parent":"body","pivot":[375,209],"tip":[433,245],"depthZ":10,"order":32,"texture":"armor.png","sourceRect":[331,152,123,118],"grid":[3,3],"outlineMode":2},
+        {"id":"mouth","parent":"head","pivot":[218,287],"tip":[85,286],"depthZ":24,"order":44,"texture":"mouth.png","sourceRect":[66,216,164,129],"grid":[4,3],"outlineMode":2},
+        {"id":"jaw_upper","parent":"head","pivot":[224,274],"tip":[81,242],"depthZ":26,"order":48,"texture":"jaw_upper.png","sourceRect":[53,191,193,115],"grid":[5,3],"outlineMode":2},
+        {"id":"jaw_lower","parent":"head","pivot":[223,288],"tip":[79,352],"depthZ":30,"order":50,"texture":"jaw_lower.png","sourceRect":[63,273,191,130],"grid":[4,3],"outlineMode":2},
+        {"id":"fang_upper","parent":"jaw_upper","pivot":[166,225],"tip":[172,268],"depthZ":34,"order":54,"texture":"fang_upper.png","sourceRect":[65,213,130,91],"grid":[3,2],"outlineMode":2},
+        {"id":"fang_lower","parent":"jaw_lower","pivot":[182,333],"tip":[185,264],"depthZ":35,"order":55,"texture":"fang_lower.png","sourceRect":[61,251,166,114],"grid":[4,3],"outlineMode":2},
+        {"id":"horn_near","parent":"head","pivot":[216,159],"tip":[213,21],"depthZ":36,"order":60,"texture":"horn_near.png","sourceRect":[181,4,153,197],"grid":[4,5],"outlineMode":2,"slices":[{"texture":"horn_near_side_3.png","depthZ":24},{"texture":"horn_near_side_2.png","depthZ":28},{"texture":"horn_near_side_1.png","depthZ":32}]},
+        {"id":"claw_near","parent":"body","pivot":[394,302],"tip":[324,467],"depthZ":42,"order":65,"texture":"claw_near.png","sourceRect":[278,286,173,205],"grid":[4,5],"outlineMode":2},
+        {"id":"bronze","parent":"claw_near","pivot":[396,310],"tip":[441,337],"depthZ":46,"order":70,"texture":"bronze.png","sourceRect":[339,276,111,83],"grid":[3,2],"outlineMode":2,"slices":[{"texture":"bronze_side_3.png","depthZ":34},{"texture":"bronze_side_2.png","depthZ":38},{"texture":"bronze_side_1.png","depthZ":42}]},
+        {"id":"ornament","parent":"armor","pivot":[435,246],"tip":[489,311],"depthZ":46,"order":75,"texture":"ornament.png","sourceRect":[403,208,105,133],"grid":[3,3],"outlineMode":2}
+      ],
+      "medium": [
+        {"id":"body","parent":"root","pivot":[317,376],"tip":[313,166],"depthZ":0,"order":20,"texture":"body.png","sourceRect":[29,144,485,297],"grid":[11,7],"outlineMode":2},
+        {"id":"head","parent":"body","pivot":[258,243],"tip":[103,203],"depthZ":22,"order":40,"texture":"head.png","sourceRect":[11,107,311,297],"grid":[7,7],"outlineMode":2},
+        {"id":"mane","parent":"body","pivot":[323,243],"tip":[470,119],"depthZ":-38,"order":5,"texture":"mane.png","sourceRect":[59,46,448,230],"grid":[10,5],"outlineMode":2},
+        {"id":"claw_far","parent":"root","pivot":[146,349],"tip":[32,438],"depthZ":-26,"order":10,"texture":"claw_far.png","sourceRect":[-6,329,189,132],"grid":[4,3],"outlineMode":2},
+        {"id":"horn_far","parent":"head","pivot":[96,200],"tip":[125,58],"depthZ":-20,"order":15,"texture":"horn_far.png","sourceRect":[7,52,130,162],"grid":[3,4],"outlineMode":2},
+        {"id":"armor","parent":"body","pivot":[375,209],"tip":[433,245],"depthZ":10,"order":32,"texture":"armor.png","sourceRect":[331,152,123,118],"grid":[3,3],"outlineMode":2},
+        {"id":"mouth","parent":"head","pivot":[218,287],"tip":[85,286],"depthZ":24,"order":44,"texture":"mouth.png","sourceRect":[66,216,164,129],"grid":[4,3],"outlineMode":2},
+        {"id":"jaw_upper","parent":"head","pivot":[224,274],"tip":[81,242],"depthZ":26,"order":48,"texture":"jaw_upper_medium.png","sourceRect":[53,191,193,115],"grid":[4,2],"outlineMode":2},
+        {"id":"jaw_lower","parent":"head","pivot":[223,288],"tip":[79,352],"depthZ":30,"order":50,"texture":"jaw_lower_medium.png","sourceRect":[61,251,193,152],"grid":[4,3],"outlineMode":2},
+        {"id":"horn_near","parent":"head","pivot":[216,159],"tip":[213,21],"depthZ":36,"order":60,"texture":"horn_near.png","sourceRect":[181,4,153,197],"grid":[4,5],"outlineMode":2},
+        {"id":"claw_near","parent":"body","pivot":[394,302],"tip":[324,467],"depthZ":42,"order":65,"texture":"claw_near_medium.png","sourceRect":[278,276,173,215],"grid":[3,4],"outlineMode":2},
+        {"id":"ornament","parent":"armor","pivot":[435,246],"tip":[489,311],"depthZ":46,"order":75,"texture":"ornament.png","sourceRect":[403,208,105,133],"grid":[3,3],"outlineMode":2}
+      ]
+    }
+  },
+  "stages": {
+    "act1": {
+      "folder": "res://assets/depth/stage/act1/",
+      "sourceSize": [1254,307],
+      "high": [
+        {"id":"sky","ratio":0.08,"sourceRect":[0,0,1254,307]},
+        {"id":"far","ratio":0.18,"sourceRect":[0,0,1254,223]},
+        {"id":"middle","ratio":0.4,"sourceRect":[0,60,1254,236]},
+        {"id":"near","ratio":0.7,"sourceRect":[0,0,1254,297]},
+        {"id":"ground","ratio":1,"sourceRect":[0,244,1254,63]},
+        {"id":"foreground","ratio":1.15,"sourceRect":[0,273,1254,34]}
+      ],
+      "medium": [
+        {"id":"sky_far","ratio":0.15,"sourceRect":[0,0,1254,307]},
+        {"id":"hills","ratio":0.55,"sourceRect":[0,0,1254,297]},
+        {"id":"platform","ratio":1,"sourceRect":[0,244,1254,63]}
+      ]
+    },
+    "act2": {
+      "folder": "res://assets/depth/stage/act2/",
+      "sourceSize": [1254,307],
+      "high": [
+        {"id":"sky","ratio":0.08,"sourceRect":[0,0,1254,307]},
+        {"id":"far","ratio":0.18,"sourceRect":[0,1,1254,246]},
+        {"id":"middle","ratio":0.4,"sourceRect":[0,70,1254,224]},
+        {"id":"near","ratio":0.7,"sourceRect":[0,0,1254,298]},
+        {"id":"ground","ratio":1,"sourceRect":[0,237,1254,70]},
+        {"id":"foreground","ratio":1.15,"sourceRect":[0,273,1254,34]}
+      ],
+      "medium": [
+        {"id":"sky_far","ratio":0.15,"sourceRect":[0,0,1254,307]},
+        {"id":"hills","ratio":0.55,"sourceRect":[0,0,1254,298]},
+        {"id":"platform","ratio":1,"sourceRect":[0,237,1254,70]}
+      ]
+    },
+    "act3": {
+      "folder": "res://assets/depth/stage/act3/",
+      "sourceSize": [1254,307],
+      "high": [
+        {"id":"sky","ratio":0.08,"sourceRect":[0,0,1254,307]},
+        {"id":"far","ratio":0.18,"sourceRect":[0,1,1254,257]},
+        {"id":"middle","ratio":0.4,"sourceRect":[0,99,1254,192]},
+        {"id":"near","ratio":0.7,"sourceRect":[0,0,1254,296]},
+        {"id":"ground","ratio":1,"sourceRect":[0,258,1254,49]},
+        {"id":"foreground","ratio":1.15,"sourceRect":[0,273,1254,34]}
+      ],
+      "medium": [
+        {"id":"sky_far","ratio":0.15,"sourceRect":[0,0,1254,307]},
+        {"id":"hills","ratio":0.55,"sourceRect":[0,0,1254,296]},
+        {"id":"platform","ratio":1,"sourceRect":[0,258,1254,49]}
+      ]
+    },
+    "act4": {
+      "folder": "res://assets/depth/stage/act4/",
+      "sourceSize": [1254,307],
+      "high": [
+        {"id":"sky","ratio":0.08,"sourceRect":[0,0,1254,307]},
+        {"id":"far","ratio":0.18,"sourceRect":[0,0,1254,227]},
+        {"id":"middle","ratio":0.4,"sourceRect":[0,82,1254,209]},
+        {"id":"near","ratio":0.7,"sourceRect":[0,0,1254,299]},
+        {"id":"ground","ratio":1,"sourceRect":[0,244,1254,63]},
+        {"id":"foreground","ratio":1.15,"sourceRect":[0,273,1254,34]}
+      ],
+      "medium": [
+        {"id":"sky_far","ratio":0.15,"sourceRect":[0,0,1254,307]},
+        {"id":"hills","ratio":0.55,"sourceRect":[0,0,1254,299]},
+        {"id":"platform","ratio":1,"sourceRect":[0,244,1254,63]}
+      ]
+    }
+  }
+}

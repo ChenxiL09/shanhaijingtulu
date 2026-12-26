@@ -1,0 +1,9 @@
+# Third-Party Licenses (Godot 4 Edition)
+
+- **Godot Engine 4.8**: MIT License (https://godotengine.org/license)
+- **Ma Shan Zheng** (`assets/fonts/MaShanZheng-Regular.ttf`): SIL Open Font License 1.1 (https://github.com/google/fonts/tree/main/ofl/mashanzheng)
+- **Noto Sans SC** (`assets/fonts/NotoSansSC.ttf`): SIL Open Font License 1.1 (https://github.com/google/fonts/tree/main/ofl/notosanssc)
+- **Noto Serif SC** (`assets/fonts/NotoSerifSC.ttf`): SIL Open Font License 1.1 (https://github.com/google/fonts/tree/main/ofl/notoserifsc)
+- **Outfit** (`assets/fonts/Outfit.ttf`): SIL Open Font License 1.1 (https://github.com/google/fonts/tree/main/ofl/outfit)
+- **Audio SFX & Music Stems** (`assets/audio/`): Synthesized locally from this repository's original procedural Web Audio synthesizer (`src/ui/audio.ts`, `src/ui/audioScore.ts`).
+- **Art Assets** (`assets/art/`, `assets/cards/`, `assets/inlays/`): Exported directly from this repository's existing art library and procedural SVG generators.

@@ -1,0 +1,461 @@
+{
+  "before_scroll_cache": {
+    "api": null,
+    "cases": {
+      "idle_pilots": {
+        "median_p95_ms": 8.992,
+        "runs": [
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1450,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.591,
+            "max_ms": 9.773,
+            "mean_ms": 6.899,
+            "nodes_end": 324,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.916,
+            "p95_ms": 8.932,
+            "p99_ms": 9.633,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 324,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1451,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.782,
+            "max_ms": 9.857,
+            "mean_ms": 6.9,
+            "nodes_end": 324,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.894,
+            "p95_ms": 9.012,
+            "p99_ms": 9.647,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 324,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1450,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.529,
+            "max_ms": 9.884,
+            "mean_ms": 6.899,
+            "nodes_end": 324,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.895,
+            "p95_ms": 8.992,
+            "p99_ms": 9.622,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 324,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          }
+        ],
+        "worst_p95_ms": 9.012
+      },
+      "switch": {
+        "median_p95_ms": 55.725,
+        "runs": [
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 66.009,
+            "max_ms": 69.911,
+            "mean_ms": 27.722,
+            "nodes_end": 336,
+            "over_33_3_ms": 30,
+            "over_50_ms": 26,
+            "p50_ms": 1.455,
+            "p95_ms": 57.257,
+            "p99_ms": 69.911,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 336,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 53.332,
+            "max_ms": 56.83,
+            "mean_ms": 27.055,
+            "nodes_end": 336,
+            "over_33_3_ms": 30,
+            "over_50_ms": 25,
+            "p50_ms": 1.434,
+            "p95_ms": 55.11,
+            "p99_ms": 56.83,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 336,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 53.498,
+            "max_ms": 56.605,
+            "mean_ms": 27.303,
+            "nodes_end": 336,
+            "over_33_3_ms": 30,
+            "over_50_ms": 30,
+            "p50_ms": 1.554,
+            "p95_ms": 55.725,
+            "p99_ms": 56.605,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 336,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          }
+        ],
+        "worst_p95_ms": 57.257
+      }
+    },
+    "count_override": 30,
+    "cpu": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+    "display": "headless",
+    "driver": null,
+    "engine": "4.8-stable (official)",
+    "framebuffer": null,
+    "gpu": null,
+    "os": "macOS 15.6.0",
+    "quality": "high",
+    "renderer": null,
+    "seconds_override": 10,
+    "vsync": null,
+    "warmup_s": 5
+  },
+  "high": {
+    "api": null,
+    "cases": {
+      "idle_pilots": {
+        "median_p95_ms": 8.597,
+        "runs": [
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1450,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.621,
+            "max_ms": 9.972,
+            "mean_ms": 6.899,
+            "nodes_end": 325,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.895,
+            "p95_ms": 8.537,
+            "p99_ms": 9.54,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 325,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1451,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.47,
+            "max_ms": 9.849,
+            "mean_ms": 6.899,
+            "nodes_end": 325,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.896,
+            "p95_ms": 8.597,
+            "p99_ms": 9.602,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 325,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1449,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 10.599,
+            "max_ms": 29.73,
+            "mean_ms": 6.907,
+            "nodes_end": 325,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.902,
+            "p95_ms": 8.662,
+            "p99_ms": 9.613,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 325,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          }
+        ],
+        "worst_p95_ms": 8.662
+      },
+      "switch": {
+        "median_p95_ms": 42.165,
+        "runs": [
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 83.664,
+            "max_ms": 87.879,
+            "mean_ms": 21.563,
+            "nodes_end": 335,
+            "over_33_3_ms": 30,
+            "over_50_ms": 1,
+            "p50_ms": 1.812,
+            "p95_ms": 43.33,
+            "p99_ms": 87.879,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 335,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 39.001,
+            "max_ms": 42.459,
+            "mean_ms": 20.309,
+            "nodes_end": 335,
+            "over_33_3_ms": 30,
+            "over_50_ms": 0,
+            "p50_ms": 1.463,
+            "p95_ms": 42.165,
+            "p99_ms": 42.459,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 335,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 60,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 38.76,
+            "max_ms": 43.279,
+            "mean_ms": 20.275,
+            "nodes_end": 335,
+            "over_33_3_ms": 30,
+            "over_50_ms": 0,
+            "p50_ms": 1.441,
+            "p95_ms": 42.03,
+            "p99_ms": 43.279,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 335,
+              "strip_redraws": 120,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          }
+        ],
+        "worst_p95_ms": 43.33
+      }
+    },
+    "count_override": 30,
+    "cpu": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+    "display": "headless",
+    "driver": null,
+    "engine": "4.8-stable (official)",
+    "framebuffer": null,
+    "gpu": null,
+    "os": "macOS 15.6.0",
+    "quality": "high",
+    "renderer": null,
+    "seconds_override": 10,
+    "vsync": null,
+    "warmup_s": 5
+  },
+  "off": {
+    "api": null,
+    "cases": {
+      "idle_pilots": {
+        "median_p95_ms": 8.633,
+        "runs": [
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1450,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.859,
+            "max_ms": 9.674,
+            "mean_ms": 6.899,
+            "nodes_end": 241,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.902,
+            "p95_ms": 8.744,
+            "p99_ms": 9.427,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 241,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1451,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.692,
+            "max_ms": 9.806,
+            "mean_ms": 6.9,
+            "nodes_end": 241,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.902,
+            "p95_ms": 8.633,
+            "p99_ms": 9.52,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 241,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          },
+          {
+            "active_subviewport_gpu_p95_ms": null,
+            "draw_mean": null,
+            "draw_peak": null,
+            "frames": 1451,
+            "gpu_p95_ms": null,
+            "main_process_p95_ms": 2.72,
+            "max_ms": 9.64,
+            "mean_ms": 6.898,
+            "nodes_end": 241,
+            "over_33_3_ms": 0,
+            "over_50_ms": 0,
+            "p50_ms": 6.898,
+            "p95_ms": 8.534,
+            "p99_ms": 9.437,
+            "peak": {
+              "ghosts": 0,
+              "nodes": 241,
+              "strip_redraws": 0,
+              "texture_bytes": null,
+              "video_bytes": null
+            },
+            "render_cpu_p95_ms": null,
+            "subviewport_samples": 0
+          }
+        ],
+        "worst_p95_ms": 8.744
+      }
+    },
+    "count_override": 30,
+    "cpu": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+    "display": "headless",
+    "driver": null,
+    "engine": "4.8-stable (official)",
+    "framebuffer": null,
+    "gpu": null,
+    "os": "macOS 15.6.0",
+    "quality": "off",
+    "renderer": null,
+    "seconds_override": 10,
+    "vsync": null,
+    "warmup_s": 5
+  }
+}

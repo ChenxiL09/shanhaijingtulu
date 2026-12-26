@@ -1,0 +1,2140 @@
+{
+  "challengeTitle": "问道三十六关",
+  "challengeChapters": [
+    "初识造化",
+    "借势改命",
+    "寻访真灵",
+    "物竞天择",
+    "逆转乾坤",
+    "大荒问道",
+    "外篇·十灵问道"
+  ],
+  "outerRules": "出牌、重转、锁轴、解锁各算一次。每回首转与牌内连动不计。",
+  "objectiveText": {
+    "strike": "出击",
+    "pair": "同源异种",
+    "pure": "纯血大妖",
+    "cycle": "五行相生",
+    "mixed": "杂交凡种",
+    "guard": "单回合护盾",
+    "break": "双轴克敌",
+    "counter": "五行克制",
+    "trapped": "镇魂锁",
+    "devour": "饕餮吞盾",
+    "fuzhu": "唤出夫诸",
+    "fox": "唤出九尾天狐",
+    "yinglong": "唤出应龙",
+    "fenghuang": "唤出凤凰",
+    "bifang": "唤出毕方",
+    "xuanwu": "唤出玄武",
+    "qiongqi": "唤出穷奇",
+    "baize": "唤出白泽",
+    "qilin": "唤出麒麟",
+    "damage": "单击伤害",
+    "custom": "自创真灵出击",
+    "evolve": "部位进化",
+    "stun": "完成陆吾律令",
+    "unseen": "盲转克敌",
+    "reverse": "逆序出击",
+    "day": "白昼出击",
+    "night": "黑夜出击",
+    "relic": "三头六臂",
+    "doubleLock": "锁两轴重转",
+    "bleed": "祭血吞灵",
+    "discard": "再造乾坤",
+    "repair": "缝首还魂",
+    "variety": "不同牌型",
+    "seal": "原典真灵出击",
+    "mult": "成形倍率"
+  },
+  "challenges": [
+    {
+      "level": 1,
+      "name": "初啼",
+      "enemyId": "xingxing",
+      "seed": 101,
+      "hp": 65,
+      "reels": [
+        [
+          "tiger",
+          "fox",
+          "deer"
+        ],
+        [
+          "sheep",
+          "horse",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "gather",
+        "lock",
+        "nudge"
+      ],
+      "description": "击败敌人",
+      "tactic": "先看预期伤害。聚灵诀选攻，能把基础攻送进倍率。",
+      "objective": "strike",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "cards",
+      "amount": 1,
+      "rating": [
+        "3 回合内获胜",
+        "1 回合内击败",
+        "出牌不超过 1 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 2,
+      "name": "同气",
+      "enemyId": "lushu",
+      "seed": 102,
+      "hp": 84,
+      "reels": [
+        [
+          "tiger",
+          "fox",
+          "snake"
+        ],
+        [
+          "turtle",
+          "sheep",
+          "serpent"
+        ],
+        [
+          "feather",
+          "bone",
+          "fish"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "gather",
+        "lock",
+        "nudge"
+      ],
+      "description": "同源异种 1 次",
+      "tactic": "两轴同五行或同科属即成。同类太多会升为纯血。",
+      "objective": "pair",
+      "target": 1,
+      "limit": 4,
+      "par": 2,
+      "bonus": "spins",
+      "amount": 3,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "转动不超过 3 次"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 3,
+      "name": "百兽归宗",
+      "enemyId": "xingxing",
+      "seed": 103,
+      "hp": 126,
+      "reels": [
+        [
+          "tiger",
+          "fox",
+          "deer"
+        ],
+        [
+          "sheep",
+          "horse",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "lock",
+        "nudge",
+        "nudge",
+        "gather"
+      ],
+      "description": "纯血大妖 1 次",
+      "tactic": "白马、羊身都属走兽。拨走鱼尾，试试三轴同科属。",
+      "objective": "pure",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "cards",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "出牌不超过 2 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 4,
+      "name": "甲如磐石",
+      "enemyId": "lushu",
+      "seed": 104,
+      "hp": 140,
+      "reels": [
+        [
+          "deer",
+          "fox",
+          "tiger"
+        ],
+        [
+          "turtle",
+          "sheep",
+          "horse"
+        ],
+        [
+          "fish",
+          "claw",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "gather",
+        "lock",
+        "nudge"
+      ],
+      "description": "单回合护盾达 70",
+      "tactic": "鹿首、旋龟甲和鱼尾都属水。先锁躯轴，护盾才能吃满倍率。",
+      "objective": "guard",
+      "target": 70,
+      "limit": 4,
+      "par": 2,
+      "bonus": "hp",
+      "amount": 65,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "剩余气运至少 65"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 5,
+      "name": "一脉相生",
+      "enemyId": "gudiao",
+      "seed": 105,
+      "hp": 175,
+      "reels": [
+        [
+          "fox",
+          "face",
+          "snake"
+        ],
+        [
+          "serpent",
+          "beast",
+          "sheep"
+        ],
+        [
+          "bone",
+          "fish",
+          "feather"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "nudge",
+        "gather",
+        "lock"
+      ],
+      "description": "五行相生 1 次",
+      "tactic": "按首、躯、尾拼出木火土，或土金水。三轴同科属会覆盖相生。",
+      "objective": "cycle",
+      "target": 1,
+      "limit": 4,
+      "par": 2,
+      "bonus": "cards",
+      "amount": 4,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "出牌不超过 4 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 6,
+      "name": "双钉定命",
+      "enemyId": "lushu",
+      "seed": 106,
+      "hp": 165,
+      "reels": [
+        [
+          "tiger",
+          "fox",
+          "deer"
+        ],
+        [
+          "sheep",
+          "horse",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "lock",
+        "bind",
+        "gather",
+        "nudge"
+      ],
+      "description": "锁两轴重转 1 次",
+      "tactic": "先锁定两件走兽部位，再单转一轴。九幽锁魂可补锁并增幅。",
+      "objective": "doubleLock",
+      "target": 1,
+      "limit": 4,
+      "par": 2,
+      "bonus": "spins",
+      "amount": 3,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "转动不超过 3 次"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 7,
+      "name": "截流",
+      "enemyId": "gudiao",
+      "seed": 307,
+      "hp": 205,
+      "reels": [
+        [
+          "ghost",
+          "face",
+          "tiger",
+          "snake"
+        ],
+        [
+          "sheep",
+          "beast",
+          "serpent",
+          "horse"
+        ],
+        [
+          "claw",
+          "feather",
+          "bone",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "wild",
+        "lock",
+        "gather"
+      ],
+      "description": "双轴克敌 1 次",
+      "tactic": "看敌人的五行弱点。已有一轴克敌，另一轴可用画皮补足。",
+      "objective": "break",
+      "target": 1,
+      "limit": 4,
+      "par": 2,
+      "bonus": "hp",
+      "amount": 70,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "剩余气运至少 70"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 8,
+      "name": "四两千斤",
+      "enemyId": "baihu",
+      "seed": 108,
+      "hp": 240,
+      "reels": [
+        [
+          "ghost",
+          "face",
+          "tiger",
+          "snake"
+        ],
+        [
+          "sheep",
+          "beast",
+          "serpent",
+          "horse"
+        ],
+        [
+          "claw",
+          "feather",
+          "bone",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "triple",
+        "nudge",
+        "gather",
+        "lock"
+      ],
+      "description": "单击伤害达 180",
+      "tactic": "鬼面的基础攻最高，先定首，再叠加三头六臂。",
+      "objective": "damage",
+      "target": 180,
+      "limit": 4,
+      "par": 2,
+      "bonus": "cards",
+      "amount": 3,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "出牌不超过 3 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 9,
+      "name": "狐疑",
+      "enemyId": "fox",
+      "seed": 109,
+      "hp": 270,
+      "reels": [
+        [
+          "ghost",
+          "face",
+          "tiger",
+          "snake"
+        ],
+        [
+          "sheep",
+          "beast",
+          "serpent",
+          "horse"
+        ],
+        [
+          "claw",
+          "feather",
+          "bone",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "lock",
+        "nudge",
+        "bind",
+        "gather"
+      ],
+      "description": "镇魂锁 1 次",
+      "tactic": "用镇魂锁守住妖狐觊觎的轴，自己的锁魂钉留给重转。",
+      "objective": "trapped",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "locks",
+      "amount": 2,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "出击时累计锁 2 轴"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 10,
+      "name": "借火还魂",
+      "enemyId": "gudiaoElite",
+      "seed": 110,
+      "hp": 310,
+      "reels": [
+        [
+          "ghost",
+          "face",
+          "tiger",
+          "snake"
+        ],
+        [
+          "sheep",
+          "beast",
+          "serpent",
+          "horse"
+        ],
+        [
+          "claw",
+          "feather",
+          "bone",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "gather",
+        "remake",
+        "nudge",
+        "lock"
+      ],
+      "description": "再造乾坤 1 次",
+      "tactic": "锁下好部位，越早打出再造乾坤，能弃掉的牌越多。",
+      "objective": "discard",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "spins",
+      "amount": 5,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "转动不超过 5 次"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 11,
+      "name": "吞月",
+      "enemyId": "baihu",
+      "seed": 111,
+      "hp": 465,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "snake",
+          "face"
+        ],
+        [
+          "horse",
+          "dragon",
+          "sheep",
+          "beast"
+        ],
+        [
+          "brush",
+          "fish",
+          "claw",
+          "thunderTail"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "pick",
+        "wild",
+        "gather"
+      ],
+      "description": "饕餮吞盾达 75",
+      "tactic": "人面、羊身、虎尾齐备时，敌盾会加入你的基础攻击。",
+      "objective": "devour",
+      "target": 75,
+      "limit": 4,
+      "par": 2,
+      "bonus": "cards",
+      "amount": 4,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "出牌不超过 4 张"
+      ],
+      "machineId": "bronze",
+      "shield": 75,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 12,
+      "name": "大泽回春",
+      "enemyId": "zheng",
+      "seed": 112,
+      "hp": 335,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "snake",
+          "face"
+        ],
+        [
+          "horse",
+          "dragon",
+          "sheep",
+          "beast"
+        ],
+        [
+          "brush",
+          "fish",
+          "claw",
+          "thunderTail"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "pick",
+        "wild",
+        "gather"
+      ],
+      "description": "唤出夫诸 1 次",
+      "tactic": "锁躯突破盾限，用鹿首、白马躯、鱼尾唤雨。画皮可补一处。",
+      "objective": "fuzhu",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "guard",
+      "amount": 85,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "单回合护盾达 85"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 13,
+      "name": "青丘故梦",
+      "enemyId": "fox",
+      "seed": 113,
+      "hp": 410,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "snake",
+          "face"
+        ],
+        [
+          "horse",
+          "dragon",
+          "sheep",
+          "beast"
+        ],
+        [
+          "brush",
+          "fish",
+          "claw",
+          "thunderTail"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "lock",
+        "nudge",
+        "pick",
+        "gather",
+        "bind"
+      ],
+      "description": "唤出九尾天狐 1 次",
+      "tactic": "白狐首配白马躯与狐尾。留一张锁，保住将被拨动的部位。",
+      "objective": "fox",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "hp",
+      "amount": 68,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "剩余气运至少 68"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 14,
+      "name": "雷过九天",
+      "enemyId": "gudiaoElite",
+      "seed": 214,
+      "hp": 510,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "snake",
+          "face"
+        ],
+        [
+          "horse",
+          "dragon",
+          "sheep",
+          "beast"
+        ],
+        [
+          "brush",
+          "fish",
+          "claw",
+          "thunderTail"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "pick",
+        "wild",
+        "gather"
+      ],
+      "description": "唤出应龙 1 次",
+      "tactic": "用蛇首、蛟躯和雷尾唤龙。真雷可穿盾，但要先撑过反击。",
+      "objective": "yinglong",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "damage",
+      "amount": 300,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "单击伤害达 300"
+      ],
+      "machineId": "bronze",
+      "shield": 65,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 15,
+      "name": "刑天断章",
+      "enemyId": "xingtian",
+      "seed": 115,
+      "hp": 640,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "snake",
+          "face"
+        ],
+        [
+          "horse",
+          "dragon",
+          "sheep",
+          "beast"
+        ],
+        [
+          "brush",
+          "fish",
+          "claw",
+          "thunderTail"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "wild",
+        "pick",
+        "gather",
+        "lock"
+      ],
+      "description": "缝首还魂 1 次",
+      "tactic": "起手缝首还魂，或让躯轴独挑大梁再修复。留意半血后的护盾。",
+      "objective": "repair",
+      "target": 1,
+      "limit": 6,
+      "par": 4,
+      "bonus": "seal",
+      "amount": 1,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "原典真灵出击 1 次"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "xuanyuan"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 16,
+      "name": "风生双翼",
+      "enemyId": "zheng",
+      "seed": 116,
+      "hp": 525,
+      "reels": [
+        [
+          "tiger",
+          "deer",
+          "fox",
+          "face"
+        ],
+        [
+          "iron",
+          "horse",
+          "sheep",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush",
+          "bone"
+        ],
+        [
+          "plume",
+          "wings",
+          "axe",
+          "swift"
+        ]
+      ],
+      "deck": [
+        "triple",
+        "nudge",
+        "bind",
+        "lock"
+      ],
+      "description": "三头六臂 1 次",
+      "tactic": "将三头六臂与刑天干戚叠加，一颗虎首能反复结算。",
+      "objective": "relic",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "damage",
+      "amount": 300,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "单击伤害达 300"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 17,
+      "name": "浴火重生",
+      "enemyId": "baihu",
+      "seed": 117,
+      "hp": 575,
+      "reels": [
+        [
+          "snake",
+          "fox",
+          "tiger"
+        ],
+        [
+          "serpent",
+          "horse",
+          "iron"
+        ],
+        [
+          "feather",
+          "bone",
+          "claw"
+        ],
+        [
+          "dijiangWing",
+          "swift",
+          "axe"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "pick",
+        "nudge",
+        "gather"
+      ],
+      "description": "部位进化 1 次",
+      "tactic": "凡鸟尾距化凤只差一次。让它与火行同台，红羽会为你续命。",
+      "objective": "evolve",
+      "target": 1,
+      "limit": 5,
+      "par": 3,
+      "bonus": "hp",
+      "amount": 70,
+      "rating": [
+        "5 回合内获胜并达到目标",
+        "3 回合内击败",
+        "剩余气运至少 70"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": [
+        "feather"
+      ]
+    },
+    {
+      "level": 18,
+      "name": "逆善而行",
+      "enemyId": "qiongqi",
+      "seed": 118,
+      "hp": 650,
+      "reels": [
+        [
+          "tiger",
+          "deer",
+          "fox",
+          "face"
+        ],
+        [
+          "iron",
+          "horse",
+          "sheep",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush",
+          "bone"
+        ],
+        [
+          "plume",
+          "wings",
+          "axe",
+          "swift"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "nudge",
+        "gather",
+        "pick"
+      ],
+      "description": "杂交凡种 1 次",
+      "tactic": "人面、赤蛇躯、虎尾互不相似。穷奇受到杂交凡种的伤害更高。",
+      "objective": "mixed",
+      "target": 1,
+      "limit": 6,
+      "par": 4,
+      "bonus": "cards",
+      "amount": 7,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "出牌不超过 7 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 19,
+      "name": "血契",
+      "enemyId": "dijiang",
+      "seed": 119,
+      "hp": 850,
+      "reels": [
+        [
+          "tiger",
+          "deer",
+          "fox",
+          "face"
+        ],
+        [
+          "iron",
+          "horse",
+          "sheep",
+          "serpent"
+        ],
+        [
+          "claw",
+          "fish",
+          "brush",
+          "bone"
+        ],
+        [
+          "plume",
+          "wings",
+          "axe",
+          "swift"
+        ]
+      ],
+      "deck": [
+        "blood",
+        "triple",
+        "pick",
+        "nudge"
+      ],
+      "description": "祭血吞灵 2 次",
+      "tactic": "主动献血以补足两张高费牌的灵气。盲转时尽量留盾。",
+      "objective": "bleed",
+      "target": 2,
+      "limit": 6,
+      "par": 4,
+      "bonus": "damage",
+      "amount": 360,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "单击伤害达 360"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "taiji"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 20,
+      "name": "命名之权",
+      "enemyId": "taotie",
+      "seed": 120,
+      "hp": 980,
+      "reels": [
+        [
+          "tiger",
+          "tiger",
+          "ghost"
+        ],
+        [
+          "horse",
+          "horse",
+          "horse"
+        ],
+        [
+          "claw",
+          "claw",
+          "feather"
+        ],
+        [
+          "swift",
+          "plume",
+          "wings"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "pick",
+        "gather",
+        "lock"
+      ],
+      "description": "自创真灵出击 1 次",
+      "tactic": "归墟邪匣只需同一组合两次。第三次用其作战，别连续锁同一槽。",
+      "objective": "custom",
+      "target": 1,
+      "limit": 8,
+      "par": 5,
+      "bonus": "hp",
+      "amount": 56,
+      "rating": [
+        "8 回合内获胜并达到目标",
+        "5 回合内击败",
+        "剩余气运至少 56"
+      ],
+      "machineId": "abyss",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 21,
+      "name": "一纸律令",
+      "enemyId": "luwu",
+      "seed": 121,
+      "hp": 1200,
+      "reels": [
+        [
+          "fox",
+          "deer",
+          "face"
+        ],
+        [
+          "serpent",
+          "sheep",
+          "beast"
+        ],
+        [
+          "bone",
+          "fish",
+          "brush"
+        ],
+        [
+          "plume",
+          "iceWing",
+          "swift"
+        ]
+      ],
+      "deck": [
+        "pick",
+        "nudge",
+        "gather",
+        "wild"
+      ],
+      "description": "完成陆吾律令 1 次",
+      "tactic": "盾令优先加盾，相生令试木火土。达成律令可令本击翻倍。",
+      "objective": "stun",
+      "target": 1,
+      "limit": 6,
+      "par": 4,
+      "bonus": "guard",
+      "amount": 95,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "单回合护盾达 95"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "taiji"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 22,
+      "name": "以盲为明",
+      "enemyId": "dijiang",
+      "seed": 222,
+      "hp": 1400,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "lock",
+        "nudge",
+        "pick",
+        "wild"
+      ],
+      "description": "盲转克敌 1 次",
+      "tactic": "第二回合帝江属土。看色泽找木，留一张画皮补克制。",
+      "objective": "unseen",
+      "target": 1,
+      "limit": 6,
+      "par": 4,
+      "bonus": "hp",
+      "amount": 65,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "剩余气运至少 65"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "xuanyuan"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 23,
+      "name": "太极回环",
+      "enemyId": "xuanwu",
+      "seed": 423,
+      "hp": 1600,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "respin",
+        "lock",
+        "bind",
+        "gather"
+      ],
+      "description": "成形倍率达 4",
+      "tactic": "太极阴阳鱼让每次重转都增攻。倍率不足时，寻找腾云蛟躯。",
+      "objective": "mult",
+      "target": 4,
+      "limit": 6,
+      "par": 4,
+      "bonus": "break",
+      "amount": 1,
+      "rating": [
+        "6 回合内获胜并达到目标",
+        "4 回合内击败",
+        "双轴克敌 1 次"
+      ],
+      "machineId": "bronze",
+      "shield": 180,
+      "vitality": 75,
+      "relics": [
+        "taiji"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 24,
+      "name": "众生相",
+      "enemyId": "zhuyan",
+      "seed": 124,
+      "hp": 1900,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "pick",
+        "wild",
+        "gather"
+      ],
+      "description": "打出 3 种牌型",
+      "tactic": "同源、纯血和真灵都算不同牌型。太早打出绝杀会错过集齐三种的机会。",
+      "objective": "variety",
+      "target": 3,
+      "limit": 8,
+      "par": 5,
+      "bonus": "cards",
+      "amount": 9,
+      "rating": [
+        "8 回合内获胜并达到目标",
+        "5 回合内击败",
+        "出牌不超过 9 张"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "taiji"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 25,
+      "name": "群龙无首",
+      "enemyId": "xingtian",
+      "seed": 125,
+      "hp": 2100,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "wild",
+        "triple",
+        "pick",
+        "lock"
+      ],
+      "description": "原典真灵出击 2 次",
+      "tactic": "断首时先稳住护盾，修复后连续唤出真灵。刑天的战甲可喂给饕餮。",
+      "objective": "seal",
+      "target": 2,
+      "limit": 8,
+      "par": 5,
+      "bonus": "hp",
+      "amount": 60,
+      "rating": [
+        "8 回合内获胜并达到目标",
+        "5 回合内击败",
+        "剩余气运至少 60"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "taiji",
+        "scroll"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 26,
+      "name": "九曲回潮",
+      "enemyId": "xiangliu",
+      "seed": 126,
+      "hp": 2500,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "pick",
+        "nudge",
+        "gather",
+        "triple",
+        "blood"
+      ],
+      "description": "单回合护盾达 165",
+      "tactic": "先锁高盾躯干，再找能重演躯轴的朔风翼。护盾目标与克制可以兼得。",
+      "objective": "guard",
+      "target": 165,
+      "limit": 8,
+      "par": 5,
+      "bonus": "break",
+      "amount": 1,
+      "rating": [
+        "8 回合内获胜并达到目标",
+        "5 回合内击败",
+        "双轴克敌 1 次"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "xuanyuan",
+        "taiji"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 27,
+      "name": "沉天",
+      "enemyId": "gonggong",
+      "seed": 127,
+      "hp": 3200,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "pick",
+        "nudge",
+        "gather",
+        "triple",
+        "blood"
+      ],
+      "description": "逆序出击 2 次",
+      "tactic": "天倾之后从尾到首结算，雷尾的护盾会先计入蛟躯。逆序至少出击两次。",
+      "objective": "reverse",
+      "target": 2,
+      "limit": 9,
+      "par": 6,
+      "bonus": "hp",
+      "amount": 55,
+      "rating": [
+        "9 回合内获胜并达到目标",
+        "6 回合内击败",
+        "剩余气运至少 55"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "xuanyuan",
+        "taiji",
+        "scroll"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 28,
+      "name": "长夜将明",
+      "enemyId": "zhuyin",
+      "seed": 128,
+      "hp": 3900,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "nudge",
+        "gather",
+        "lock",
+        "respin"
+      ],
+      "description": "黑夜出击 2 次",
+      "tactic": "每转一次都会改变昼夜。先在夜里守住两次，再用白昼收尾。",
+      "objective": "night",
+      "target": 2,
+      "limit": 11,
+      "par": 7,
+      "bonus": "damage",
+      "amount": 1000,
+      "rating": [
+        "11 回合内获胜并达到目标",
+        "7 回合内击败",
+        "单击伤害达 1000"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [
+        "xuanyuan",
+        "taiji",
+        "scroll",
+        "oil"
+      ],
+      "doubled": [
+        "ghost",
+        "dragon"
+      ],
+      "primed": []
+    },
+    {
+      "level": 29,
+      "name": "判若昼夜",
+      "enemyId": "zhuyin",
+      "seed": 129,
+      "hp": 4600,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "pick",
+        "lock",
+        "triple"
+      ],
+      "description": "白昼出击 3 次",
+      "tactic": "白昼无法得盾。维持白昼出击需偶数次转动，双轴克敌可以免受反击。",
+      "objective": "day",
+      "target": 3,
+      "limit": 8,
+      "par": 5,
+      "bonus": "hp",
+      "amount": 18,
+      "rating": [
+        "8 回合内获胜并达到目标",
+        "5 回合内击败",
+        "剩余气运至少 18"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 92,
+      "relics": [
+        "xuanyuan",
+        "taiji",
+        "scroll"
+      ],
+      "doubled": [
+        "dragon",
+        "face"
+      ],
+      "primed": []
+    },
+    {
+      "level": 30,
+      "name": "重开天地",
+      "enemyId": "chaos",
+      "seed": 130,
+      "hp": 9999,
+      "reels": [
+        [
+          "dragonHead",
+          "fox",
+          "ghost",
+          "face"
+        ],
+        [
+          "dragon",
+          "horse",
+          "obsidian",
+          "sheep"
+        ],
+        [
+          "thunderTail",
+          "brush",
+          "bone",
+          "claw"
+        ],
+        [
+          "axe",
+          "iceWing",
+          "dijiangWing",
+          "wings"
+        ],
+        [
+          "meteor",
+          "thunder",
+          "drought",
+          "night"
+        ]
+      ],
+      "deck": [
+        "wild",
+        "pick",
+        "nudge",
+        "gather",
+        "triple",
+        "blood"
+      ],
+      "description": "单击伤害达 1650",
+      "tactic": "初阶古方倍率减半，终结技仍有效。二阶避开旧方，锁同形或双克破镜。",
+      "objective": "damage",
+      "target": 1650,
+      "limit": 11,
+      "par": 7,
+      "bonus": "seal",
+      "amount": 1,
+      "rating": [
+        "11 回合内获胜并达到目标",
+        "7 回合内击败",
+        "原典真灵出击 1 次"
+      ],
+      "machineId": "fox",
+      "shield": 0,
+      "vitality": 95,
+      "relics": [
+        "xuanyuan",
+        "taiji",
+        "scroll",
+        "stone"
+      ],
+      "doubled": [
+        "ghost",
+        "dragon"
+      ],
+      "primed": []
+    },
+    {
+      "level": 31,
+      "name": "丹穴余烬",
+      "enemyId": "xuanwu",
+      "seed": 24,
+      "hp": 81,
+      "reels": [
+        [
+          "fox",
+          "snake",
+          "tiger",
+          "deer"
+        ],
+        [
+          "turtle",
+          "sheep",
+          "horse",
+          "serpent"
+        ],
+        [
+          "feather",
+          "phoenix",
+          "claw",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "tempest+",
+        "nudge+",
+        "abdicate"
+      ],
+      "description": "唤出凤凰 1 次",
+      "tactic": "玄甲密不透风。凤凰穿盾灼烧 45，每个火部位再添 12。先让狂轮停稳，再补缺口。",
+      "objective": "fenghuang",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "changes",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "改命不超过 2 次"
+      ],
+      "machineId": "bronze",
+      "shield": 1250,
+      "vitality": 75,
+      "relics": [
+        "oil"
+      ],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 32,
+      "name": "独足焚城",
+      "enemyId": "qitu",
+      "seed": 223,
+      "hp": 60,
+      "reels": [
+        [
+          "tiger",
+          "ghost",
+          "face"
+        ],
+        [
+          "horse",
+          "sheep",
+          "iron"
+        ],
+        [
+          "fish",
+          "claw",
+          "bifang"
+        ]
+      ],
+      "deck": [
+        "almanac+",
+        "tide+",
+        "marrow"
+      ],
+      "description": "唤出毕方 1 次",
+      "tactic": "毕方燃尽基础盾，每点化作 2 点穿盾伤害。定轨留下的锁，也可随潮换成护盾。",
+      "objective": "bifang",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "changes",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "改命不超过 2 次"
+      ],
+      "machineId": "bronze",
+      "shield": 3300,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 33,
+      "name": "龟蛇听钟",
+      "enemyId": "zhujian",
+      "seed": 79,
+      "hp": 360,
+      "reels": [
+        [
+          "snake",
+          "deer",
+          "ghost"
+        ],
+        [
+          "horse",
+          "jadeShell",
+          "sheep"
+        ],
+        [
+          "fish",
+          "claw",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "almanac",
+        "bellCast+",
+        "ransom"
+      ],
+      "description": "唤出玄武 1 次",
+      "tactic": "玄武用总盾的六成反震。锁躯能解除护盾倍率上限，铜钟只能敲响已锁的部位。",
+      "objective": "xuanwu",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "changes",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "改命不超过 2 次"
+      ],
+      "machineId": "bronze",
+      "shield": 2400,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 34,
+      "name": "负石折翼",
+      "enemyId": "luwu",
+      "seed": 5,
+      "hp": 1500,
+      "reels": [
+        [
+          "fox",
+          "tiger",
+          "deer"
+        ],
+        [
+          "obsidian",
+          "horse",
+          "sheep"
+        ],
+        [
+          "claw",
+          "fish",
+          "bone",
+          "rock"
+        ],
+        [
+          "plume",
+          "iceWing",
+          "wings"
+        ]
+      ],
+      "deck": [
+        "spoil+",
+        "ransomStone+",
+        "escrow"
+      ],
+      "description": "唤出穷奇 1 次",
+      "tactic": "穷奇无视敌盾。三件成灵的部位都要保全，能否先喂大不入古方的部位，再舍弃它？",
+      "objective": "qiongqi",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "changes",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "改命不超过 2 次"
+      ],
+      "machineId": "bronze",
+      "shield": 1800,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 35,
+      "name": "百魅无形",
+      "enemyId": "fox",
+      "seed": 506,
+      "hp": 260,
+      "reels": [
+        [
+          "face",
+          "snake",
+          "deer"
+        ],
+        [
+          "iron",
+          "horse",
+          "sheep"
+        ],
+        [
+          "windClaw",
+          "fish",
+          "bone"
+        ]
+      ],
+      "deck": [
+        "gamble+",
+        "escrow",
+        "marrow"
+      ],
+      "description": "唤出白泽 1 次",
+      "tactic": "白泽现身，妖狐便无法换槽。孤注一掷须无转可用，存下转数也能让轮盘见底。",
+      "objective": "baize",
+      "target": 1,
+      "limit": 3,
+      "par": 1,
+      "bonus": "changes",
+      "amount": 2,
+      "rating": [
+        "3 回合内获胜并达到目标",
+        "1 回合内击败",
+        "改命不超过 2 次"
+      ],
+      "machineId": "bronze",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    },
+    {
+      "level": 36,
+      "name": "仁足留痕",
+      "enemyId": "gonggong",
+      "seed": 178,
+      "hp": 335,
+      "reels": [
+        [
+          "deer",
+          "fox",
+          "tiger"
+        ],
+        [
+          "horse",
+          "iron",
+          "sheep"
+        ],
+        [
+          "bone",
+          "claw",
+          "brush"
+        ]
+      ],
+      "deck": [
+        "etch",
+        "almanac+",
+        "marrow+"
+      ],
+      "description": "唤出麒麟 2 次",
+      "tactic": "两度唤出麒麟。上回到过的槽位会长出新力，留影能让一轴跨过天倾仍锁定原处。",
+      "objective": "qilin",
+      "target": 2,
+      "limit": 4,
+      "par": 2,
+      "bonus": "changes",
+      "amount": 3,
+      "rating": [
+        "4 回合内获胜并达到目标",
+        "2 回合内击败",
+        "改命不超过 3 次"
+      ],
+      "machineId": "kunlun",
+      "shield": 0,
+      "vitality": 75,
+      "relics": [],
+      "doubled": [],
+      "primed": []
+    }
+  ],
+  "feats": {
+    "xingxing": {
+      "objective": "counter",
+      "target": 1
+    },
+    "lushu": {
+      "objective": "guard",
+      "target": 30
+    },
+    "gudiao": {
+      "objective": "pure",
+      "target": 1
+    },
+    "gudiaoElite": {
+      "objective": "damage",
+      "target": 215
+    },
+    "fox": {
+      "objective": "break",
+      "target": 1
+    },
+    "baihu": {
+      "objective": "cycle",
+      "target": 1
+    },
+    "zheng": {
+      "objective": "mult",
+      "target": 3
+    },
+    "dijiang": {
+      "objective": "variety",
+      "target": 2
+    },
+    "xuanwu": {
+      "objective": "guard",
+      "target": 100
+    },
+    "zhuyan": {
+      "objective": "seal",
+      "target": 1
+    },
+    "zhujian": {
+      "objective": "break",
+      "target": 1
+    },
+    "fei": {
+      "objective": "counter",
+      "target": 2
+    },
+    "qitu": {
+      "objective": "guard",
+      "target": 74
+    },
+    "xiangliu": {
+      "objective": "damage",
+      "target": 1300
+    }
+  }
+}

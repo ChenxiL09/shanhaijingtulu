@@ -1,0 +1,34 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+
+config_version=5
+
+[application]
+
+config/name="山海造化轮"
+config/description="《山海造化轮》Godot 4 水墨国漫版"
+run/main_scene="res://scenes/title/title_screen.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://assets/art/wheel.webp"
+
+[autoload]
+
+DataDB="*res://core/data_db.gd"
+SaveManager="*res://core/save_manager.gd"
+AudioDirector="*res://presentation/audio_director.gd"
+SceneRouter="*res://presentation/scene_router.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+viewport/hdr_2d=true
+environment/defaults/default_clear_color=Color(0.082, 0.094, 0.122, 1)
+anti_aliasing/quality/msaa_2d=2

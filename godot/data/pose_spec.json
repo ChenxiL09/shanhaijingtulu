@@ -1,0 +1,337 @@
+{
+  "skeletons": {
+    "sheep": {
+      "headAnchor": {
+        "x": 433,
+        "y": 158,
+        "scale": 0.96,
+        "rotate": -3
+      },
+      "tailAnchor": {
+        "x": 171,
+        "y": 198,
+        "scale": 1,
+        "rotate": 6
+      },
+      "wingAnchor": {
+        "x": 321,
+        "y": 167,
+        "scale": 0.96,
+        "rotate": 2
+      },
+      "ink": "#bca382"
+    },
+    "horse": {
+      "headAnchor": {
+        "x": 443,
+        "y": 149,
+        "scale": 0.9,
+        "rotate": -6
+      },
+      "tailAnchor": {
+        "x": 174,
+        "y": 181,
+        "scale": 1,
+        "rotate": -4
+      },
+      "wingAnchor": {
+        "x": 311,
+        "y": 174,
+        "scale": 0.94,
+        "rotate": -6
+      },
+      "ink": "#d4c4a6"
+    },
+    "serpent": {
+      "headAnchor": {
+        "x": 441,
+        "y": 149,
+        "scale": 1.04,
+        "rotate": -5
+      },
+      "tailAnchor": {
+        "x": 167,
+        "y": 191,
+        "scale": 1,
+        "rotate": 2
+      },
+      "wingAnchor": {
+        "x": 317,
+        "y": 163,
+        "scale": 1,
+        "rotate": 3
+      },
+      "ink": "#994e35"
+    },
+    "turtle": {
+      "headAnchor": {
+        "x": 439,
+        "y": 195,
+        "scale": 0.86,
+        "rotate": 6
+      },
+      "tailAnchor": {
+        "x": 164,
+        "y": 216,
+        "scale": 0.85,
+        "rotate": -16
+      },
+      "wingAnchor": {
+        "x": 304,
+        "y": 180,
+        "scale": 0.87,
+        "rotate": 9
+      },
+      "ink": "#60756b"
+    },
+    "beast": {
+      "headAnchor": {
+        "x": 436,
+        "y": 158,
+        "scale": 0.98,
+        "rotate": 4
+      },
+      "tailAnchor": {
+        "x": 170,
+        "y": 182,
+        "scale": 0.98,
+        "rotate": 3
+      },
+      "wingAnchor": {
+        "x": 302,
+        "y": 163,
+        "scale": 1,
+        "rotate": 3
+      },
+      "ink": "#c58c4d"
+    },
+    "obsidian": {
+      "headAnchor": {
+        "x": 441,
+        "y": 160,
+        "scale": 1.05,
+        "rotate": 5
+      },
+      "tailAnchor": {
+        "x": 164,
+        "y": 183,
+        "scale": 0.96,
+        "rotate": 1
+      },
+      "wingAnchor": {
+        "x": 308,
+        "y": 169,
+        "scale": 1.02,
+        "rotate": 6
+      },
+      "ink": "#695244"
+    },
+    "dragon": {
+      "headAnchor": {
+        "x": 448,
+        "y": 147,
+        "scale": 1.04,
+        "rotate": -7
+      },
+      "tailAnchor": {
+        "x": 167,
+        "y": 179,
+        "scale": 0.98,
+        "rotate": -1
+      },
+      "wingAnchor": {
+        "x": 324,
+        "y": 151,
+        "scale": 1.07,
+        "rotate": -2
+      },
+      "ink": "#418191"
+    },
+    "basilisk": {
+      "headAnchor": {
+        "x": 439,
+        "y": 147,
+        "scale": 0.99,
+        "rotate": -4
+      },
+      "tailAnchor": {
+        "x": 175,
+        "y": 179,
+        "scale": 1.04,
+        "rotate": 4
+      },
+      "wingAnchor": {
+        "x": 310,
+        "y": 152,
+        "scale": 1.05,
+        "rotate": 2
+      },
+      "ink": "#76666a"
+    },
+    "iron": {
+      "headAnchor": {
+        "x": 445,
+        "y": 187,
+        "scale": 0.93,
+        "rotate": 4
+      },
+      "tailAnchor": {
+        "x": 169,
+        "y": 211,
+        "scale": 0.9,
+        "rotate": -9
+      },
+      "wingAnchor": {
+        "x": 305,
+        "y": 167,
+        "scale": 0.97,
+        "rotate": 7
+      },
+      "ink": "#a5844e"
+    },
+    "jadeShell": {
+      "headAnchor": {
+        "x": 440,
+        "y": 164,
+        "scale": 0.92,
+        "rotate": -2
+      },
+      "tailAnchor": {
+        "x": 170,
+        "y": 204,
+        "scale": 0.88,
+        "rotate": -7
+      },
+      "wingAnchor": {
+        "x": 302,
+        "y": 159,
+        "scale": 0.97,
+        "rotate": 1
+      },
+      "ink": "#45887a"
+    },
+    "blaze": {
+      "headAnchor": {
+        "x": 444,
+        "y": 152,
+        "scale": 1.08,
+        "rotate": 3
+      },
+      "tailAnchor": {
+        "x": 174,
+        "y": 183,
+        "scale": 1.06,
+        "rotate": 5
+      },
+      "wingAnchor": {
+        "x": 311,
+        "y": 166,
+        "scale": 1.08,
+        "rotate": 3
+      },
+      "ink": "#ab482b"
+    },
+    "rot": {
+      "headAnchor": {
+        "x": 444,
+        "y": 158,
+        "scale": 0.85,
+        "rotate": 8
+      },
+      "tailAnchor": {
+        "x": 169,
+        "y": 180,
+        "scale": 0.89,
+        "rotate": -5
+      },
+      "wingAnchor": {
+        "x": 317,
+        "y": 180,
+        "scale": 0.88,
+        "rotate": 3
+      },
+      "ink": "#897563"
+    }
+  },
+  "feet": {
+    "sheep": [
+      153,
+      332,
+      342,
+      334
+    ],
+    "horse": [
+      154,
+      339,
+      353,
+      340
+    ],
+    "serpent": [
+      153,
+      335,
+      345,
+      338
+    ],
+    "turtle": [
+      160,
+      331,
+      354,
+      335
+    ],
+    "beast": [
+      156,
+      337,
+      351,
+      339
+    ],
+    "obsidian": [
+      151,
+      339,
+      350,
+      342
+    ],
+    "dragon": [
+      161,
+      332,
+      355,
+      335
+    ],
+    "basilisk": [
+      158,
+      335,
+      355,
+      336
+    ],
+    "iron": [
+      161,
+      329,
+      355,
+      332
+    ],
+    "jadeShell": [
+      158,
+      345,
+      352,
+      345
+    ],
+    "blaze": [
+      160,
+      347,
+      354,
+      347
+    ],
+    "rot": [
+      155,
+      344,
+      348,
+      347
+    ]
+  },
+  "jointByAxis": {
+    "head": "neck",
+    "body": "body",
+    "tail": "tail",
+    "wing": "wing",
+    "aura": "aura"
+  }
+}

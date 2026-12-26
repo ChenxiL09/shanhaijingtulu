@@ -4,3 +4,6 @@ dist/
 .DS_Store
 
 /art-backup/
+godot/.godot/
+godot/build/
+docs/Godot-v2.1立体化/gpu_screenshots/

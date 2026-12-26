@@ -1,0 +1,1112 @@
+{
+  "initialDeck": [
+    "nudge",
+    "nudge",
+    "nudge",
+    "lock",
+    "lock",
+    "gather",
+    "gather",
+    "respin"
+  ],
+  "cards": {
+    "nudge": {
+      "id": "nudge",
+      "assetKey": "nudge",
+      "name": "拨云见日",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "single_reel",
+      "description": "预览相邻部位，任选一轴前拨或后拨一格。",
+      "scriptKey": "nudge"
+    },
+    "lock": {
+      "id": "lock",
+      "assetKey": "lock",
+      "name": "镇魂锁",
+      "cost": 0,
+      "rarity": "starter",
+      "targetType": "single_reel",
+      "description": "锁定一轴，不消耗锁魂钉。",
+      "scriptKey": "lock"
+    },
+    "gather": {
+      "id": "gather",
+      "assetKey": "gather",
+      "name": "聚灵诀",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "none",
+      "description": "基础攻击或基础护盾增加 12 点。",
+      "scriptKey": "gather",
+      "params": {
+        "bonus": 12
+      }
+    },
+    "respin": {
+      "id": "respin",
+      "assetKey": "respin",
+      "name": "借运重转",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "none",
+      "description": "增加 1 次转动，抽 1 张牌。",
+      "scriptKey": "respin",
+      "params": {
+        "spins": 1,
+        "draw": 1
+      }
+    },
+    "wild": {
+      "id": "wild",
+      "assetKey": "wild",
+      "name": "百变画皮",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "一轴百搭补真灵。游历中本场耗尽。",
+      "scriptKey": "wild"
+    },
+    "pick": {
+      "id": "pick",
+      "assetKey": "pick",
+      "name": "偷天换日",
+      "cost": 2,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "从一轴的全部槽位中任选一格停下。",
+      "scriptKey": "pick"
+    },
+    "bind": {
+      "id": "bind",
+      "assetKey": "bind",
+      "name": "九幽锁魂",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "增加 2 枚锁魂钉，已锁轴基础攻防提高 50%。",
+      "scriptKey": "bind",
+      "params": {
+        "locks": 2,
+        "factor": 1.5
+      }
+    },
+    "triple": {
+      "id": "triple",
+      "assetKey": "triple",
+      "name": "三头六臂",
+      "cost": 2,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "首部额外结算 2 次。",
+      "scriptKey": "triple",
+      "params": {
+        "extra": 2
+      }
+    },
+    "graft": {
+      "id": "graft",
+      "assetKey": "graft",
+      "name": "嫁接共生",
+      "cost": 2,
+      "rarity": "rare",
+      "targetType": "two_reels",
+      "description": "将首部特效附加到尾部，持续本回合。",
+      "scriptKey": "graft",
+      "params": {
+        "source": "head",
+        "target": "tail"
+      }
+    },
+    "remake": {
+      "id": "remake",
+      "assetKey": "remake",
+      "name": "再造乾坤",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "弃掉其余手牌，免费重转未锁轴。每弃 1 张，倍率 +0.5。",
+      "scriptKey": "remake",
+      "params": {
+        "perCard": 0.5
+      }
+    },
+    "blood": {
+      "id": "blood",
+      "assetKey": "blood",
+      "name": "祭血吞灵",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "损失 5 点气运，获得 2 点灵气，抽 1 张牌。",
+      "scriptKey": "blood",
+      "params": {
+        "damage": 5,
+        "energy": 2,
+        "draw": 1
+      }
+    },
+    "repair": {
+      "id": "repair",
+      "assetKey": "repair",
+      "name": "缝首还魂",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "none",
+      "description": "立即修复断首，本场消耗。",
+      "scriptKey": "repair",
+      "exhaust": true
+    },
+    "marrow": {
+      "id": "marrow",
+      "name": "歃血封脉",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "single_reel",
+      "description": "献5气运锁一轴，此槽永久加4攻2盾。本场耗尽。",
+      "params": {
+        "blood": 5,
+        "attack": 4,
+        "shield": 2
+      },
+      "exhaust": true,
+      "assetKey": "marrow",
+      "scriptKey": "marrow"
+    },
+    "ransom": {
+      "id": "ransom",
+      "name": "敲山夺甲",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "enemy",
+      "description": "夺敌盾至多60，半数化为基础攻。可夺将得之盾。",
+      "params": {
+        "cap": 60
+      },
+      "exhaust": false,
+      "assetKey": "ransom",
+      "scriptKey": "ransom"
+    },
+    "furnace": {
+      "id": "furnace",
+      "name": "焚卷成契",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "耗尽最右侧另一张牌，获得其原费加1的灵气。",
+      "params": {
+        "bonus": 1
+      },
+      "exhaust": false,
+      "assetKey": "furnace",
+      "scriptKey": "furnace"
+    },
+    "escrow": {
+      "id": "escrow",
+      "name": "春种秋收",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "存下至多2转，每转下回合多1灵气、抽1张。",
+      "params": {
+        "limit": 2
+      },
+      "exhaust": false,
+      "assetKey": "escrow",
+      "scriptKey": "escrow"
+    },
+    "tempest": {
+      "id": "tempest",
+      "name": "九死狂轮",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "强转3次，每次失5气运、倍率加1。下回合少1转。",
+      "params": {
+        "count": 3,
+        "blood": 5,
+        "mult": 1,
+        "debt": 1
+      },
+      "exhaust": false,
+      "assetKey": "tempest",
+      "scriptKey": "tempest"
+    },
+    "abdicate": {
+      "id": "abdicate",
+      "name": "移祸东流",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "enemy",
+      "description": "将敌本次反击的一半化为它的现有护盾。",
+      "params": {
+        "part": 1,
+        "total": 2
+      },
+      "exhaust": false,
+      "assetKey": "abdicate",
+      "scriptKey": "abdicate"
+    },
+    "spoil": {
+      "id": "spoil",
+      "name": "舍身取义",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "本回合断一轴，将此槽基础攻盾之和翻倍加到攻。",
+      "params": {
+        "factor": 2
+      },
+      "exhaust": false,
+      "assetKey": "spoil",
+      "scriptKey": "spoil"
+    },
+    "almanac": {
+      "id": "almanac",
+      "name": "窥星定轨",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "预见各路落点。锁一轴，免费重转其余未锁轴。",
+      "params": {},
+      "exhaust": false,
+      "assetKey": "almanac",
+      "scriptKey": "almanac"
+    },
+    "ransomStone": {
+      "id": "ransomStone",
+      "name": "嚼石饲灵",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "single_reel",
+      "description": "吞一废槽，所选槽永久加6攻盾。无废槽则耗弃牌加2。",
+      "params": {
+        "full": 6,
+        "small": 2
+      },
+      "exhaust": true,
+      "assetKey": "ransomStone",
+      "scriptKey": "ransomStone"
+    },
+    "pledge": {
+      "id": "pledge",
+      "name": "寅支卯粮",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "预支2灵气、抽2张。下回合还2，可跨战。本场耗尽。",
+      "params": {
+        "energy": 2,
+        "draw": 2,
+        "debt": 2
+      },
+      "exhaust": true,
+      "assetKey": "pledge",
+      "scriptKey": "pledge"
+    },
+    "eclipse": {
+      "id": "eclipse",
+      "name": "乾坤倒悬",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "enemy",
+      "description": "对调敌本回合的反击伤害与将得护盾。",
+      "params": {},
+      "exhaust": false,
+      "assetKey": "eclipse",
+      "scriptKey": "eclipse"
+    },
+    "gamble": {
+      "id": "gamble",
+      "name": "孤注一掷",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "没转数时再转。纯血或真灵倍率加3，否则失12气运。",
+      "params": {
+        "mult": 3,
+        "blood": 12
+      },
+      "exhaust": false,
+      "assetKey": "gamble",
+      "scriptKey": "gamble"
+    },
+    "mirage": {
+      "id": "mirage",
+      "name": "照影还形",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "拿回弃牌堆顶一张，费用归零。本场耗尽。",
+      "params": {},
+      "exhaust": true,
+      "assetKey": "mirage",
+      "scriptKey": "mirage"
+    },
+    "tide": {
+      "id": "tide",
+      "name": "万锁归潮",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "解开全部锁轴，不退钉。每解一轴抽1张、加6基础盾。",
+      "params": {
+        "shield": 6
+      },
+      "exhaust": false,
+      "assetKey": "tide",
+      "scriptKey": "tide"
+    },
+    "hibernate": {
+      "id": "hibernate",
+      "name": "蛰伏待机",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "本击只得护盾，封存七成倍率至下次出击。",
+      "params": {
+        "ratio": 0.7
+      },
+      "exhaust": false,
+      "assetKey": "hibernate",
+      "scriptKey": "hibernate"
+    },
+    "unseal": {
+      "id": "unseal",
+      "name": "启匣惊雷",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "封气倍率 ×1.5，抽 1 张。须有封气。",
+      "params": {
+        "boost": 1.5
+      },
+      "exhaust": false,
+      "assetKey": "unseal",
+      "scriptKey": "unseal"
+    },
+    "alchemy": {
+      "id": "alchemy",
+      "name": "化腐为奇",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "正面废槽本回合百搭，抽 1 张。",
+      "params": {
+        "draw": 1
+      },
+      "exhaust": false,
+      "assetKey": "alchemy",
+      "scriptKey": "alchemy"
+    },
+    "pebble": {
+      "id": "pebble",
+      "name": "投石问路",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "躯轴本战添顽石，得 2 气、1 次免费重转。",
+      "params": {
+        "energy": 2
+      },
+      "exhaust": false,
+      "assetKey": "pebble",
+      "scriptKey": "pebble"
+    },
+    "bellCast": {
+      "id": "bellCast",
+      "assetKey": "bellCast",
+      "name": "铜钟回响",
+      "cost": 1,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "敲响已锁一轴，出击时额外结算该部位一次。",
+      "scriptKey": "bellCast"
+    },
+    "foxGuide": {
+      "id": "foxGuide",
+      "assetKey": "foxGuide",
+      "name": "青丘灵引",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "抽2张，令所选部位蜕变进度+1。本场耗尽。",
+      "scriptKey": "foxGuide",
+      "params": {
+        "draw": 2,
+        "steps": 1
+      },
+      "exhaust": true
+    },
+    "etch": {
+      "id": "etch",
+      "assetKey": "etch",
+      "name": "昆仑留影",
+      "cost": 1,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "锁住一轴，下回合开局仍锁住该槽。",
+      "scriptKey": "etch"
+    },
+    "kinVow": {
+      "id": "kinVow",
+      "assetKey": "kinVow",
+      "name": "同生异契",
+      "cost": 1,
+      "rarity": "special",
+      "targetType": "none",
+      "description": "献3气运，首躯尾当前有效槽永久加2攻。本场耗尽。",
+      "scriptKey": "kinVow",
+      "params": {
+        "blood": 3,
+        "attack": 2
+      },
+      "exhaust": true
+    },
+    "starMap": {
+      "id": "starMap",
+      "assetKey": "starMap",
+      "name": "逆转星图",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "none",
+      "description": "颠倒本回合出击的部位结算顺序，获得1枚锁魂钉。",
+      "scriptKey": "starMap",
+      "params": {
+        "locks": 1
+      }
+    },
+    "nudge+": {
+      "id": "nudge+",
+      "assetKey": "nudge",
+      "name": "拨云见日+",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "single_reel",
+      "description": "前拨或后拨一格或两格，预览四处落点。",
+      "scriptKey": "nudge",
+      "params": {},
+      "upgraded": true
+    },
+    "lock+": {
+      "id": "lock+",
+      "assetKey": "lock",
+      "name": "镇魂锁+",
+      "cost": 0,
+      "rarity": "starter",
+      "targetType": "single_reel",
+      "description": "锁定一轴，不消耗锁魂钉，立即抽1张。",
+      "scriptKey": "lock",
+      "params": {
+        "draw": 1
+      },
+      "upgraded": true
+    },
+    "gather+": {
+      "id": "gather+",
+      "assetKey": "gather",
+      "name": "聚灵诀+",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "none",
+      "description": "基础攻击或基础护盾增加20点。",
+      "scriptKey": "gather",
+      "params": {
+        "bonus": 20
+      },
+      "upgraded": true
+    },
+    "respin+": {
+      "id": "respin+",
+      "assetKey": "respin",
+      "name": "借运重转+",
+      "cost": 1,
+      "rarity": "starter",
+      "targetType": "none",
+      "description": "增加2次转动，立即抽1张牌。",
+      "scriptKey": "respin",
+      "params": {
+        "spins": 2,
+        "draw": 1
+      },
+      "upgraded": true
+    },
+    "wild+": {
+      "id": "wild+",
+      "assetKey": "wild",
+      "name": "百变画皮+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "零费百搭补真灵，游历中本场耗尽。",
+      "scriptKey": "wild",
+      "params": {},
+      "upgraded": true
+    },
+    "pick+": {
+      "id": "pick+",
+      "assetKey": "pick",
+      "name": "偷天换日+",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "仅需1灵气，从一轴任选一格停下。",
+      "scriptKey": "pick",
+      "params": {},
+      "upgraded": true
+    },
+    "bind+": {
+      "id": "bind+",
+      "assetKey": "bind",
+      "name": "九幽锁魂+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "获得3枚锁魂钉，已锁轴基础攻防提高50%。",
+      "scriptKey": "bind",
+      "params": {
+        "locks": 3,
+        "factor": 1.5
+      },
+      "upgraded": true
+    },
+    "triple+": {
+      "id": "triple+",
+      "assetKey": "triple",
+      "name": "三头六臂+",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "仅需1灵气，首部额外结算2次。",
+      "scriptKey": "triple",
+      "params": {
+        "extra": 2
+      },
+      "upgraded": true
+    },
+    "graft+": {
+      "id": "graft+",
+      "assetKey": "graft",
+      "name": "嫁接共生+",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "two_reels",
+      "description": "仅需1灵气，将首部特效附加到尾部，持续本回合。",
+      "scriptKey": "graft",
+      "params": {
+        "source": "head",
+        "target": "tail"
+      },
+      "upgraded": true
+    },
+    "remake+": {
+      "id": "remake+",
+      "assetKey": "remake",
+      "name": "再造乾坤+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "弃掉其余手牌并免费重转，每弃1张倍率+0.8。",
+      "scriptKey": "remake",
+      "params": {
+        "perCard": 0.8
+      },
+      "upgraded": true
+    },
+    "blood+": {
+      "id": "blood+",
+      "assetKey": "blood",
+      "name": "祭血吞灵+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "损失3气运，获得2灵气，抽2张牌。",
+      "scriptKey": "blood",
+      "params": {
+        "damage": 3,
+        "energy": 2,
+        "draw": 2
+      },
+      "upgraded": true
+    },
+    "marrow+": {
+      "id": "marrow+",
+      "name": "歃血封脉+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "single_reel",
+      "description": "献3气运锁轴，当前槽永久加6攻3盾。本场耗尽。",
+      "params": {
+        "blood": 3,
+        "attack": 6,
+        "shield": 3
+      },
+      "exhaust": true,
+      "assetKey": "marrow",
+      "scriptKey": "marrow",
+      "upgraded": true
+    },
+    "ransom+": {
+      "id": "ransom+",
+      "name": "敲山夺甲+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "enemy",
+      "description": "夺敌盾至多100，半数化基础攻。可夺将得之盾。",
+      "params": {
+        "cap": 100
+      },
+      "exhaust": false,
+      "assetKey": "ransom",
+      "scriptKey": "ransom",
+      "upgraded": true
+    },
+    "furnace+": {
+      "id": "furnace+",
+      "name": "焚卷成契+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "耗尽最右侧另一张牌，获得其原费加2的灵气。",
+      "params": {
+        "bonus": 2
+      },
+      "exhaust": false,
+      "assetKey": "furnace",
+      "scriptKey": "furnace",
+      "upgraded": true
+    },
+    "escrow+": {
+      "id": "escrow+",
+      "name": "春种秋收+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "存下至多3转，每转下回合多1灵气、抽1张。",
+      "params": {
+        "limit": 3
+      },
+      "exhaust": false,
+      "assetKey": "escrow",
+      "scriptKey": "escrow",
+      "upgraded": true
+    },
+    "tempest+": {
+      "id": "tempest+",
+      "name": "九死狂轮+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "强转3次，每次失4气运、倍率加1，免除欠转。",
+      "params": {
+        "count": 3,
+        "blood": 4,
+        "mult": 1,
+        "debt": 0
+      },
+      "exhaust": false,
+      "assetKey": "tempest",
+      "scriptKey": "tempest",
+      "upgraded": true
+    },
+    "abdicate+": {
+      "id": "abdicate+",
+      "name": "移祸东流+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "enemy",
+      "description": "反击的三分之二转作敌方护盾，向上取整。",
+      "params": {
+        "part": 2,
+        "total": 3
+      },
+      "exhaust": false,
+      "assetKey": "abdicate",
+      "scriptKey": "abdicate",
+      "upgraded": true
+    },
+    "spoil+": {
+      "id": "spoil+",
+      "name": "舍身取义+",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "本回合断一轴，此槽攻盾之和的3倍转为基础攻。",
+      "params": {
+        "factor": 3
+      },
+      "exhaust": false,
+      "assetKey": "spoil",
+      "scriptKey": "spoil",
+      "upgraded": true
+    },
+    "almanac+": {
+      "id": "almanac+",
+      "name": "窥星定轨+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "single_reel",
+      "description": "零费预见落点，锁一轴并重转其余未锁轴。",
+      "params": {},
+      "exhaust": false,
+      "assetKey": "almanac",
+      "scriptKey": "almanac",
+      "upgraded": true
+    },
+    "ransomStone+": {
+      "id": "ransomStone+",
+      "name": "嚼石饲灵+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "single_reel",
+      "description": "吞废槽使目标永久加8攻盾，或耗弃牌加4。本场耗尽。",
+      "params": {
+        "full": 8,
+        "small": 4
+      },
+      "exhaust": true,
+      "assetKey": "ransomStone",
+      "scriptKey": "ransomStone",
+      "upgraded": true
+    },
+    "pledge+": {
+      "id": "pledge+",
+      "name": "寅支卯粮+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "预支2灵气、抽3张，下回合只还1，可跨战。本场耗尽。",
+      "params": {
+        "energy": 2,
+        "draw": 3,
+        "debt": 1
+      },
+      "exhaust": true,
+      "assetKey": "pledge",
+      "scriptKey": "pledge",
+      "upgraded": true
+    },
+    "eclipse+": {
+      "id": "eclipse+",
+      "name": "乾坤倒悬+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "enemy",
+      "description": "零费对调敌本次反击伤害与将得护盾。",
+      "params": {},
+      "exhaust": false,
+      "assetKey": "eclipse",
+      "scriptKey": "eclipse",
+      "upgraded": true
+    },
+    "gamble+": {
+      "id": "gamble+",
+      "name": "孤注一掷+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "无转再转，纯血或真灵倍率加4，否则失6气运。",
+      "params": {
+        "mult": 4,
+        "blood": 6
+      },
+      "exhaust": false,
+      "assetKey": "gamble",
+      "scriptKey": "gamble",
+      "upgraded": true
+    },
+    "mirage+": {
+      "id": "mirage+",
+      "name": "照影还形+",
+      "cost": 0,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "零费取回弃牌堆顶一张，费用归零。本场耗尽。",
+      "params": {},
+      "exhaust": true,
+      "assetKey": "mirage",
+      "scriptKey": "mirage",
+      "upgraded": true
+    },
+    "tide+": {
+      "id": "tide+",
+      "name": "万锁归潮+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "解锁全部轴，不退钉。每轴抽1张、加10基础盾。",
+      "params": {
+        "shield": 10
+      },
+      "exhaust": false,
+      "assetKey": "tide",
+      "scriptKey": "tide",
+      "upgraded": true
+    },
+    "hibernate+": {
+      "id": "hibernate+",
+      "name": "蛰伏待机+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "本击只得护盾，封存全部倍率，下回合起始盾 +10。",
+      "params": {
+        "ratio": 1,
+        "guard": 10
+      },
+      "exhaust": false,
+      "assetKey": "hibernate",
+      "scriptKey": "hibernate",
+      "upgraded": true
+    },
+    "unseal+": {
+      "id": "unseal+",
+      "name": "启匣惊雷+",
+      "cost": 1,
+      "rarity": "rare",
+      "targetType": "none",
+      "description": "封气倍率 ×2，抽 1 张。须有封气。",
+      "params": {
+        "boost": 2
+      },
+      "exhaust": false,
+      "assetKey": "unseal",
+      "scriptKey": "unseal",
+      "upgraded": true
+    },
+    "alchemy+": {
+      "id": "alchemy+",
+      "name": "化腐为奇+",
+      "cost": 1,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "正面废槽本回合百搭，抽 2 张。",
+      "params": {
+        "draw": 2
+      },
+      "exhaust": false,
+      "assetKey": "alchemy",
+      "scriptKey": "alchemy",
+      "upgraded": true
+    },
+    "pebble+": {
+      "id": "pebble+",
+      "name": "投石问路+",
+      "cost": 0,
+      "rarity": "common",
+      "targetType": "none",
+      "description": "躯轴本战添顽石，得 3 气、1 次免费重转。",
+      "params": {
+        "energy": 3
+      },
+      "exhaust": false,
+      "assetKey": "pebble",
+      "scriptKey": "pebble",
+      "upgraded": true
+    },
+    "bellCast+": {
+      "id": "bellCast+",
+      "assetKey": "bellCast",
+      "name": "铜钟回响+",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "零费敲响已锁一轴，出击时重演该部位一次。",
+      "scriptKey": "bellCast",
+      "params": {},
+      "upgraded": true
+    },
+    "foxGuide+": {
+      "id": "foxGuide+",
+      "assetKey": "foxGuide",
+      "name": "青丘灵引+",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "抽2张，令所选部位蜕变进度+2。本场耗尽。",
+      "scriptKey": "foxGuide",
+      "params": {
+        "draw": 2,
+        "steps": 2
+      },
+      "exhaust": true,
+      "upgraded": true
+    },
+    "etch+": {
+      "id": "etch+",
+      "assetKey": "etch",
+      "name": "昆仑留影+",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "single_reel",
+      "description": "零费锁一轴，次回合仍锁住该槽。",
+      "scriptKey": "etch",
+      "params": {},
+      "upgraded": true
+    },
+    "kinVow+": {
+      "id": "kinVow+",
+      "assetKey": "kinVow",
+      "name": "同生异契+",
+      "cost": 1,
+      "rarity": "special",
+      "targetType": "none",
+      "description": "首躯尾当前有效槽永久加3攻，不损气运。本场耗尽。",
+      "scriptKey": "kinVow",
+      "params": {
+        "blood": 0,
+        "attack": 3
+      },
+      "exhaust": true,
+      "upgraded": true
+    },
+    "starMap+": {
+      "id": "starMap+",
+      "assetKey": "starMap",
+      "name": "逆转星图+",
+      "cost": 0,
+      "rarity": "special",
+      "targetType": "none",
+      "description": "颠倒本回合出击的结算顺序，获得2枚锁魂钉。",
+      "scriptKey": "starMap",
+      "params": {
+        "locks": 2
+      },
+      "upgraded": true
+    }
+  },
+  "cardOrder": [
+    "nudge",
+    "lock",
+    "gather",
+    "respin",
+    "wild",
+    "pick",
+    "bind",
+    "triple",
+    "graft",
+    "remake",
+    "blood",
+    "repair",
+    "marrow",
+    "ransom",
+    "furnace",
+    "escrow",
+    "tempest",
+    "abdicate",
+    "spoil",
+    "almanac",
+    "ransomStone",
+    "pledge",
+    "eclipse",
+    "gamble",
+    "mirage",
+    "tide",
+    "hibernate",
+    "unseal",
+    "alchemy",
+    "pebble",
+    "bellCast",
+    "foxGuide",
+    "etch",
+    "kinVow",
+    "starMap",
+    "nudge+",
+    "lock+",
+    "gather+",
+    "respin+",
+    "wild+",
+    "pick+",
+    "bind+",
+    "triple+",
+    "graft+",
+    "remake+",
+    "blood+",
+    "marrow+",
+    "ransom+",
+    "furnace+",
+    "escrow+",
+    "tempest+",
+    "abdicate+",
+    "spoil+",
+    "almanac+",
+    "ransomStone+",
+    "pledge+",
+    "eclipse+",
+    "gamble+",
+    "mirage+",
+    "tide+",
+    "hibernate+",
+    "unseal+",
+    "alchemy+",
+    "pebble+",
+    "bellCast+",
+    "foxGuide+",
+    "etch+",
+    "kinVow+",
+    "starMap+"
+  ],
+  "arcanaIds": [
+    "marrow",
+    "ransom",
+    "furnace",
+    "escrow",
+    "tempest",
+    "abdicate",
+    "spoil",
+    "almanac",
+    "ransomStone",
+    "pledge",
+    "eclipse",
+    "gamble",
+    "mirage",
+    "tide",
+    "hibernate",
+    "unseal",
+    "alchemy",
+    "pebble"
+  ],
+  "upgradeable": [
+    "nudge",
+    "lock",
+    "gather",
+    "respin",
+    "wild",
+    "pick",
+    "bind",
+    "triple",
+    "graft",
+    "remake",
+    "blood",
+    "marrow",
+    "ransom",
+    "furnace",
+    "escrow",
+    "tempest",
+    "abdicate",
+    "spoil",
+    "almanac",
+    "ransomStone",
+    "pledge",
+    "eclipse",
+    "gamble",
+    "mirage",
+    "tide",
+    "hibernate",
+    "unseal",
+    "alchemy",
+    "pebble",
+    "bellCast",
+    "foxGuide",
+    "etch",
+    "kinVow",
+    "starMap"
+  ],
+  "machineCards": {
+    "bronze": "bellCast",
+    "fox": "foxGuide",
+    "kunlun": "etch",
+    "abyss": "kinVow",
+    "sky": "starMap"
+  }
+}

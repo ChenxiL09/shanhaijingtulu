@@ -1,0 +1,180 @@
+{
+	"api": null,
+	"cases": {
+		"idle5": {
+			"median_p95_ms": 8.785,
+			"runs": [
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 4349,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 2.243,
+					"max_ms": 9.879,
+					"mean_ms": 6.9,
+					"nodes_end": 328,
+					"over_33_3_ms": 0,
+					"over_50_ms": 0,
+					"p50_ms": 6.903,
+					"p95_ms": 8.785,
+					"p99_ms": 9.613,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 0,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				},
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 4349,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 2.497,
+					"max_ms": 9.827,
+					"mean_ms": 6.9,
+					"nodes_end": 328,
+					"over_33_3_ms": 0,
+					"over_50_ms": 0,
+					"p50_ms": 6.904,
+					"p95_ms": 8.744,
+					"p99_ms": 9.567,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 0,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				},
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 4349,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 2.563,
+					"max_ms": 10.007,
+					"mean_ms": 6.9,
+					"nodes_end": 328,
+					"over_33_3_ms": 0,
+					"over_50_ms": 0,
+					"p50_ms": 6.9,
+					"p95_ms": 8.834,
+					"p99_ms": 9.58,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 0,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				}
+			],
+			"worst_p95_ms": 8.834
+		},
+		"switch": {
+			"median_p95_ms": 41.775,
+			"runs": [
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 60,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 70.375,
+					"max_ms": 86.649,
+					"mean_ms": 20.575,
+					"nodes_end": 328,
+					"over_33_3_ms": 30,
+					"over_50_ms": 1,
+					"p50_ms": 1.404,
+					"p95_ms": 41.775,
+					"p99_ms": 86.649,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 120,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				},
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 60,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 38.53,
+					"max_ms": 40.839,
+					"mean_ms": 19.42,
+					"nodes_end": 328,
+					"over_33_3_ms": 30,
+					"over_50_ms": 0,
+					"p50_ms": 1.425,
+					"p95_ms": 40.523,
+					"p99_ms": 40.839,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 120,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				},
+				{
+					"active_subviewport_gpu_p95_ms": null,
+					"draw_mean": null,
+					"draw_peak": null,
+					"frames": 60,
+					"gpu_p95_ms": null,
+					"main_process_p95_ms": 40.161,
+					"max_ms": 42.758,
+					"mean_ms": 20.122,
+					"nodes_end": 328,
+					"over_33_3_ms": 30,
+					"over_50_ms": 0,
+					"p50_ms": 1.487,
+					"p95_ms": 42.056,
+					"p99_ms": 42.758,
+					"peak": {
+						"ghosts": 0,
+						"nodes": 328,
+						"strip_redraws": 120,
+						"texture_bytes": null,
+						"video_bytes": null
+					},
+					"render_cpu_p95_ms": null,
+					"subviewport_samples": 0
+				}
+			],
+			"worst_p95_ms": 42.056
+		}
+	},
+	"count_override": 0,
+	"cpu": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+	"display": "headless",
+	"driver": null,
+	"engine": "4.8-stable (official)",
+	"framebuffer": null,
+	"gpu": null,
+	"os": "macOS 15.6.0",
+	"quality": "high",
+	"renderer": null,
+	"seconds_override": 0.0,
+	"vsync": null,
+	"warmup_s": 5
+}

@@ -1,0 +1,440 @@
+{
+  "enchants": {
+    "crimson_gold": {
+      "id": "crimson_gold",
+      "name": "赤金漆",
+      "price": 80,
+      "description": "重演部位。游历中槽位强化与独立乘区只计一次。"
+    },
+    "soul_jade": {
+      "id": "soul_jade",
+      "name": "镇魂玉",
+      "price": 65,
+      "description": "转到此槽时自动锁定，不消耗锁魂钉。"
+    },
+    "omni_pattern": {
+      "id": "omni_pattern",
+      "name": "万象纹",
+      "price": 75,
+      "description": "可匹配任意五行。游历中百搭合计最多补一克。"
+    },
+    "taichu_ink": {
+      "id": "taichu_ink",
+      "name": "太初墨",
+      "price": 100,
+      "description": "随此槽出击后，永久攻 +2、盾 +1。重演不重复积墨。"
+    },
+    "azure_plume": {
+      "id": "azure_plume",
+      "name": "青冥羽",
+      "price": 95,
+      "description": "转动落在此槽，立即抽 1 张牌。所有青冥羽每回合共限一次。"
+    },
+    "thunder_seal": {
+      "id": "thunder_seal",
+      "name": "玄雷印",
+      "price": 110,
+      "description": "此槽出击附带 20 点穿盾雷伤。重演不重复落雷。"
+    }
+  },
+  "relics": {
+    "remnant": {
+      "id": "remnant",
+      "hookKey": "remnant",
+      "name": "旧我残魂",
+      "rarity": "event",
+      "description": "宿业拦路独有。与败于你的旧灵共用任一出击部位，伤害 ×1.35。"
+    },
+    "xuanyuan": {
+      "id": "xuanyuan",
+      "hookKey": "xuanyuan",
+      "name": "轩辕残片",
+      "rarity": "elite",
+      "xMult": 1.3,
+      "description": "纯血大妖与真灵伤害 ×1.3。"
+    },
+    "taiji": {
+      "id": "taiji",
+      "hookKey": "taiji",
+      "name": "太极阴阳鱼",
+      "rarity": "common",
+      "description": "每重转一次，本回合各部位基础攻击 +5。"
+    },
+    "scroll": {
+      "id": "scroll",
+      "hookKey": "scroll",
+      "name": "山海图残卷",
+      "rarity": "boss",
+      "xMult": 1.5,
+      "description": "上古真灵与自创真灵伤害 ×1.5。"
+    },
+    "staff": {
+      "id": "staff",
+      "hookKey": "staff",
+      "name": "夸父手杖",
+      "rarity": "event",
+      "description": "交出所有水系部位，每回合转动次数 +2。"
+    },
+    "stone": {
+      "id": "stone",
+      "hookKey": "stone",
+      "name": "女娲补天石",
+      "rarity": "boss",
+      "description": "每场首次气运耗尽时，回复 30% 气运并免费重转全部滚轮。游历中触发后碎裂。"
+    },
+    "sundial": {
+      "id": "sundial",
+      "name": "羲和日晷",
+      "rarity": "common",
+      "description": "每回合第 2 次重转后回 1 灵气，未锁轴再得 1 锁魂钉。",
+      "hookKey": "sundial"
+    },
+    "shackle": {
+      "id": "shackle",
+      "name": "昆仑锁",
+      "rarity": "common",
+      "description": "全场只锁首或只锁尾时，该轴额外重演一次。",
+      "hookKey": "shackle"
+    },
+    "ash": {
+      "id": "ash",
+      "name": "烬羽扇",
+      "rarity": "common",
+      "description": "本回合首次弃置或耗尽时回 1 灵气，累计两张后穿盾 35。",
+      "hookKey": "ash"
+    },
+    "cocoon": {
+      "id": "cocoon",
+      "name": "春蚕茧",
+      "rarity": "common",
+      "description": "每战首击，满足的进化条件额外推进 1 次。",
+      "hookKey": "cocoon"
+    },
+    "mirror": {
+      "id": "mirror",
+      "name": "百相鉴",
+      "rarity": "common",
+      "description": "杂交或自创异种出击，每种不同科属令伤害 ×1.09。",
+      "hookKey": "mirror"
+    },
+    "thorn": {
+      "id": "thorn",
+      "name": "荆棘冠",
+      "rarity": "common",
+      "description": "未满半血伤害 ×1.36，本击有部位自损则改为 ×1.6。",
+      "hookKey": "thorn"
+    },
+    "jadeRing": {
+      "id": "jadeRing",
+      "name": "连环璧",
+      "rarity": "common",
+      "description": "五行相生时，按连环之势重演尾轴，下回合多 1 转。",
+      "hookKey": "jadeRing"
+    },
+    "shellDrum": {
+      "id": "shellDrum",
+      "name": "鼍皮鼓",
+      "rarity": "common",
+      "description": "锁躯且留有转动时，将基础盾的 45% 加入攻击。",
+      "hookKey": "shellDrum"
+    },
+    "featherKnife": {
+      "id": "featherKnife",
+      "name": "分水刃",
+      "rarity": "common",
+      "description": "达成双克后击碎敌方护盾并造成 28 点穿盾真伤。",
+      "hookKey": "featherKnife"
+    },
+    "inkPot": {
+      "id": "inkPot",
+      "name": "河图砚",
+      "rarity": "common",
+      "description": "不打牌出击，下回合多 1 灵气、2 张牌。",
+      "hookKey": "inkPot"
+    },
+    "die": {
+      "id": "die",
+      "name": "六博骨骰",
+      "rarity": "common",
+      "description": "零剩转、无免费转且未锁轴时穿透护盾，倍率 +0.8。",
+      "hookKey": "die"
+    },
+    "bellTree": {
+      "id": "bellTree",
+      "name": "招魂幡",
+      "rarity": "common",
+      "description": "第 2 回合起，若上回合有未挡反击，手中最贵的牌减 2 费。",
+      "hookKey": "bellTree"
+    },
+    "cauldron": {
+      "id": "cauldron",
+      "name": "聚气青铜鼎",
+      "description": "蛰伏或伤害被完全格挡时，额外封气 +1.2。",
+      "hookKey": "cauldron",
+      "rarity": "elite"
+    },
+    "gears": {
+      "id": "gears",
+      "name": "鲁班连心轴",
+      "description": "首尾反向联拨，同五行或同科属伤害 ×1.2。",
+      "hookKey": "gears",
+      "rarity": "elite"
+    },
+    "hub": {
+      "id": "hub",
+      "name": "三才镇枢",
+      "description": "锁躯后向首尾传导半数附魔。整次效果奇回传首，偶回传尾。",
+      "hookKey": "hub",
+      "rarity": "elite"
+    },
+    "oil": {
+      "id": "oil",
+      "name": "寒铁油壶",
+      "description": "过载仍加倍率，免疫滑齿。",
+      "hookKey": "oil",
+      "rarity": "elite"
+    },
+    "mill": {
+      "id": "mill",
+      "name": "炼妖石磨",
+      "description": "废槽落定时，本战倍率永久 +0.35。",
+      "hookKey": "mill",
+      "rarity": "elite"
+    },
+    "lotus": {
+      "id": "lotus",
+      "name": "秽土金莲",
+      "description": "废槽可百搭纯血和同源，不补古方。",
+      "hookKey": "lotus",
+      "rarity": "elite"
+    },
+    "reliquary": {
+      "id": "reliquary",
+      "name": "混沌百宝鉴",
+      "description": "熔宝为尊独有。每件熔宝独立乘 ×1.22。",
+      "hookKey": "reliquary",
+      "rarity": "event"
+    }
+  },
+  "relicOrder": [
+    "remnant",
+    "xuanyuan",
+    "taiji",
+    "scroll",
+    "staff",
+    "stone",
+    "sundial",
+    "shackle",
+    "ash",
+    "cocoon",
+    "mirror",
+    "thorn",
+    "jadeRing",
+    "shellDrum",
+    "featherKnife",
+    "inkPot",
+    "die",
+    "bellTree",
+    "cauldron",
+    "gears",
+    "hub",
+    "oil",
+    "mill",
+    "lotus",
+    "reliquary"
+  ],
+  "circulatingRelics": [
+    "xuanyuan",
+    "taiji",
+    "scroll",
+    "staff",
+    "stone",
+    "sundial",
+    "shackle",
+    "ash",
+    "cocoon",
+    "mirror",
+    "thorn",
+    "jadeRing",
+    "shellDrum",
+    "featherKnife",
+    "inkPot",
+    "die",
+    "bellTree",
+    "cauldron",
+    "gears",
+    "hub",
+    "oil",
+    "mill",
+    "lotus"
+  ],
+  "machines": {
+    "bronze": {
+      "hp": 75,
+      "spins": 3,
+      "locks": 1,
+      "draw": 4,
+      "slots": 6,
+      "evolutionDiscount": 0,
+      "promotionCount": 3,
+      "id": "bronze",
+      "name": "青铜古轮",
+      "description": "每轴六槽，每回合三转一锁，抽四张牌。"
+    },
+    "fox": {
+      "hp": 75,
+      "spins": 2,
+      "locks": 1,
+      "draw": 6,
+      "slots": 6,
+      "evolutionDiscount": 1,
+      "promotionCount": 3,
+      "id": "fox",
+      "name": "青丘灵盘",
+      "description": "每回合两转一锁，抽六张牌。进化所需次数减一。"
+    },
+    "kunlun": {
+      "hp": 55,
+      "spins": 3,
+      "locks": 1,
+      "draw": 4,
+      "slots": 4,
+      "evolutionDiscount": 0,
+      "promotionCount": 3,
+      "id": "kunlun",
+      "name": "昆仑精铸",
+      "description": "每轴精简为四槽，初始气运降至 55。"
+    },
+    "abyss": {
+      "hp": 75,
+      "spins": 3,
+      "locks": 1,
+      "draw": 4,
+      "slots": 6,
+      "evolutionDiscount": 0,
+      "promotionCount": 2,
+      "id": "abyss",
+      "name": "归墟邪匣",
+      "description": "自带鬼面，同一异种出击两次即可晋升真灵。"
+    },
+    "sky": {
+      "hp": 75,
+      "spins": 3,
+      "locks": 1,
+      "draw": 4,
+      "slots": 6,
+      "evolutionDiscount": 0,
+      "promotionCount": 3,
+      "id": "sky",
+      "name": "无字天盘",
+      "description": "全局基础倍率 +1。战后自选一项变异。"
+    }
+  },
+  "machineOrder": [
+    "bronze",
+    "fox",
+    "kunlun",
+    "abyss",
+    "sky"
+  ],
+  "trials": [
+    {
+      "level": 1,
+      "name": "凶兆",
+      "description": "敌人攻击提高 10%。"
+    },
+    {
+      "level": 2,
+      "name": "铁衣",
+      "description": "敌人开战时获得 20 点护盾。"
+    },
+    {
+      "level": 3,
+      "name": "迷途",
+      "description": "首回合少抽一张牌。"
+    },
+    {
+      "level": 4,
+      "name": "石雨",
+      "description": "每轴额外塞入一格顽石。"
+    },
+    {
+      "level": 5,
+      "name": "血潮",
+      "description": "敌方气血提高 20%，精英与首领可泼墨糊牌。"
+    },
+    {
+      "level": 6,
+      "name": "灵枯",
+      "description": "首回合灵气减一。"
+    },
+    {
+      "level": 7,
+      "name": "失钉",
+      "description": "不再获得基础锁魂钉。"
+    },
+    {
+      "level": 8,
+      "name": "覆甲",
+      "description": "每回敌盾 +10，加入铁索连轴。"
+    },
+    {
+      "level": 9,
+      "name": "震怒",
+      "description": "精英和首领的攻击额外提高 20%。"
+    },
+    {
+      "level": 10,
+      "name": "蛰伏",
+      "description": "部位进化所需次数加一。"
+    },
+    {
+      "level": 11,
+      "name": "寸晷",
+      "description": "每回少一转，至少一转。加入借运对赌。"
+    },
+    {
+      "level": 12,
+      "name": "终劫",
+      "description": "混沌开启第三阶段。"
+    }
+  ],
+  "resonances": [
+    {
+      "key": "atlas",
+      "pair": [
+        "xuanyuan",
+        "scroll"
+      ],
+      "name": "轩辕定图",
+      "detail": "出击独立增幅 ×1.25。"
+    },
+    {
+      "key": "fortune",
+      "pair": [
+        "taiji",
+        "die"
+      ],
+      "name": "阴阳转运",
+      "detail": "每战首次重转，灵气 +1。"
+    },
+    {
+      "key": "bastion",
+      "pair": [
+        "shackle",
+        "shellDrum"
+      ],
+      "name": "昆仑镇海",
+      "detail": "锁躯出击，基础盾 +18。"
+    },
+    {
+      "key": "cinder",
+      "pair": [
+        "ash",
+        "featherKnife"
+      ],
+      "name": "焚羽分江",
+      "detail": "本回合曾弃置或耗尽，额外穿盾 30。"
+    }
+  ]
+}

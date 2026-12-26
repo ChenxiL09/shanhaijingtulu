@@ -1,0 +1,2818 @@
+{
+  "initialSlots": {
+    "head": [
+      "tiger",
+      "tiger",
+      "fox",
+      "snake",
+      "deer",
+      "face"
+    ],
+    "body": [
+      "sheep",
+      "sheep",
+      "serpent",
+      "turtle",
+      "horse",
+      "beast"
+    ],
+    "tail": [
+      "claw",
+      "claw",
+      "fish",
+      "brush",
+      "feather",
+      "bone"
+    ],
+    "wing": [
+      "axe",
+      "plume",
+      "swift",
+      "wings"
+    ],
+    "aura": [
+      "drought",
+      "night",
+      "thunder",
+      "meteor"
+    ]
+  },
+  "parts": {
+    "tiger": {
+      "id": "tiger",
+      "name": "虎首",
+      "axis": "head",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 14,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "额有王文",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "tiger",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "zouwu",
+          "branchName": "纯血走兽出击",
+          "conditionType": "pure_beast",
+          "requiredCount": 4
+        },
+        {
+          "targetPartId": "qiongqiHead",
+          "branchName": "击败敌人",
+          "conditionType": "kill",
+          "requiredCount": 4
+        }
+      ]
+    },
+    "fox": {
+      "id": "fox",
+      "name": "白狐首",
+      "axis": "head",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 8,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "首如白狐",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "fox",
+      "description": "抽 1 张牌。",
+      "evolutions": [
+        {
+          "targetPartId": "qingqiu",
+          "branchName": "纯血或相生出击",
+          "conditionType": "combo_pure_or_cycle",
+          "requiredCount": 3
+        },
+        {
+          "targetPartId": "witch",
+          "branchName": "伤害超过 150",
+          "conditionType": "single_hit_over",
+          "requiredCount": 2,
+          "conditionParam": 150
+        }
+      ]
+    },
+    "snake": {
+      "id": "snake",
+      "name": "赤蛇首",
+      "axis": "head",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 10,
+      "baseShield": 0,
+      "addMult": 0.3,
+      "loreFragment": "赤目而吐信",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "snake",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "sunViper",
+          "branchName": "祥瑞 · 与羽禽同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 3,
+          "conditionParam": [
+            "bird"
+          ]
+        },
+        {
+          "targetPartId": "fangViper",
+          "branchName": "凶煞 · 单击超过 180",
+          "conditionType": "single_hit_over",
+          "requiredCount": 3,
+          "conditionParam": 180
+        }
+      ]
+    },
+    "deer": {
+      "id": "deer",
+      "name": "鹿首",
+      "axis": "head",
+      "element": "water",
+      "genus": "beast",
+      "baseAttack": 6,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "冠有双角",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "deer",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "fuzhuHead",
+          "branchName": "护盾达到 60",
+          "conditionType": "single_shield_over",
+          "requiredCount": 3,
+          "conditionParam": 60
+        },
+        {
+          "targetPartId": "marsh",
+          "branchName": "与水系同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "water"
+          ]
+        }
+      ]
+    },
+    "face": {
+      "id": "face",
+      "name": "人面",
+      "axis": "head",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 10,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "面若人而不言",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        }
+      ],
+      "assetKey": "face",
+      "description": "下回合灵气 +1。",
+      "evolutions": [
+        {
+          "targetPartId": "sageMask",
+          "branchName": "祥瑞 · 与土同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "earth"
+          ]
+        },
+        {
+          "targetPartId": "nightMask",
+          "branchName": "凶煞 · 弃牌或消耗",
+          "conditionType": "discard_or_exhaust_count",
+          "requiredCount": 4
+        }
+      ]
+    },
+    "sheep": {
+      "id": "sheep",
+      "name": "羊身",
+      "axis": "body",
+      "element": "earth",
+      "genus": "beast",
+      "baseAttack": 0,
+      "baseShield": 14,
+      "addMult": 0,
+      "loreFragment": "身被羊毛",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "sheep",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "cloudFleece",
+          "branchName": "祥瑞 · 护盾达 58",
+          "conditionType": "single_shield_over",
+          "requiredCount": 3,
+          "conditionParam": 58
+        },
+        {
+          "targetPartId": "thornFleece",
+          "branchName": "凶煞 · 与诡异同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 3,
+          "conditionParam": [
+            "eldritch"
+          ]
+        }
+      ]
+    },
+    "serpent": {
+      "id": "serpent",
+      "name": "赤蛇躯",
+      "axis": "body",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 10,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "腹披赤鳞",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "serpent",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "dragon",
+          "branchName": "与水或火系同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "water",
+            "fire"
+          ]
+        },
+        {
+          "targetPartId": "basilisk",
+          "branchName": "弃置或消耗手牌",
+          "conditionType": "discard_or_exhaust_count",
+          "requiredCount": 5
+        }
+      ]
+    },
+    "turtle": {
+      "id": "turtle",
+      "name": "旋龟甲",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 0,
+      "baseShield": 18,
+      "addMult": 0,
+      "loreFragment": "其背负旋甲",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "turtle",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "riverShell",
+          "branchName": "祥瑞 · 纯血或相生",
+          "conditionType": "combo_pure_or_cycle",
+          "requiredCount": 3
+        },
+        {
+          "targetPartId": "reefShell",
+          "branchName": "凶煞 · 单击超过 200",
+          "conditionType": "single_hit_over",
+          "requiredCount": 3,
+          "conditionParam": 200
+        }
+      ]
+    },
+    "horse": {
+      "id": "horse",
+      "name": "白马躯",
+      "axis": "body",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 8,
+      "baseShield": 10,
+      "addMult": 0,
+      "loreFragment": "白身若马",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "horse",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "jadeSteed",
+          "branchName": "祥瑞 · 与水同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "water"
+          ]
+        },
+        {
+          "targetPartId": "redSteed",
+          "branchName": "凶煞 · 击败敌人",
+          "conditionType": "kill",
+          "requiredCount": 3
+        }
+      ]
+    },
+    "beast": {
+      "id": "beast",
+      "name": "凡兽躯",
+      "axis": "body",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 10,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "背文如豹",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "beast",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "silverPelt",
+          "branchName": "祥瑞 · 与神魔同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 3,
+          "conditionParam": [
+            "deity"
+          ]
+        },
+        {
+          "targetPartId": "wolfPelt",
+          "branchName": "凶煞 · 与火同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "fire"
+          ]
+        }
+      ]
+    },
+    "claw": {
+      "id": "claw",
+      "name": "虎尾",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 10,
+      "baseShield": 0,
+      "addMult": 0.4,
+      "loreFragment": "其尾有环，横扫如鞭",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "claw",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "jadeClaw",
+          "branchName": "祥瑞 · 护盾达 50",
+          "conditionType": "single_shield_over",
+          "requiredCount": 3,
+          "conditionParam": 50
+        },
+        {
+          "targetPartId": "bladeClaw",
+          "branchName": "凶煞 · 击败敌人",
+          "conditionType": "kill",
+          "requiredCount": 4
+        }
+      ]
+    },
+    "fish": {
+      "id": "fish",
+      "name": "鱼尾",
+      "axis": "tail",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 0,
+      "baseShield": 10,
+      "addMult": 0.3,
+      "loreFragment": "尾如游鱼",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "fish",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "koi",
+          "branchName": "祥瑞 · 与木同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 4,
+          "conditionParam": [
+            "wood"
+          ]
+        },
+        {
+          "targetPartId": "abyssFin",
+          "branchName": "凶煞 · 单击超过 175",
+          "conditionType": "single_hit_over",
+          "requiredCount": 3,
+          "conditionParam": 175
+        }
+      ]
+    },
+    "brush": {
+      "id": "brush",
+      "name": "狐尾",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 0,
+      "baseShield": 0,
+      "addMult": 0.5,
+      "loreFragment": "尾若狐而曳地",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "brush",
+      "description": "抽 1 张牌。",
+      "evolutions": [
+        {
+          "targetPartId": "dawnBrush",
+          "branchName": "祥瑞 · 与走兽同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 4,
+          "conditionParam": [
+            "beast"
+          ]
+        },
+        {
+          "targetPartId": "ghostBrush",
+          "branchName": "凶煞 · 弃牌或消耗",
+          "conditionType": "discard_or_exhaust_count",
+          "requiredCount": 3
+        }
+      ]
+    },
+    "feather": {
+      "id": "feather",
+      "name": "凡鸟尾",
+      "axis": "tail",
+      "element": "fire",
+      "genus": "bird",
+      "baseAttack": 0,
+      "baseShield": 0,
+      "addMult": 0.6,
+      "loreFragment": "尾生五色羽",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "feather",
+      "description": "高额基础攻防，无额外词条。",
+      "evolutions": [
+        {
+          "targetPartId": "phoenix",
+          "branchName": "与火系同台",
+          "conditionType": "synergy_with_elements",
+          "requiredCount": 3,
+          "conditionParam": [
+            "fire"
+          ]
+        },
+        {
+          "targetPartId": "bifang",
+          "branchName": "与诡异同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 3,
+          "conditionParam": [
+            "eldritch"
+          ]
+        }
+      ]
+    },
+    "bone": {
+      "id": "bone",
+      "name": "枯骨尾",
+      "axis": "tail",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 16,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "尾皆枯骨",
+      "tier": "cursed",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 3
+        }
+      ],
+      "assetKey": "bone",
+      "description": "出击时自损 3 点气运。",
+      "evolutions": [
+        {
+          "targetPartId": "ivory",
+          "branchName": "祥瑞 · 与神魔同台",
+          "conditionType": "synergy_with_genus",
+          "requiredCount": 3,
+          "conditionParam": [
+            "deity"
+          ]
+        },
+        {
+          "targetPartId": "bloodSpur",
+          "branchName": "凶煞 · 单击超过 125",
+          "conditionType": "single_hit_over",
+          "requiredCount": 3,
+          "conditionParam": 125
+        }
+      ]
+    },
+    "qingqiu": {
+      "id": "qingqiu",
+      "name": "青丘灵首",
+      "axis": "head",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 16,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "两耳如青丘之月",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 2
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "discount_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "qingqiu",
+      "parentId": "fox",
+      "description": "抽 2 张牌，随机一张牌费用减 1。"
+    },
+    "witch": {
+      "id": "witch",
+      "name": "惑世妖首",
+      "axis": "head",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 22,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "双瞳能摄人心",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "weaken_enemy_and_curse",
+          "value": 20
+        }
+      ],
+      "assetKey": "witch",
+      "parentId": "fox",
+      "description": "敌人下回合攻击减半，附加 20 层诅咒。"
+    },
+    "dragon": {
+      "id": "dragon",
+      "name": "腾云蛟躯",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 18,
+      "baseShield": 16,
+      "addMult": 0,
+      "loreFragment": "蛟身乘云",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "convert_shield_to_mult",
+          "value": 0.05
+        }
+      ],
+      "assetKey": "dragon",
+      "parentId": "serpent",
+      "description": "结算至此时，每点基础护盾使倍率 +0.05。"
+    },
+    "basilisk": {
+      "id": "basilisk",
+      "name": "吞象巴蛇躯",
+      "axis": "body",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 24,
+      "baseShield": 10,
+      "addMult": 0,
+      "loreFragment": "腰粗足以吞象",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "passive_in_reel",
+          "action": "add_perm_attack_on_discard",
+          "value": 4
+        }
+      ],
+      "assetKey": "basilisk",
+      "parentId": "serpent",
+      "description": "每弃置或消耗一张牌，此槽基础攻击永久 +4。"
+    },
+    "phoenix": {
+      "id": "phoenix",
+      "name": "凤凰真羽",
+      "axis": "tail",
+      "element": "fire",
+      "genus": "bird",
+      "baseAttack": 0,
+      "baseShield": 0,
+      "addMult": 1.4,
+      "loreFragment": "凤尾衔丹火",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 6
+        }
+      ],
+      "assetKey": "phoenix",
+      "parentId": "feather",
+      "description": "回复 6 点气运。"
+    },
+    "bifang": {
+      "id": "bifang",
+      "name": "毕方妖羽",
+      "axis": "tail",
+      "element": "fire",
+      "genus": "bird",
+      "baseAttack": 12,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "青羽有赤文",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "consume_all_shield_for_mult",
+          "value": 0.08
+        }
+      ],
+      "assetKey": "bifang",
+      "parentId": "feather",
+      "description": "清空已结算的基础护盾，每点转为 +0.08 倍率。"
+    },
+    "fuzhuHead": {
+      "id": "fuzhuHead",
+      "name": "四角灵鹿首",
+      "axis": "head",
+      "element": "water",
+      "genus": "beast",
+      "baseAttack": 12,
+      "baseShield": 20,
+      "addMult": 0,
+      "loreFragment": "白首有四角",
+      "tier": "evolved",
+      "effects": [],
+      "assetKey": "fuzhuHead",
+      "parentId": "deer",
+      "description": "可唤醒真灵夫诸。"
+    },
+    "marsh": {
+      "id": "marsh",
+      "name": "洪荒泽首",
+      "axis": "head",
+      "element": "water",
+      "genus": "beast",
+      "baseAttack": 16,
+      "baseShield": 12,
+      "addMult": 0,
+      "loreFragment": "角生清泉",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_spin_land",
+          "action": "free_respin",
+          "value": 1
+        }
+      ],
+      "assetKey": "marsh",
+      "parentId": "deer",
+      "description": "每回合首次重转免费。"
+    },
+    "zouwu": {
+      "id": "zouwu",
+      "name": "驺吾神首",
+      "axis": "head",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 26,
+      "baseShield": 10,
+      "addMult": 0,
+      "loreFragment": "虎首而有五彩",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "zouwu",
+      "parentId": "tiger",
+      "description": "下回合获得 1 枚额外锁魂钉。"
+    },
+    "qiongqiHead": {
+      "id": "qiongqiHead",
+      "name": "穷奇凶首",
+      "axis": "head",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 34,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "毛如猬刺而声如犬",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.8
+        }
+      ],
+      "assetKey": "qiongqiHead",
+      "parentId": "tiger",
+      "extraGenus": "eldritch",
+      "description": "兼具诡异科属。每个诡异部位使倍率 +0.8。"
+    },
+    "dragonHead": {
+      "id": "dragonHead",
+      "name": "龙首",
+      "axis": "head",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 23,
+      "baseShield": 6,
+      "addMult": 0.4,
+      "loreFragment": "髯长而有角",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "dragonHead",
+      "description": "高额基础攻防，无额外词条。"
+    },
+    "thunderTail": {
+      "id": "thunderTail",
+      "name": "雷尾",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "scale",
+      "baseAttack": 14,
+      "baseShield": 4,
+      "addMult": 0.8,
+      "loreFragment": "摆尾生雷",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "thunderTail",
+      "description": "高额基础攻防，无额外词条。"
+    },
+    "ghost": {
+      "id": "ghost",
+      "name": "鬼面",
+      "axis": "head",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 24,
+      "baseShield": 0,
+      "addMult": 0.6,
+      "loreFragment": "面如傩鬼",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "ghost",
+      "description": "高额基础攻防，无额外词条。"
+    },
+    "iron": {
+      "id": "iron",
+      "name": "铜甲",
+      "axis": "body",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 14,
+      "baseShield": 20,
+      "addMult": 0,
+      "loreFragment": "铜甲覆身",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "iron",
+      "description": "高额基础攻防，无额外词条。"
+    },
+    "rot": {
+      "id": "rot",
+      "name": "腐骨",
+      "axis": "body",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 0,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "身化腐骨",
+      "tier": "junk",
+      "effects": [
+        {
+          "trigger": "on_spin_land",
+          "action": "self_damage",
+          "value": 5
+        }
+      ],
+      "assetKey": "rot",
+      "description": "落槽时自损 5 点气运，本场结束移除。"
+    },
+    "rock": {
+      "id": "rock",
+      "name": "顽石",
+      "axis": "tail",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 0,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "形如石",
+      "tier": "junk",
+      "effects": [],
+      "assetKey": "rock",
+      "description": "不提供攻防，无法参与成形。"
+    },
+    "axe": {
+      "id": "axe",
+      "name": "刑天干戚",
+      "axis": "wing",
+      "element": "metal",
+      "genus": "deity",
+      "baseAttack": 8,
+      "baseShield": 6,
+      "addMult": 0,
+      "loreFragment": "背负干戚",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "head"
+        }
+      ],
+      "assetKey": "axe",
+      "act": 2,
+      "description": "首部额外结算 1 次。"
+    },
+    "plume": {
+      "id": "plume",
+      "name": "金翎",
+      "axis": "wing",
+      "element": "metal",
+      "genus": "bird",
+      "baseAttack": 12,
+      "baseShield": 10,
+      "addMult": 0.3,
+      "loreFragment": "翼有金翎",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "plume",
+      "description": "高额基础攻防，无额外词条。",
+      "act": 2
+    },
+    "swift": {
+      "id": "swift",
+      "name": "乘风翼",
+      "axis": "wing",
+      "element": "wood",
+      "genus": "bird",
+      "baseAttack": 5,
+      "baseShield": 6,
+      "addMult": 0.3,
+      "loreFragment": "负风而行",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_spin_land",
+          "action": "free_respin",
+          "value": 1
+        }
+      ],
+      "assetKey": "swift",
+      "act": 2,
+      "description": "首次重转免费。"
+    },
+    "wings": {
+      "id": "wings",
+      "name": "破云翼",
+      "axis": "wing",
+      "element": "water",
+      "genus": "bird",
+      "baseAttack": 10,
+      "baseShield": 5,
+      "addMult": 0.2,
+      "loreFragment": "振翅破云",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        }
+      ],
+      "assetKey": "wings",
+      "act": 2,
+      "description": "出击无视敌方护盾。"
+    },
+    "drought": {
+      "id": "drought",
+      "name": "大旱",
+      "axis": "aura",
+      "element": "fire",
+      "genus": "deity",
+      "baseAttack": 10,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "所至千里旱",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "drought",
+      "act": 3,
+      "xMult": 1.6,
+      "description": "伤害 ×1.6。"
+    },
+    "night": {
+      "id": "night",
+      "name": "永夜",
+      "axis": "aura",
+      "element": "water",
+      "genus": "deity",
+      "baseAttack": 0,
+      "baseShield": 18,
+      "addMult": 0,
+      "loreFragment": "日月为之隐",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "night",
+      "act": 3,
+      "xMult": 1.4,
+      "description": "伤害 ×1.4。"
+    },
+    "thunder": {
+      "id": "thunder",
+      "name": "惊蛰",
+      "axis": "aura",
+      "element": "wood",
+      "genus": "deity",
+      "baseAttack": 12,
+      "baseShield": 6,
+      "addMult": 0,
+      "loreFragment": "一鸣惊百虫",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "thunder",
+      "act": 3,
+      "xMult": 1.7,
+      "description": "伤害 ×1.7。"
+    },
+    "meteor": {
+      "id": "meteor",
+      "name": "星陨",
+      "axis": "aura",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 6,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "群星为之陨",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "meteor",
+      "act": 3,
+      "xMult": 2,
+      "description": "伤害 ×2。"
+    },
+    "luwuHead": {
+      "id": "luwuHead",
+      "name": "陆吾首",
+      "axis": "head",
+      "element": "metal",
+      "genus": "deity",
+      "baseAttack": 17,
+      "baseShield": 6,
+      "addMult": 0.1,
+      "loreFragment": "面负虎文，目察九州",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "luwuHead",
+      "act": 2,
+      "description": "下回合多得 1 枚锁魂钉。"
+    },
+    "obsidian": {
+      "id": "obsidian",
+      "name": "墨兽躯",
+      "axis": "body",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 22,
+      "baseShield": 12,
+      "addMult": 0.2,
+      "loreFragment": "身黑如漆，行而无影",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "obsidian",
+      "description": "高额基础攻防，无额外词条。",
+      "act": 2
+    },
+    "jadeShell": {
+      "id": "jadeShell",
+      "name": "碧玉甲",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 4,
+      "baseShield": 18,
+      "addMult": 0,
+      "loreFragment": "背有玉甲，光映如镜",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "convert_shield_to_mult",
+          "value": 0.025
+        }
+      ],
+      "assetKey": "jadeShell",
+      "act": 2,
+      "description": "结算至此时，每点基础护盾使倍率 +0.025。"
+    },
+    "cinder": {
+      "id": "cinder",
+      "name": "赤鸾尾",
+      "axis": "tail",
+      "element": "fire",
+      "genus": "bird",
+      "baseAttack": 6,
+      "baseShield": 0,
+      "addMult": 0.8,
+      "loreFragment": "尾羽似霞，落地生芝",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 4
+        }
+      ],
+      "assetKey": "cinder",
+      "act": 2,
+      "description": "出击后回复 4 点气运。"
+    },
+    "windClaw": {
+      "id": "windClaw",
+      "name": "狰爪",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 12,
+      "baseShield": 4,
+      "addMult": 0.5,
+      "loreFragment": "其爪裂木有声如石",
+      "tier": "common",
+      "effects": [],
+      "assetKey": "windClaw",
+      "description": "高额基础攻防，无额外词条。",
+      "act": 2
+    },
+    "dijiangWing": {
+      "id": "dijiangWing",
+      "name": "帝江翼",
+      "axis": "wing",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 5,
+      "baseShield": 5,
+      "addMult": 0,
+      "loreFragment": "翼如黄囊，舞而善歌",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "tail"
+        }
+      ],
+      "assetKey": "dijiangWing",
+      "act": 2,
+      "description": "尾部额外结算 1 次。"
+    },
+    "xiangliuHead": {
+      "id": "xiangliuHead",
+      "name": "相柳首",
+      "axis": "head",
+      "element": "water",
+      "genus": "eldritch",
+      "baseAttack": 18,
+      "baseShield": 7,
+      "addMult": 0.2,
+      "loreFragment": "九口并张，吐水为泽",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.45
+        }
+      ],
+      "assetKey": "xiangliuHead",
+      "act": 3,
+      "description": "每个诡异部位使倍率 +0.45。"
+    },
+    "moonFox": {
+      "id": "moonFox",
+      "name": "寒狐首",
+      "axis": "head",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 17,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "耳生霜花，目若弦月",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "moonFox",
+      "act": 3,
+      "description": "下回合多抽 1 张牌。"
+    },
+    "blaze": {
+      "id": "blaze",
+      "name": "熔岩躯",
+      "axis": "body",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 23,
+      "baseShield": 8,
+      "addMult": 0.2,
+      "loreFragment": "鳞间流火，足下销金",
+      "tier": "common",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 4
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        }
+      ],
+      "assetKey": "blaze",
+      "act": 3,
+      "description": "出击时自损 4 点气运，下回合灵气 +1。"
+    },
+    "torrent": {
+      "id": "torrent",
+      "name": "洪涛尾",
+      "axis": "tail",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 9,
+      "baseShield": 14,
+      "addMult": 0.6,
+      "loreFragment": "尾能逆流，触石而穿",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        }
+      ],
+      "assetKey": "torrent",
+      "act": 3,
+      "description": "出击无视敌方护盾。"
+    },
+    "iceWing": {
+      "id": "iceWing",
+      "name": "朔风翼",
+      "axis": "wing",
+      "element": "water",
+      "genus": "bird",
+      "baseAttack": 8,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "振翅而朔风至",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "body"
+        }
+      ],
+      "assetKey": "iceWing",
+      "act": 3,
+      "description": "躯部额外结算 1 次。"
+    },
+    "solstice": {
+      "id": "solstice",
+      "name": "冬至",
+      "axis": "aura",
+      "element": "metal",
+      "genus": "deity",
+      "baseAttack": 0,
+      "baseShield": 12,
+      "addMult": 0,
+      "loreFragment": "所行日短而夜长",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "solstice",
+      "act": 3,
+      "xMult": 1.5,
+      "description": "伤害 ×1.5，下回合多抽 1 张牌。"
+    },
+    "genesis": {
+      "id": "genesis",
+      "name": "辟地",
+      "axis": "aura",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 8,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "一踏而山海分",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "genesis",
+      "act": 4,
+      "xMult": 1.8,
+      "description": "伤害 ×1.8，下回合多得 1 枚锁魂钉。"
+    },
+    "bixie": {
+      "id": "bixie",
+      "name": "辟邪首",
+      "axis": "head",
+      "element": "fire",
+      "genus": "beast",
+      "baseAttack": 15,
+      "baseShield": 3,
+      "addMult": 0.1,
+      "loreFragment": "鬣若赤霞，双翼蔽日",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "weaken_enemy_and_curse",
+          "value": 6
+        }
+      ],
+      "assetKey": "luwuHead",
+      "act": 1,
+      "extraGenus": "bird",
+      "description": "兼属羽禽。敌人下回合攻击减半，附加 6 层诅咒。"
+    },
+    "bronzeHide": {
+      "id": "bronzeHide",
+      "name": "狻猊躯",
+      "axis": "body",
+      "element": "earth",
+      "genus": "beast",
+      "baseAttack": 8,
+      "baseShield": 15,
+      "addMult": 0,
+      "loreFragment": "腹有金烟，百兽不近",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 3
+        }
+      ],
+      "assetKey": "beast",
+      "act": 1,
+      "extraGenus": "deity",
+      "description": "兼属神魔。出击后回复 3 点气运。"
+    },
+    "gouMang": {
+      "id": "gouMang",
+      "name": "句芒爪",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "bird",
+      "baseAttack": 7,
+      "baseShield": 4,
+      "addMult": 0.35,
+      "loreFragment": "爪按春泥，草木复苏",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "windClaw",
+      "act": 1,
+      "extraGenus": "deity",
+      "description": "兼属神魔。下回合多抽 1 张牌。"
+    },
+    "prayer": {
+      "id": "prayer",
+      "name": "招魂幡",
+      "axis": "wing",
+      "element": "fire",
+      "genus": "deity",
+      "baseAttack": 6,
+      "baseShield": 9,
+      "addMult": 0.2,
+      "loreFragment": "背负朱幡，亡魂皆至",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        }
+      ],
+      "assetKey": "dijiangWing",
+      "act": 2,
+      "description": "下回合灵气 +1。"
+    },
+    "aurora": {
+      "id": "aurora",
+      "name": "扶桑曙",
+      "axis": "aura",
+      "element": "wood",
+      "genus": "deity",
+      "baseAttack": 5,
+      "baseShield": 9,
+      "addMult": 0,
+      "loreFragment": "朝阳栖于扶桑",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 4
+        }
+      ],
+      "assetKey": "solstice",
+      "act": 3,
+      "description": "伤害 ×1.4，出击后回复 4 点气运。",
+      "xMult": 1.4
+    },
+    "baize": {
+      "id": "baize",
+      "name": "白泽首",
+      "axis": "head",
+      "element": "water",
+      "genus": "deity",
+      "baseAttack": 11,
+      "baseShield": 9,
+      "addMult": 0.2,
+      "loreFragment": "角生璎珞，能言万物",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "discount_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "marsh",
+      "act": 1,
+      "description": "下回合随机 1 张牌费用减 1。"
+    },
+    "fogPelt": {
+      "id": "fogPelt",
+      "name": "雾豹身",
+      "axis": "body",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 11,
+      "baseShield": 10,
+      "addMult": 0.1,
+      "loreFragment": "云行于皮，雾凝为羽",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_spin_land",
+          "action": "free_respin",
+          "value": 1
+        }
+      ],
+      "assetKey": "horse",
+      "act": 1,
+      "extraGenus": "bird",
+      "description": "兼属羽禽。每回合首次重转免费。"
+    },
+    "kuiniu": {
+      "id": "kuiniu",
+      "name": "夔牛足",
+      "axis": "tail",
+      "element": "earth",
+      "genus": "beast",
+      "baseAttack": 8,
+      "baseShield": 9,
+      "addMult": 0.25,
+      "loreFragment": "其足踏地，声闻五百里",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "convert_shield_to_mult",
+          "value": 0.02
+        }
+      ],
+      "assetKey": "claw",
+      "act": 1,
+      "description": "结算至此时，每点基础护盾使倍率 +0.02。"
+    },
+    "shardRidge": {
+      "id": "shardRidge",
+      "name": "玄冰棘",
+      "axis": "wing",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 8,
+      "baseShield": 8,
+      "addMult": 0,
+      "loreFragment": "脊生寒棘，凝霜成刃",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "tail"
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 2
+        }
+      ],
+      "assetKey": "iceWing",
+      "act": 2,
+      "description": "尾部额外结算 1 次，自损 2 点气运。"
+    },
+    "eclipseSky": {
+      "id": "eclipseSky",
+      "name": "天狗食",
+      "axis": "aura",
+      "element": "fire",
+      "genus": "eldritch",
+      "baseAttack": 13,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "日月见之而蚀",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 3
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        }
+      ],
+      "assetKey": "drought",
+      "act": 3,
+      "description": "伤害 ×1.8，自损 3 点气运，出击穿盾。",
+      "xMult": 1.8
+    },
+    "bianCrown": {
+      "id": "bianCrown",
+      "name": "狴犴首",
+      "axis": "head",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 20,
+      "baseShield": 4,
+      "addMult": 0,
+      "loreFragment": "獠牙如戟，能辨曲直",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        }
+      ],
+      "assetKey": "qiongqiHead",
+      "act": 2,
+      "description": "出击无视敌方护盾。"
+    },
+    "coiled": {
+      "id": "coiled",
+      "name": "蟠螭躯",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 10,
+      "baseShield": 16,
+      "addMult": 0,
+      "loreFragment": "鳞间有水，如云入壑",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "dragon",
+      "act": 2,
+      "description": "下回合多得 1 枚锁魂钉。"
+    },
+    "flameHeel": {
+      "id": "flameHeel",
+      "name": "毕方足",
+      "axis": "tail",
+      "element": "fire",
+      "genus": "bird",
+      "baseAttack": 14,
+      "baseShield": 0,
+      "addMult": 0.4,
+      "loreFragment": "足下有火，踏木成烬",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 3
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        }
+      ],
+      "assetKey": "cinder",
+      "act": 2,
+      "description": "自损 3 点气运，下回合灵气 +1。"
+    },
+    "swordRack": {
+      "id": "swordRack",
+      "name": "诛邪匣",
+      "axis": "wing",
+      "element": "metal",
+      "genus": "deity",
+      "baseAttack": 9,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "匣中藏剑，鸣动九天",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "head"
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 2
+        }
+      ],
+      "assetKey": "axe",
+      "act": 2,
+      "description": "首部额外结算 1 次，自损 2 点气运。"
+    },
+    "cloudGate": {
+      "id": "cloudGate",
+      "name": "天门开",
+      "axis": "aura",
+      "element": "metal",
+      "genus": "deity",
+      "baseAttack": 4,
+      "baseShield": 10,
+      "addMult": 0,
+      "loreFragment": "云开金阙，天门洞然",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "discount_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "thunder",
+      "act": 3,
+      "description": "伤害 ×1.5，下回合随机 1 张牌费用减 1。",
+      "xMult": 1.5
+    },
+    "taowuMask": {
+      "id": "taowuMask",
+      "name": "梼杌面",
+      "axis": "head",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 17,
+      "baseShield": 6,
+      "addMult": 0.25,
+      "loreFragment": "獠牙外翻，顽心不改",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.3
+        }
+      ],
+      "assetKey": "ghost",
+      "act": 2,
+      "description": "每个诡异部位使倍率 +0.3。"
+    },
+    "furnaceArmor": {
+      "id": "furnaceArmor",
+      "name": "焚天甲",
+      "axis": "body",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 21,
+      "baseShield": 7,
+      "addMult": 0.15,
+      "loreFragment": "甲中有炉，吞炭吐金",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "passive_in_reel",
+          "action": "add_perm_attack_on_discard",
+          "value": 2
+        }
+      ],
+      "assetKey": "blaze",
+      "act": 2,
+      "description": "每弃置或消耗 1 张牌，此槽基础攻击永久 +2。"
+    },
+    "goldHook": {
+      "id": "goldHook",
+      "name": "金猊爪",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 13,
+      "baseShield": 3,
+      "addMult": 0.3,
+      "loreFragment": "足有金钩，行可裂石",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "consume_all_shield_for_mult",
+          "value": 0.055
+        }
+      ],
+      "assetKey": "thunderTail",
+      "act": 2,
+      "description": "清空已结算的基础护盾，每点转为 +0.055 倍率。"
+    },
+    "sandalwood": {
+      "id": "sandalwood",
+      "name": "建木枝",
+      "axis": "wing",
+      "element": "wood",
+      "genus": "deity",
+      "baseAttack": 6,
+      "baseShield": 4,
+      "addMult": 0,
+      "loreFragment": "背生建木，枝贯九重",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "body"
+        }
+      ],
+      "assetKey": "swift",
+      "act": 2,
+      "description": "躯部额外结算 1 次。"
+    },
+    "abyssTide": {
+      "id": "abyssTide",
+      "name": "归墟潮",
+      "axis": "aura",
+      "element": "water",
+      "genus": "eldritch",
+      "baseAttack": 5,
+      "baseShield": 11,
+      "addMult": 0,
+      "loreFragment": "万水归墟，海不盈溢",
+      "tier": "rare",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.25
+        }
+      ],
+      "assetKey": "night",
+      "act": 3,
+      "description": "伤害 ×1.5，每个诡异部位使倍率 +0.25。",
+      "xMult": 1.5
+    },
+    "carrion": {
+      "id": "carrion",
+      "name": "食腐饕口",
+      "axis": "head",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 12,
+      "baseShield": 0,
+      "addMult": 0,
+      "loreFragment": "啖石如饴",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "ghost",
+      "act": 1,
+      "description": "吞下相邻正面废槽，永久攻 +6，本击倍率 +1.2。"
+    },
+    "smelter": {
+      "id": "smelter",
+      "name": "炼石熔躯",
+      "axis": "body",
+      "element": "fire",
+      "genus": "eldritch",
+      "baseAttack": 10,
+      "baseShield": 14,
+      "addMult": 0,
+      "loreFragment": "腹藏赤炉",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "beast",
+      "act": 1,
+      "description": "全轮每有一个废槽，自身基础攻盾各 +5。"
+    },
+    "scorpion": {
+      "id": "scorpion",
+      "name": "甩秽蝎尾",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "eldritch",
+      "baseAttack": 8,
+      "baseShield": 0,
+      "addMult": 0.4,
+      "loreFragment": "尾有秽刺",
+      "tier": "rare",
+      "effects": [],
+      "assetKey": "bone",
+      "act": 1,
+      "description": "每个正面废槽使敌方本回合主攻 −10。"
+    },
+    "sageMask": {
+      "id": "sageMask",
+      "name": "司命面",
+      "axis": "head",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 14,
+      "baseShield": 8,
+      "addMult": 0.15,
+      "loreFragment": "眉心刻河图",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "sageMask",
+      "parentId": "face",
+      "description": "下回合加 1 灵气，多抽 1 张牌。"
+    },
+    "nightMask": {
+      "id": "nightMask",
+      "name": "夜游面",
+      "axis": "head",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 21,
+      "baseShield": 3,
+      "addMult": 0.2,
+      "loreFragment": "面列九窍，窍各有鬼",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.35
+        }
+      ],
+      "assetKey": "nightMask",
+      "parentId": "face",
+      "description": "下回合灵气 +1，每个诡异部位使倍率 +0.35。"
+    },
+    "sunViper": {
+      "id": "sunViper",
+      "name": "烛火首",
+      "axis": "head",
+      "element": "fire",
+      "genus": "scale",
+      "baseAttack": 15,
+      "baseShield": 8,
+      "addMult": 0.4,
+      "loreFragment": "闭目成夜，睁眼成昼",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "discount_card",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 2
+        }
+      ],
+      "assetKey": "sunViper",
+      "parentId": "snake",
+      "description": "下回合随机 1 张牌减 1 费，回复 2 气运。"
+    },
+    "fangViper": {
+      "id": "fangViper",
+      "name": "鸩牙首",
+      "axis": "head",
+      "element": "fire",
+      "genus": "eldritch",
+      "baseAttack": 23,
+      "baseShield": 0,
+      "addMult": 0.75,
+      "loreFragment": "吐息为丹雾",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 3
+        }
+      ],
+      "assetKey": "fangViper",
+      "parentId": "snake",
+      "description": "出击无视护盾，自损 3 气运。"
+    },
+    "cloudFleece": {
+      "id": "cloudFleece",
+      "name": "白泽氅",
+      "axis": "body",
+      "element": "earth",
+      "genus": "beast",
+      "baseAttack": 4,
+      "baseShield": 22,
+      "addMult": 0.15,
+      "loreFragment": "毛似雪，卧则凝霜",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "cloudFleece",
+      "parentId": "sheep",
+      "description": "下回合额外获得 1 枚锁魂钉。"
+    },
+    "thornFleece": {
+      "id": "thornFleece",
+      "name": "羊枭躯",
+      "axis": "body",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 16,
+      "baseShield": 14,
+      "addMult": 0.2,
+      "loreFragment": "羊身而腋下有目",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "passive_in_reel",
+          "action": "add_perm_attack_on_discard",
+          "value": 2
+        }
+      ],
+      "assetKey": "thornFleece",
+      "parentId": "sheep",
+      "description": "每弃置或消耗 1 张牌，此槽永久攻 +2。"
+    },
+    "riverShell": {
+      "id": "riverShell",
+      "name": "负图甲",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 3,
+      "baseShield": 25,
+      "addMult": 0.15,
+      "loreFragment": "龟负星图，纹如河洛",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "convert_shield_to_mult",
+          "value": 0.04
+        }
+      ],
+      "assetKey": "riverShell",
+      "parentId": "turtle",
+      "description": "结算至此时，每 25 点基础盾使倍率 +1（按比例）。"
+    },
+    "reefShell": {
+      "id": "reefShell",
+      "name": "鳌裂甲",
+      "axis": "body",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 15,
+      "baseShield": 18,
+      "addMult": 0.5,
+      "loreFragment": "背裂如山之崩",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "head"
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 2
+        }
+      ],
+      "assetKey": "reefShell",
+      "parentId": "turtle",
+      "description": "首轴重演一次，自损 2 气运。"
+    },
+    "jadeSteed": {
+      "id": "jadeSteed",
+      "name": "乘黄躯",
+      "axis": "body",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 13,
+      "baseShield": 14,
+      "addMult": 0.2,
+      "loreFragment": "驰而不息，足下生芝",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_spin_land",
+          "action": "free_respin",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 2
+        }
+      ],
+      "assetKey": "jadeSteed",
+      "parentId": "horse",
+      "description": "首次重转免费，出击后回复 2 气运。"
+    },
+    "redSteed": {
+      "id": "redSteed",
+      "name": "駮兽躯",
+      "axis": "body",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 20,
+      "baseShield": 9,
+      "addMult": 0.4,
+      "loreFragment": "声如鼓，食虎豹",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "retrigger_axis",
+          "value": 1,
+          "targetAxis": "tail"
+        }
+      ],
+      "assetKey": "redSteed",
+      "parentId": "horse",
+      "description": "尾轴重演一次。"
+    },
+    "silverPelt": {
+      "id": "silverPelt",
+      "name": "麟文身",
+      "axis": "body",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 16,
+      "baseShield": 15,
+      "addMult": 0.2,
+      "loreFragment": "披金鳞，腹有银文",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "silverPelt",
+      "parentId": "beast",
+      "description": "下回合多抽 1 张牌。"
+    },
+    "wolfPelt": {
+      "id": "wolfPelt",
+      "name": "天狗身",
+      "axis": "body",
+      "element": "metal",
+      "genus": "eldritch",
+      "baseAttack": 22,
+      "baseShield": 9,
+      "addMult": 0.4,
+      "loreFragment": "色白而首有文，御凶",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "weaken_enemy_and_curse",
+          "value": 6
+        }
+      ],
+      "assetKey": "wolfPelt",
+      "parentId": "beast",
+      "description": "使敌下回攻击减半，附加 6 层诅咒。"
+    },
+    "jadeClaw": {
+      "id": "jadeClaw",
+      "name": "驺虞尾",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 14,
+      "baseShield": 8,
+      "addMult": 0.6,
+      "loreFragment": "其尾五彩，行不践草",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "convert_shield_to_mult",
+          "value": 0.02
+        }
+      ],
+      "assetKey": "jadeClaw",
+      "parentId": "claw",
+      "description": "结算至此时，按基础盾 ×0.02 增加倍率。"
+    },
+    "bladeClaw": {
+      "id": "bladeClaw",
+      "name": "梼杌尾",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 20,
+      "baseShield": 0,
+      "addMult": 0.85,
+      "loreFragment": "尾长寻丈，裂石如泥",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "pierce",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 2
+        }
+      ],
+      "assetKey": "bladeClaw",
+      "parentId": "claw",
+      "description": "出击无视敌盾，自损 2 气运。"
+    },
+    "koi": {
+      "id": "koi",
+      "name": "龙门尾",
+      "axis": "tail",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 6,
+      "baseShield": 15,
+      "addMult": 0.5,
+      "loreFragment": "金鳞逆流，跃龙门",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "gain_energy_next_turn",
+          "value": 1
+        },
+        {
+          "trigger": "on_spin_land",
+          "action": "free_respin",
+          "value": 1
+        }
+      ],
+      "assetKey": "koi",
+      "parentId": "fish",
+      "description": "下回合加 1 灵气，若落于首转则可免费重转一次。"
+    },
+    "abyssFin": {
+      "id": "abyssFin",
+      "name": "鲲吞尾",
+      "axis": "tail",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 16,
+      "baseShield": 10,
+      "addMult": 0.65,
+      "loreFragment": "举尾则沧海覆",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "consume_all_shield_for_mult",
+          "value": 0.06
+        }
+      ],
+      "assetKey": "abyssFin",
+      "parentId": "fish",
+      "description": "清空已结算的基础盾，每点转为 +0.06 倍率。"
+    },
+    "dawnBrush": {
+      "id": "dawnBrush",
+      "name": "涂山尾",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 5,
+      "baseShield": 5,
+      "addMult": 0.75,
+      "loreFragment": "青丘之南，白尾绥绥",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 2
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "discount_card",
+          "value": 1
+        }
+      ],
+      "assetKey": "dawnBrush",
+      "parentId": "brush",
+      "description": "下回合多抽 2 张，随机 1 张牌减 1 费。"
+    },
+    "ghostBrush": {
+      "id": "ghostBrush",
+      "name": "摄魂尾",
+      "axis": "tail",
+      "element": "wood",
+      "genus": "eldritch",
+      "baseAttack": 12,
+      "baseShield": 0,
+      "addMult": 0.9,
+      "loreFragment": "狐火照魄，夜鸣如婴",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 1
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.4
+        }
+      ],
+      "assetKey": "ghostBrush",
+      "parentId": "brush",
+      "description": "下回合多抽 1 张，每个诡异部位使倍率 +0.4。"
+    },
+    "ivory": {
+      "id": "ivory",
+      "name": "辟邪骨",
+      "axis": "tail",
+      "element": "earth",
+      "genus": "deity",
+      "baseAttack": 18,
+      "baseShield": 9,
+      "addMult": 0.15,
+      "loreFragment": "骨色如玉，百毒不侵",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "heal_hp",
+          "value": 3
+        }
+      ],
+      "assetKey": "ivory",
+      "parentId": "bone",
+      "description": "不再自损，出击后回复 3 气运。"
+    },
+    "bloodSpur": {
+      "id": "bloodSpur",
+      "name": "穷奇棘",
+      "axis": "tail",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 29,
+      "baseShield": 0,
+      "addMult": 0.7,
+      "loreFragment": "血棘冲天，好食恶物",
+      "tier": "evolved",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "self_damage",
+          "value": 4
+        },
+        {
+          "trigger": "on_resolve",
+          "action": "eldritch_mult",
+          "value": 0.6
+        }
+      ],
+      "assetKey": "bloodSpur",
+      "parentId": "bone",
+      "description": "自损 4 气运，每个诡异部位使倍率 +0.6。"
+    }
+  },
+  "partOrder": [
+    "tiger",
+    "fox",
+    "snake",
+    "deer",
+    "face",
+    "sheep",
+    "serpent",
+    "turtle",
+    "horse",
+    "beast",
+    "claw",
+    "fish",
+    "brush",
+    "feather",
+    "bone",
+    "qingqiu",
+    "witch",
+    "dragon",
+    "basilisk",
+    "phoenix",
+    "bifang",
+    "fuzhuHead",
+    "marsh",
+    "zouwu",
+    "qiongqiHead",
+    "dragonHead",
+    "thunderTail",
+    "ghost",
+    "iron",
+    "rot",
+    "rock",
+    "axe",
+    "plume",
+    "swift",
+    "wings",
+    "drought",
+    "night",
+    "thunder",
+    "meteor",
+    "luwuHead",
+    "obsidian",
+    "jadeShell",
+    "cinder",
+    "windClaw",
+    "dijiangWing",
+    "xiangliuHead",
+    "moonFox",
+    "blaze",
+    "torrent",
+    "iceWing",
+    "solstice",
+    "genesis",
+    "bixie",
+    "bronzeHide",
+    "gouMang",
+    "prayer",
+    "aurora",
+    "baize",
+    "fogPelt",
+    "kuiniu",
+    "shardRidge",
+    "eclipseSky",
+    "bianCrown",
+    "coiled",
+    "flameHeel",
+    "swordRack",
+    "cloudGate",
+    "taowuMask",
+    "furnaceArmor",
+    "goldHook",
+    "sandalwood",
+    "abyssTide",
+    "carrion",
+    "smelter",
+    "scorpion",
+    "sageMask",
+    "nightMask",
+    "sunViper",
+    "fangViper",
+    "cloudFleece",
+    "thornFleece",
+    "riverShell",
+    "reefShell",
+    "jadeSteed",
+    "redSteed",
+    "silverPelt",
+    "wolfPelt",
+    "jadeClaw",
+    "bladeClaw",
+    "koi",
+    "abyssFin",
+    "dawnBrush",
+    "ghostBrush",
+    "ivory",
+    "bloodSpur"
+  ],
+  "latePartIds": [
+    "axe",
+    "plume",
+    "swift",
+    "wings",
+    "drought",
+    "night",
+    "thunder",
+    "meteor",
+    "luwuHead",
+    "obsidian",
+    "jadeShell",
+    "cinder",
+    "windClaw",
+    "dijiangWing",
+    "xiangliuHead",
+    "moonFox",
+    "blaze",
+    "torrent",
+    "iceWing",
+    "solstice",
+    "genesis",
+    "bixie",
+    "bronzeHide",
+    "gouMang",
+    "prayer",
+    "aurora",
+    "baize",
+    "fogPelt",
+    "kuiniu",
+    "shardRidge",
+    "eclipseSky",
+    "bianCrown",
+    "coiled",
+    "flameHeel",
+    "swordRack",
+    "cloudGate",
+    "taowuMask",
+    "furnaceArmor",
+    "goldHook",
+    "sandalwood",
+    "abyssTide",
+    "carrion",
+    "smelter",
+    "scorpion"
+  ],
+  "ascendedIds": [
+    "bixie",
+    "bronzeHide",
+    "gouMang",
+    "prayer",
+    "aurora",
+    "baize",
+    "fogPelt",
+    "kuiniu",
+    "shardRidge",
+    "eclipseSky",
+    "bianCrown",
+    "coiled",
+    "flameHeel",
+    "swordRack",
+    "cloudGate",
+    "taowuMask",
+    "furnaceArmor",
+    "goldHook",
+    "sandalwood",
+    "abyssTide"
+  ],
+  "inlays": {
+    "bixie": {
+      "socket": "crown",
+      "tint": -28
+    },
+    "bronzeHide": {
+      "socket": "mantle",
+      "tint": 19
+    },
+    "gouMang": {
+      "socket": "forepaw",
+      "tint": 78
+    },
+    "prayer": {
+      "socket": "spine",
+      "tint": -22
+    },
+    "aurora": {
+      "socket": "sky",
+      "tint": 60
+    },
+    "baize": {
+      "socket": "crown",
+      "tint": 123
+    },
+    "fogPelt": {
+      "socket": "mantle",
+      "tint": 122
+    },
+    "kuiniu": {
+      "socket": "forepaw",
+      "tint": -24
+    },
+    "shardRidge": {
+      "socket": "spine",
+      "tint": -35
+    },
+    "eclipseSky": {
+      "socket": "sky",
+      "tint": -48
+    },
+    "bianCrown": {
+      "socket": "crown",
+      "tint": 22
+    },
+    "coiled": {
+      "socket": "mantle",
+      "tint": -26
+    },
+    "flameHeel": {
+      "socket": "forepaw",
+      "tint": -35
+    },
+    "swordRack": {
+      "socket": "spine",
+      "tint": 38
+    },
+    "cloudGate": {
+      "socket": "sky",
+      "tint": -91
+    },
+    "taowuMask": {
+      "socket": "crown",
+      "tint": -51
+    },
+    "furnaceArmor": {
+      "socket": "mantle",
+      "tint": -28
+    },
+    "goldHook": {
+      "socket": "forepaw",
+      "tint": 35
+    },
+    "sandalwood": {
+      "socket": "spine",
+      "tint": -67
+    },
+    "abyssTide": {
+      "socket": "sky",
+      "tint": 41
+    },
+    "carrion": {
+      "socket": "crown",
+      "tint": 18
+    },
+    "smelter": {
+      "socket": "mantle",
+      "tint": -28
+    },
+    "scorpion": {
+      "socket": "forepaw",
+      "tint": 49
+    }
+  },
+  "ascendedEpithets": {
+    "bixie": "辟邪",
+    "bronzeHide": "猊",
+    "gouMang": "隼",
+    "prayer": "招魂",
+    "aurora": "朝曦",
+    "baize": "知微",
+    "fogPelt": "隐",
+    "kuiniu": "夔",
+    "shardRidge": "冰棘",
+    "eclipseSky": "蚀日",
+    "bianCrown": "辨狱",
+    "coiled": "蟠",
+    "flameHeel": "鹄",
+    "swordRack": "剑匣",
+    "cloudGate": "天门",
+    "taowuMask": "逆命",
+    "furnaceArmor": "灼",
+    "goldHook": "麟",
+    "sandalwood": "建木",
+    "abyssTide": "归墟",
+    "carrion": "饕",
+    "smelter": "熔",
+    "scorpion": "螫"
+  },
+  "moltNames": {
+    "sageMask": "司命",
+    "nightMask": "夜游",
+    "sunViper": "烛瞳",
+    "fangViper": "鸩牙",
+    "cloudFleece": "皓",
+    "thornFleece": "枭",
+    "riverShell": "洛",
+    "reefShell": "鳌",
+    "jadeSteed": "乘",
+    "redSteed": "駮",
+    "silverPelt": "麟",
+    "wolfPelt": "啸",
+    "jadeClaw": "虞",
+    "bladeClaw": "杌",
+    "koi": "鲤",
+    "abyssFin": "鲲",
+    "dawnBrush": "绥",
+    "ghostBrush": "魄",
+    "ivory": "禳",
+    "bloodSpur": "戾"
+  },
+  "branches": {
+    "face": [
+      {
+        "targetPartId": "sageMask",
+        "branchName": "祥瑞 · 与土同台",
+        "conditionType": "synergy_with_elements",
+        "requiredCount": 4,
+        "conditionParam": [
+          "earth"
+        ]
+      },
+      {
+        "targetPartId": "nightMask",
+        "branchName": "凶煞 · 弃牌或消耗",
+        "conditionType": "discard_or_exhaust_count",
+        "requiredCount": 4
+      }
+    ],
+    "snake": [
+      {
+        "targetPartId": "sunViper",
+        "branchName": "祥瑞 · 与羽禽同台",
+        "conditionType": "synergy_with_genus",
+        "requiredCount": 3,
+        "conditionParam": [
+          "bird"
+        ]
+      },
+      {
+        "targetPartId": "fangViper",
+        "branchName": "凶煞 · 单击超过 180",
+        "conditionType": "single_hit_over",
+        "requiredCount": 3,
+        "conditionParam": 180
+      }
+    ],
+    "sheep": [
+      {
+        "targetPartId": "cloudFleece",
+        "branchName": "祥瑞 · 护盾达 58",
+        "conditionType": "single_shield_over",
+        "requiredCount": 3,
+        "conditionParam": 58
+      },
+      {
+        "targetPartId": "thornFleece",
+        "branchName": "凶煞 · 与诡异同台",
+        "conditionType": "synergy_with_genus",
+        "requiredCount": 3,
+        "conditionParam": [
+          "eldritch"
+        ]
+      }
+    ],
+    "turtle": [
+      {
+        "targetPartId": "riverShell",
+        "branchName": "祥瑞 · 纯血或相生",
+        "conditionType": "combo_pure_or_cycle",
+        "requiredCount": 3
+      },
+      {
+        "targetPartId": "reefShell",
+        "branchName": "凶煞 · 单击超过 200",
+        "conditionType": "single_hit_over",
+        "requiredCount": 3,
+        "conditionParam": 200
+      }
+    ],
+    "horse": [
+      {
+        "targetPartId": "jadeSteed",
+        "branchName": "祥瑞 · 与水同台",
+        "conditionType": "synergy_with_elements",
+        "requiredCount": 4,
+        "conditionParam": [
+          "water"
+        ]
+      },
+      {
+        "targetPartId": "redSteed",
+        "branchName": "凶煞 · 击败敌人",
+        "conditionType": "kill",
+        "requiredCount": 3
+      }
+    ],
+    "beast": [
+      {
+        "targetPartId": "silverPelt",
+        "branchName": "祥瑞 · 与神魔同台",
+        "conditionType": "synergy_with_genus",
+        "requiredCount": 3,
+        "conditionParam": [
+          "deity"
+        ]
+      },
+      {
+        "targetPartId": "wolfPelt",
+        "branchName": "凶煞 · 与火同台",
+        "conditionType": "synergy_with_elements",
+        "requiredCount": 4,
+        "conditionParam": [
+          "fire"
+        ]
+      }
+    ],
+    "claw": [
+      {
+        "targetPartId": "jadeClaw",
+        "branchName": "祥瑞 · 护盾达 50",
+        "conditionType": "single_shield_over",
+        "requiredCount": 3,
+        "conditionParam": 50
+      },
+      {
+        "targetPartId": "bladeClaw",
+        "branchName": "凶煞 · 击败敌人",
+        "conditionType": "kill",
+        "requiredCount": 4
+      }
+    ],
+    "fish": [
+      {
+        "targetPartId": "koi",
+        "branchName": "祥瑞 · 与木同台",
+        "conditionType": "synergy_with_elements",
+        "requiredCount": 4,
+        "conditionParam": [
+          "wood"
+        ]
+      },
+      {
+        "targetPartId": "abyssFin",
+        "branchName": "凶煞 · 单击超过 175",
+        "conditionType": "single_hit_over",
+        "requiredCount": 3,
+        "conditionParam": 175
+      }
+    ],
+    "brush": [
+      {
+        "targetPartId": "dawnBrush",
+        "branchName": "祥瑞 · 与走兽同台",
+        "conditionType": "synergy_with_genus",
+        "requiredCount": 4,
+        "conditionParam": [
+          "beast"
+        ]
+      },
+      {
+        "targetPartId": "ghostBrush",
+        "branchName": "凶煞 · 弃牌或消耗",
+        "conditionType": "discard_or_exhaust_count",
+        "requiredCount": 3
+      }
+    ],
+    "bone": [
+      {
+        "targetPartId": "ivory",
+        "branchName": "祥瑞 · 与神魔同台",
+        "conditionType": "synergy_with_genus",
+        "requiredCount": 3,
+        "conditionParam": [
+          "deity"
+        ]
+      },
+      {
+        "targetPartId": "bloodSpur",
+        "branchName": "凶煞 · 单击超过 125",
+        "conditionType": "single_hit_over",
+        "requiredCount": 3,
+        "conditionParam": 125
+      }
+    ]
+  },
+  "transformIds": [
+    "sageMask",
+    "nightMask",
+    "sunViper",
+    "fangViper",
+    "cloudFleece",
+    "thornFleece",
+    "riverShell",
+    "reefShell",
+    "jadeSteed",
+    "redSteed",
+    "silverPelt",
+    "wolfPelt",
+    "jadeClaw",
+    "bladeClaw",
+    "koi",
+    "abyssFin",
+    "dawnBrush",
+    "ghostBrush",
+    "ivory",
+    "bloodSpur"
+  ]
+}
