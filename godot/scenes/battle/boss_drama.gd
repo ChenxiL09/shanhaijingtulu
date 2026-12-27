@@ -142,7 +142,7 @@ func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0,
 	tw.chain().tween_callback(_dismiss)
 
 func _input(ev: InputEvent) -> void:
-	if not visible: return
+	if not visible or SceneRouter.debug_panel.captures(ev): return
 	get_viewport().set_input_as_handled()
 	if is_skip(ev): _dismiss(true)
 

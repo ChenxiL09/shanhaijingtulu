@@ -5,7 +5,7 @@ extends Node2D
 signal finished
 
 const CONTACT := .48
-const RAISE := .30
+const RAISE := .32
 const SEVER := "断首 · 首轴停算（躯轴攻防×2）"
 const INK := InkTheme.INK_CORE
 const GOLD := InkTheme.AMBER_HI
@@ -28,6 +28,9 @@ var _duration := 1.
 var _rate := 1.
 var _axis := 0
 var _target := Vector2.ZERO
+var _proxy: Texture2D
+var _squash := 0.
+var _pin_burst := false
 var _impact := ColorRect.new()
 var _impact_frames := 0
 var _seal_skin := InkTheme.box(InkTheme.CINNABAR_DEEP,InkTheme.GILT,3,9,5)
@@ -47,7 +50,7 @@ func is_quick(speed: float) -> bool:
 	return SaveManager.prefs.simple or speed >= 3. or not vfx.quality or not actor._quality
 
 func play_intro(enemy_id: String, state: Dictionary, instant := false) -> void:
-	if enemy_id not in BossDrama.BOSS_RULE_TAGS: return
+	if enemy_id not in DataDB.enemies: return
 	await play_cue(enemy_id,state,"intro",float(SaveManager.prefs.speed),-1,instant)
 
 # These changes do not all have a seal event. Only react to the reducer's actual result.
@@ -72,7 +75,8 @@ func play_cue(enemy_id: String, state: Dictionary, cue: String, rate: float, axi
 	_cue = cue
 	_state = state
 	_skipped = instant
-	_quick = is_quick(rate)
+	if cue == "intro": rate = clampf(rate,1.,1.6)
+	_quick = (SaveManager.prefs.simple or not vfx.quality) if cue == "intro" else is_quick(rate)
 	_rate = 1. if _quick else maxf(.5,rate)
 	_hit = false
 	_time = 0.
@@ -89,13 +93,15 @@ func play_cue(enemy_id: String, state: Dictionary, cue: String, rate: float, axi
 	_axis = maxi(0,axis)
 	if enemy_id == "fox" and axis < 0: _axis = ShanhaiClash.fox_move(state).reel
 	if enemy_id in ["gudiao","gudiaoElite","fei"]: _axis = 1
-	_target = vfx.ui_point(machine.get_reel_window_center_world(_axis))
+	_target = _reel(_axis)
 	if cue == "armor": _target = InkDepth.between(actor,self,Vector2(-145,-5))
 	_caption = _title()
 	show()
 	set_process(true)
 	set_process_input(true)
 	if not _quick:
+		_proxy = DataDB.enemy_texture(_enemy)
+		if _proxy: actor.hide()
 		if enemy_id == "xingtian" and cue == "intro": machine.set_axis_damaged(0,false,false)
 		if enemy_id == "dijiang": machine.sweep_veil(0.,false)
 		AudioDirector.play_sfx("wind" if enemy_id in ["xingtian","dijiang","gudiao","gudiaoElite"] else "cast_"+_element(),1.,.02,-3.)
@@ -113,7 +119,7 @@ func _title() -> String:
 		"rot": return "腐骨入躯 · " + ("克制可阻" if _enemy == "fei" else "双土可阻")
 		"verdict": return "惩善 · 敌盾+40%" if machine._verdict == "善" else "扬恶 · 承伤×1.8"
 	if _enemy == "xingtian": return SEVER
-	return BossDrama.BOSS_RULE_TAGS.get(_enemy,"")
+	return BossDrama.BOSS_RULE_TAGS.get(_enemy,DataDB.enemies[_enemy].name+" · "+_state.intent.name)
 
 func _element() -> String:
 	match _enemy:
@@ -124,7 +130,7 @@ func _element() -> String:
 	return "metal"
 
 func _input(ev: InputEvent) -> void:
-	if not visible: return
+	if not visible or SceneRouter.debug_panel.captures(ev): return
 	get_viewport().set_input_as_handled()
 	if BossDrama.is_skip(ev): skip()
 
@@ -133,17 +139,33 @@ func skip() -> void:
 	_skipped = true
 	_finish()
 
+func _release_actor() -> void:
+	_proxy = null
+	_squash = 0.
+	_pin_burst = false
+	if is_instance_valid(actor):
+		actor.visible = true
+		actor.set_mechanic_pose()
+		if _enemy == "taotie": actor.set_jaw_open(0.)
+	if is_instance_valid(machine): machine.set_impact_drop(0.)
+
+func _exit_tree() -> void:
+	if _proxy: _release_actor()
+
 func _finish() -> void:
 	set_process(false)
 	set_process_input(false)
-	hide()
+	_release_actor()
 	_impact.hide()
 	_impact_frames = 0
-	actor.set_mechanic_pose()
+	hide()
+	if not is_instance_valid(machine) or not is_instance_valid(actor):
+		_state = {}
+		finished.emit()
+		return
 	if _cue == "charm":
 		machine.show_landing(_axis,int(_state.reels[_axis].currentIndex))
 	if _enemy == "taotie":
-		actor.set_jaw_open(0.)
 		machine._alarm = 0.
 	if _cue == "armor":
 		if actor.shield_amount() != _state.enemyShield: actor.set_shield(_state.enemyShield)
@@ -152,23 +174,30 @@ func _finish() -> void:
 	if _enemy == "dijiang":
 		machine.sweep_veil(-1.,false,_state.reels)
 	machine._front.queue_redraw()
-	if _skipped or _cue == "intro": cam.settle()
+	if (_skipped or _cue == "intro") and is_instance_valid(cam): cam.settle()
 	_state = {}
 	finished.emit()
 
 func _process(dt: float) -> void:
 	if not visible: return
+	if not is_instance_valid(actor) or not is_instance_valid(machine) or not is_instance_valid(cam) or not is_instance_valid(vfx):
+		_finish()
+		return
 	if _impact_frames > 0:
 		_impact_frames -= 1
 		_impact.visible = _impact_frames > 0
 		_impact.material.set_shader_parameter("frame",1.)
 	_time = minf(1.,_time+dt*_rate/_duration)
 	if not _quick:
+		if _cue != "armor":
+			if _hit and _enemy == "xingtian" and _cue != "repair":
+				var age := (_time-CONTACT)*_duration
+				machine.set_impact_drop(12.*cos(age*45.)*exp(-age*10.))
+			_target = _reel(_axis)
 		_pose()
 		if _time >= (.26 if _cue == "repair" else CONTACT) and not _hit: _contact()
 	if _time >= 1. and not _impact_frames: _finish()
 	else:
-		self_modulate.a = 1.-smoothstep(.84,1.,_time)
 		queue_redraw()
 
 func _pose() -> void:
@@ -179,28 +208,34 @@ func _pose() -> void:
 	if _cue == "repair": return
 	if _enemy == "xingtian":
 		var back := smoothstep(.60,.98,t)
-		var aim := _target+Vector2(126,-177) if _cue != "armor" else InkDepth.between(actor,self,Vector2.ZERO)
-		var offset := InkDepth.between(self,actor,aim)*smoothstep(.015,.31,t)*(1.-back)
-		var height := 92.*sin(PI*minf(1.,t/.34))+78.*sin(back*PI)
-		var wind := smoothstep(RAISE,.40,t)-smoothstep(.40,CONTACT,t)
-		var pitch := .20*wind-.19*smoothstep(.4,CONTACT,t)*(1.-back)
-		var flip := TAU*back if not low and _cue != "armor" else 0.
-		actor.set_mechanic_pose(offset,height,1.+(.14 if low else .32)*drive,pitch,flip)
+		var land := smoothstep(.025,RAISE,t)
+		var travel := land*(1.-back)
+		var aim := _target+Vector2(160,-109)
+		var offset := InkDepth.between(self,actor,aim)*travel if _cue != "armor" else Vector2.ZERO
+		var height := 105.*sin(PI*land)+100.*sin(back*PI)
+		var wind := smoothstep(RAISE,.41,t)-smoothstep(.41,CONTACT,t)
+		var strike := smoothstep(.41,CONTACT,t)*(1.-smoothstep(.55,.66,t))
+		var pitch := -.14*sin(land*PI)+.21*wind-.20*strike
+		var flip := TAU*back if _cue != "armor" else 0.
+		_squash = .10*sin(PI*smoothstep(.24,.40,t))+.18*strike-.075*sin(land*PI)-.06*sin(back*PI)
+		actor.set_mechanic_pose(offset,height,1.+(.48 if _cue != "armor" else .16)*travel,pitch,flip)
 		return
 	var move := Vector2.ZERO
 	var lift := 0.
 	var lean := 0.
 	match _enemy:
 		"dijiang":
-			move = Vector2(-200,0)*drive
+			move = Vector2(-495,87)*drive
 			lift = leap*(76.+12.*sin(t*TAU*4.))
 			var sweep := smoothstep(.16,.59,t)
 			machine.sweep_veil(0. if t > .68 and not _state.reels[0].blinded else sweep)
 		"taotie":
 			actor.set_jaw_open(drive)
-			move = Vector2(-280,15)*drive
+			move = Vector2(-320,238)*drive
+			lift = 84.*sin(PI*drive)
+			lean = -.23*drive
 			machine._alarm = drive
-		"qiongqi": move = Vector2(-534,28)*drive; lift = sin(t*TAU)*60.; lean = -.24*leap
+		"qiongqi": move = Vector2(-534,102)*drive; lift = sin(t*TAU)*60.; lean = -.24*leap
 		"luwu":
 			lift = 44.*leap
 			if _cue == "law": lean = .22*sin(t*31.)*leap
@@ -217,6 +252,10 @@ func _pose() -> void:
 					if d.index == _axis: machine._scroll(d,d.stop+dir*smoothstep(.25,.88,t),0.)
 		"gudiao","gudiaoElite": move = Vector2(-265,42)*drive; lift = 63.*sin(t*TAU); lean = -.27*drive
 		"fei": lean = .13*sin(t*TAU)
+		_:
+			move = Vector2(-415,162)*drive
+			lift = 116.*sin(PI*drive)
+			lean = -.22*leap
 	var gain := .48 if low else 1.
 	actor.set_mechanic_pose(move*gain,lift*gain,1.+.18*drive*gain,lean*gain)
 
@@ -228,7 +267,11 @@ func _contact() -> void:
 				machine.set_axis_damaged(0,false,true)
 				return
 			if _cue == "armor": actor.set_shield(_state.enemyShield)
-			else: machine.set_axis_damaged(0,true,true)
+			else:
+				_pin_burst = _state.reels[0].locked or machine._drums[0].pin > 0.
+				machine.set_axis_damaged(0,true,true)
+				machine.set_impact_drop(12.)
+				_target = _reel(0)
 			if vfx.quality >= InkDepth.Quality.MEDIUM:
 				_impact_frames = 2
 				_impact.material.set_shader_parameter("frame",0.)
@@ -255,19 +298,27 @@ func _draw() -> void:
 	if not visible: return
 	var t := _time
 	var hit := clampf((t-CONTACT)/.48,0.,1.)
-	var center := vfx.ui_point(actor.get_hit_center_world())
+	var center := InkDepth.between(actor,self,actor.to_local(actor.get_hit_center_world()))
 	if not _quick:
+		if _proxy: _draw_proxy(hit)
 		match _enemy:
 			"xingtian":
-				if _cue != "repair": _axe(hit)
+				if _pin_burst: _shards(_target-Vector2(0,89),minf(1.,hit*1.55),RED)
 				if _hit: _shards(_target,hit,GOLD)
 				if _cue == "armor" and _hit:
 					for i in 3: draw_arc(center,116.+i*16.,-PI*.5-t,TAU*.7-t,60,Color(GOLD,1.-hit),7.-i*2.,true)
 			"dijiang": _sweep(center,t)
 			"gonggong": _flood(t)
 			"taotie":
-				var mouth := vfx.ui_point(actor.get_socket_world("mouth"))
-				_vortex(mouth,leap_radius(t,145.),Color("#A563B5"))
+				var mouth := InkDepth.between(actor,self,actor.to_local(actor.get_socket_world("mouth")))
+				var gape := sin(PI*smoothstep(.07,.82,t))
+				var radius := 19.+gape*102.
+				_vortex(mouth,radius,Color("#A563B5"))
+				for i in 16:
+					var n := Vector2.from_angle(TAU*i/16.)
+					var base := mouth+n*radius*.87
+					var tooth := n.orthogonal()*radius*.09
+					draw_colored_polygon(PackedVector2Array([base-tooth,base+tooth,base-n*radius*.28]),Color(PAPER,gape))
 				for d in machine._drums:
 					var pin := _reel(d.index)+Vector2(0,135)
 					_thread(pin,mouth,Color("#D14944"),t,9.)
@@ -280,7 +331,7 @@ func _draw() -> void:
 				_thread(center,_target,Color("#FA80B5"),t,16.)
 			"gudiao","gudiaoElite","fei": _blight(center,t,hit)
 	draw_set_transform(Vector2.ZERO)
-	var reveal := 1. if _quick else smoothstep(.50,.60,t)
+	var reveal := (1. if _quick else smoothstep(.50,.60,t))*(1.-smoothstep(.84,1.,t))
 	if reveal > 0.:
 		var scale_in := .8+.2*reveal+.09*sin(reveal*PI)
 		var height := 236. if _enemy in ["xingtian","dijiang"] else 342.
@@ -291,40 +342,65 @@ func _draw() -> void:
 		draw_string(InkTheme.font_serif_bold(),Vector2(-width*.5,10),_caption,HORIZONTAL_ALIGNMENT_CENTER,width,28,InkTheme.IVORY)
 
 func _reel(axis: int) -> Vector2:
-	return vfx.ui_point(machine.get_reel_window_center_world(axis))
+	return get_global_transform_with_canvas().affine_inverse()*machine.get_reel_window_center_viewport(axis)
 
-func _axe(hit: float) -> void:
-	var t := _time
-	if t >= .76: return
-	var hand := vfx.ui_point(actor.get_socket_world("weapon"))
-	var wind := smoothstep(RAISE,.40,t)
-	var slam := pow(smoothstep(.40,CONTACT,t),2.)
-	var angle := lerpf(-2.18+.58*wind,hand.direction_to(_target).angle()-TAU,slam)
-	var reach := lerpf(164.,hand.distance_to(_target)-42.,slam)
-	var size := smoothstep(.06,.27,t)*(1.-smoothstep(.59,.76,t))
-	if size <= .001: return
-	if slam > .01:
-		for k in 6:
-			var radius := reach+22.-k*12.
-			draw_arc(hand,radius,angle,angle+1.9*slam,36,Color(GOLD if k%3 else INK,(1.-hit)*.56),13.-k*1.8,true)
-	draw_set_transform(hand,angle,Vector2.ONE*size)
-	for k in 3:
-		draw_line(Vector2(-78,-k*2),Vector2(reach+17.,-k*2),[INK,Color("#794526"),GOLD][k],[24.,15.,3.][k],true)
-	for i in 9:
-		var x := -55.+i*10.
-		draw_line(Vector2(x,8),Vector2(x+9,-10),InkTheme.GILT,4.,true)
-	draw_set_transform(hand+Vector2.from_angle(angle)*reach*size,angle,Vector2.ONE*size)
-	var blade := PackedVector2Array([Vector2(-32,-98),Vector2(18,-76),Vector2(56,-90),Vector2(44,-41),
-		Vector2(54,0),Vector2(43,42),Vector2(58,103),Vector2(12,90),Vector2(-39,65),Vector2(-67,23),
-		Vector2(-18,33),Vector2(-7,4),Vector2(-25,-19),Vector2(-61,-7)])
-	draw_colored_polygon(blade,Color("#473429"))
-	blade.append(blade[0])
-	draw_polyline(blade,INK,12.,true)
-	draw_polyline(blade,InkTheme.GILT,5.,true)
-	draw_polyline(blade.slice(2,8),PAPER,7.,true)
-	draw_arc(Vector2(12,0),24,0,TAU,24,BRIGHT_BRONZE,5.,true)
-	draw_circle(Vector2(12,0),12,RED)
+# The hidden rig keeps driving its sockets. Project the same 440 × 340 fit onto the HUD.
+func _draw_proxy(hit: float) -> void:
+	var pose := get_global_transform_with_canvas().affine_inverse()*actor._pivot.get_global_transform_with_canvas()
+	var lift := clampf(actor._flight_height/120.,0.,1.)
+	var ground := InkDepth.between(actor,self,actor._ground)
+	var depth := pose.x.length()
+	draw_set_transform(ground-Vector2(0,19.*depth),0.,Vector2(1.,.15)*depth*(1.-.34*lift))
+	for i in 6:
+		draw_circle(Vector2.ZERO,193.-i*19.,Color(INK,(.09+i*.019)*(1.-.78*lift)),true,-1,true)
+	pose = pose.scaled_local(Vector2(1.+_squash*.74,1.-_squash))
+	var dims := _proxy.get_size()
+	dims *= minf(440./dims.x,340./dims.y)
+	var rect := Rect2(Vector2(0,-170)-dims*.5,dims)
+	if _enemy == "xingtian" and _cue != "repair":
+		_axe(pose.translated_local(rect.position).scaled_local(dims/512.),hit)
+	else:
+		draw_set_transform_matrix(pose)
+		draw_texture_rect(_proxy,rect,false)
 	draw_set_transform(Vector2.ZERO)
+
+# Trace the transparent gap down to the gripping hand in the 512px original.
+# The blade and torso meet at rest, so the painting never carries a second axe.
+const EDGE := [Vector2(166,0),Vector2(162,81),Vector2(134,106),Vector2(123,181),
+	Vector2(94,196),Vector2(86,233),Vector2(0,233)]
+const GRIP := Vector2(120,210)
+const BLADE := Vector2(8,113)
+
+func _paint_piece(pose: Transform2D, corners: Array) -> void:
+	var points := PackedVector2Array(EDGE+corners)
+	var uv := PackedVector2Array()
+	for p in points: uv.append(p/512.)
+	draw_set_transform_matrix(pose)
+	draw_colored_polygon(points,Color.WHITE,uv,_proxy)
+	draw_set_transform(Vector2.ZERO)
+
+func _axe(body: Transform2D, hit: float) -> void:
+	var wind := smoothstep(RAISE,.41,_time)
+	var recover := 1.-smoothstep(.57,.71,_time)
+	var slam := pow(smoothstep(.41,CONTACT,_time),2.)*recover
+	var hand := body*GRIP
+	var axe := body.translated_local(GRIP).rotated_local(.75*wind*recover-3.15*slam)
+	axe = axe.scaled_local(Vector2.ONE*(1.+.62*wind*recover)).translated_local(-GRIP)
+	axe.origin += (_target-axe*BLADE)*slam
+	var edge := axe*BLADE
+	var angle := hand.direction_to(edge).angle()
+	var reach := hand.distance_to(edge)
+	if wind*recover > 0.:
+		for k in 6:
+			var radius := reach+20.-k*10.
+			var hue := GOLD if k%3 else INK
+			draw_arc(hand,radius,angle-.29,angle+.43+1.95*slam,36,Color(hue,wind*recover*(1.-hit)*.73),13.-k*1.8,true)
+	if slam > 0.:
+		for k in 3:
+			var offset := Vector2(0,-k*2)
+			draw_line(hand+offset,axe*GRIP+offset,[INK,Color("#794526"),GOLD][k],[22.,15.,3.][k],true)
+	_paint_piece(body,[Vector2(0,512),Vector2(512,512),Vector2(512,0)])
+	_paint_piece(axe,[Vector2.ZERO])
 
 func _shards(at: Vector2, p: float, hue: Color) -> void:
 	var count := 30 if vfx.quality > 1 else 9

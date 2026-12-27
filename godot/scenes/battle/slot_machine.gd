@@ -34,6 +34,8 @@ var _verdict := ""
 var _law_progress := 0.
 var _fox_axis := -1
 var _alarm := 0.
+var _impact_drop := 0.
+var _rest_y := 0.
 var _dynamic_seals := false
 var _tag_skin := InkTheme.box(Color("#392720F7"),BRASS,2,6,2,DARK,0,0)
 var _hot_skin := InkTheme.box(Color("#87281CF7"),InkTheme.AMBER_HI,2,6,3,DARK,0,0)
@@ -52,6 +54,10 @@ var _ratchet := 0
 var _armed := false
 var _legal: Array
 var _spinning := false
+var can_preview: Callable
+var _hover_index := -1
+var _hover_time := 0.
+var _detail := InkPartTile.new()
 var _jackpot := false
 var _flash := 0.0
 var _sparks: Array[Dictionary] = []
@@ -124,6 +130,10 @@ func _ready() -> void:
 	_marquee = InkTheme.label_at(self,Rect2(747,1,366,52),"",24,InkTheme.IVORY,"serif",4)
 	_marquee.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_marquee.clip_text = true
+	_detail.z_index = 34
+	_detail.mouse_filter = MOUSE_FILTER_IGNORE
+	_detail.hide()
+	add_child(_detail)
 
 func _button(rect: Rect2) -> Button:
 	var hit := Button.new()
@@ -161,6 +171,7 @@ func _lever_input(ev: InputEvent) -> void:
 			AudioDirector.play_sfx("tooth",.85+.057*tooth,.015,-3)
 
 func update_state(state: Dictionary, preview: Dictionary = {}) -> void:
+	_reset_detail()
 	var same: bool = _foe == state.enemyId
 	_state = state
 	_foe = state.enemyId
@@ -211,6 +222,7 @@ func update_state(state: Dictionary, preview: Dictionary = {}) -> void:
 	_ornament.queue_redraw()
 
 func _rebuild(axes: Array[int]) -> void:
+	_hover_drum(-1)
 	for d in _drums:
 		for node in [d.vp,d.window,d.hit,d.key]: node.queue_free()
 	_drums.clear()
@@ -236,6 +248,8 @@ func _rebuild(axes: Array[int]) -> void:
 		mat.shader = preload("res://shaders/reel_cylinder.gdshader")
 		window.material = mat
 		var hit := _button(rect)
+		hit.mouse_entered.connect(_hover_drum.bind(di))
+		hit.mouse_exited.connect(_hover_drum.bind(-1))
 		hit.pressed.connect(func():
 			if not _armed: lock_toggled.emit(index)
 			elif _legal.has(index): reel_clicked.emit(index))
@@ -252,6 +266,31 @@ func _rebuild(axes: Array[int]) -> void:
 	move_child(_front,-1)
 	move_child(_rule_strip,-1)
 	move_child(_marquee,-1)
+
+func _hover_drum(index: int) -> void:
+	_hover_index = index
+	_reset_detail()
+
+func _reset_detail() -> void:
+	_hover_time = 0.
+	_detail.hide()
+
+func _step_hover(dt: float) -> void:
+	if _hover_index < 0: return
+	var d := _drums[_hover_index]
+	if _spinning or _dragging or _armed or d.blind > 0. or d.reel.get("blinded",false) or (can_preview.is_valid() and not can_preview.call()):
+		_reset_detail()
+		return
+	if _detail.visible: return
+	_hover_time += dt
+	if _hover_time < .22: return
+	var slot: Dictionary = d.reel.slots[d.stop]
+	_detail.setup(slot.partId,{"slot":slot,"reel":d.reel,"axis":d.reel.axis,"detail":true,"interactive":false,"quality":_quality})
+	var center: float = d.rect.get_center().x
+	var x := minf(center-_detail.size.x*.5,1560.-_detail.size.x)
+	var above_seals := x < 1230. and x+_detail.size.x > 625.
+	_detail.position = Vector2(x,(-98. if above_seals else -12.)-_detail.size.y)
+	_detail.show()
 
 func set_depth_quality(level: int) -> void:
 	if level == _quality:
@@ -363,7 +402,7 @@ func _animate_depth() -> void:
 			d.kick = kick
 			d.mat.set_shader_parameter("stop_kick", kick)
 			for cap in d.caps: cap.position.y = WINDOW.get_center().y + depth_profile.capKickPx * kick
-		d.pin_stack.visible = d.pin > 0
+		d.pin_stack.visible = d.pin > 0 and not d.damaged
 		if d.pin_stack.visible:
 			d.pin_stack.position.y = WINDOW.position.y - 19.0 + d.pin * 35.0
 			d.pin_stack.scale = Vector2.ONE * (1.0 + depth_profile.pinScale * (1.0 - d.pin))
@@ -398,6 +437,7 @@ func _scroll(d: Dictionary, position_in_slots: float, speed: float) -> void:
 
 func set_card_target_mode(armed: bool, legal_reels: Array = []) -> void:
 	_armed = armed
+	if armed: _reset_detail()
 	_legal = legal_reels
 	_ornament.queue_redraw()
 	for d in _drums:
@@ -417,13 +457,15 @@ func get_reel_center_viewport(idx: int) -> Vector2:
 
 # Convert the HUD glass lip to the same world canvas as the beast sockets.
 func get_reel_window_center_world(reel_idx: int) -> Vector2:
-	var to_world := get_viewport().get_canvas_transform().affine_inverse()
+	return get_viewport().get_canvas_transform().affine_inverse() * get_reel_window_center_viewport(reel_idx)
+
+func get_reel_window_center_viewport(reel_idx: int) -> Vector2:
 	for d in _drums:
 		if reel_idx == d.index:
 			var window: Control = d.window
 			var relief := _projected*float(depth_profile.get("glassZ",0.))
-			return to_world * (window.get_global_transform_with_canvas() * (window.size*.5 + relief))
-	return to_world * (get_global_transform_with_canvas() * (size*.5))
+			return window.get_global_transform_with_canvas() * (window.size*.5 + relief)
+	return get_global_transform_with_canvas() * (size*.5)
 
 func get_reel_center_world(idx: int) -> Vector2:
 	for d in _drums:
@@ -446,6 +488,7 @@ func trigger_slip_sparks(idx: int) -> void:
 # Land events supply intermediate stops for multi-spin cards. On the last pass use the
 # reducer's precise slot index (duplicate part ids may have different enchantments).
 func play_spin_anim(reels: Array, suspense: int, speed: float, stops: Dictionary = {}) -> void:
+	_reset_detail()
 	AudioDirector.play_sfx("spin")
 	_spin_time = 0
 	_spin_speed = speed
@@ -508,6 +551,7 @@ func _step_spin(dt: float) -> void:
 	_spinning = moving
 
 func _process(dt: float) -> void:
+	_step_hover(dt)
 	var previous := _clock
 	var animated := _spinning or _flash > 0 or not _sparks.is_empty() or _dragging or _pull > .001
 	_clock += dt
@@ -533,6 +577,11 @@ func _fog_level() -> int:
 
 func _broken(d: Dictionary) -> bool:
 	return d.damaged if _foe == "xingtian" and d.index == 0 else d.reel.brokenTurns > 0
+
+func set_impact_drop(pixels: float) -> void:
+	if not _impact_drop: _rest_y = position.y
+	position.y = _rest_y+pixels
+	_impact_drop = pixels
 
 func set_axis_damaged(axis_idx: int, damaged: bool, animated := true) -> void:
 	for d in _drums:
@@ -562,6 +611,7 @@ func _hint_color(d: Dictionary, row: int) -> void:
 func _veil(d: Dictionary, on: bool, animated: bool) -> void:
 	d.seal = "蔽" if on else ""
 	if on:
+		_reset_detail()
 		d.blind = 1.
 		_hint_color(d,d.stop)
 	elif not animated or not _fog_level(): d.blind = 0.
@@ -935,7 +985,7 @@ func _draw_drum(g: Node2D,d: Dictionary) -> void:
 		g.draw_colored_polygon(tri,Color("#EB572E") if locked else Color("#F9C058"))
 		tri.append(tri[0])
 		g.draw_polyline(tri,Color("#482715"),2,true)
-	if d.pin>0 and not _depth_active:
+	if d.pin>0 and not _depth_active and not d.damaged:
 		var at := Vector2(center.x,WINDOW.position.y-19.+d.pin*35.)
 		g.draw_colored_polygon(PackedVector2Array([at+Vector2(-8,0),at+Vector2(0,28),at+Vector2(8,0)]),BRASS)
 		_bulb(g,at,14.,Color("#D5451F"),true)
@@ -1014,15 +1064,34 @@ class _Strip extends Node2D:
 			InkPartTile.draw_stock(self,Rect2(0,y,w,PITCH),p,slot)
 			InkPartTile.draw_art(self,DataDB.part_texture(id),Rect2(16,y+10,x-21,90),tone)
 			var special := InkPartTile.marks(p,slot,reel)
-			var px := 14 if narrow else 15
+			var effect := InkPartTile.short_effect(p)
 			var font := InkTheme.font_sans_bold()
-			if font.get_string_size(special,0,-1,px).x > width: special = special.replace(" · "," ")
-			while px>11 and font.get_string_size(special,0,-1,px).x > width: px -= 1
-			draw_string(InkTheme.font_serif_bold(),Vector2(x,y+31),p.name,0,width,20 if narrow else 23,InkTheme.INK_CORE)
-			draw_string(font,Vector2(x,y+51),InkPartTile.traits(p),0,width,15 if narrow else 17,tone.darkened(.49))
+			var title_w := width
+			if p.addMult > 0 and not effect.begins_with("+"):
+				var bonus := InkPartTile.mult_text(p.addMult)
+				draw_string(font,Vector2(x,y+27),bonus,HORIZONTAL_ALIGNMENT_RIGHT,width,13,InkTheme.CINNABAR_DEEP)
+				title_w -= font.get_string_size(bonus,0,-1,13).x+3
+			var title_px := 19 if narrow else 22
+			while title_px>14 and InkTheme.font_serif_bold().get_string_size(p.name,0,-1,title_px).x>title_w: title_px -= 1
+			draw_string(InkTheme.font_serif_bold(),Vector2(x,y+28),p.name,0,title_w,title_px,InkTheme.INK_CORE)
+			var traits := InkPartTile.traits(p)
+			var px := 14 if narrow else 15
+			draw_string(font,Vector2(x,y+47),traits,0,width,px,tone.darkened(.49))
 			if special:
-				draw_string(font,Vector2(x,y+69),special,0,width,px,InkTheme.CINNABAR_DEEP)
-			InkPartTile.draw_stats(self,Rect2(w-margin-115,y+75,115,23),p,slot)
+				var gap := font.get_string_size(traits,0,-1,px).x+5.
+				var marks := special.replace(" · "," ")
+				if font.get_string_size(marks,0,-1,12).x > width-gap:
+					marks = ""
+					for tag in special.split(" · "): marks += tag.left(1)
+				draw_string(font,Vector2(x+gap,y+47),marks,0,width-gap,12,InkTheme.CINNABAR_DEEP)
+			if effect:
+				px = 12 if narrow else 14
+				var tag_w := minf(width,font.get_string_size(effect,0,-1,px).x+14)
+				var tag := Rect2(x,y+52,tag_w,19)
+				draw_rect(tag,InkTheme.JADE_HI if "抽" in effect else InkTheme.AMBER_HI)
+				draw_rect(tag,InkTheme.JADE_DEEP if "抽" in effect else InkTheme.AMBER_DEEP,false,1.5)
+				draw_string(font,tag.position+Vector2(0,9.5+px*.36),effect,HORIZONTAL_ALIGNMENT_CENTER,tag_w,px,InkTheme.INK_CORE)
+			InkPartTile.draw_stats(self,Rect2(w-margin-115,y+76,115,23),p,slot)
 			if captive.has(str(slot.uid)):
 				var at := Vector2(x*.5,y+PITCH*.5)
 				draw_circle(at,41,Color("#29152FEE"))

@@ -6,10 +6,11 @@ var _overlay_layer: CanvasLayer
 var _wipe_rect: ColorRect
 var _busy: bool = false
 var current_payload: Dictionary = {}
+var debug_panel: DebugPanel
 
 func _ready() -> void:
 	_overlay_layer = CanvasLayer.new()
-	_overlay_layer.layer = 120
+	_overlay_layer.layer = 119
 	_overlay_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_overlay_layer)
 
@@ -25,6 +26,9 @@ func _ready() -> void:
 		mat.set_shader_parameter("progress", 0.0)
 		_wipe_rect.material = mat
 	_overlay_layer.add_child(_wipe_rect)
+	debug_panel = DebugPanel.new()
+	debug_panel.name = "DebugPanel"
+	add_child(debug_panel)
 
 func goto_scene(path: String, payload: Dictionary = {}, instant: bool = false) -> void:
 	if _busy and not instant:

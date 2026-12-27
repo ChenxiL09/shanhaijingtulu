@@ -19,7 +19,9 @@ func _ready() -> void:
 	var p: Dictionary = SceneRouter.current_payload
 	if p.has("return_scene"):
 		_return_scene = str(p["return_scene"])
-	_return_payload = p
+	_return_payload = p.duplicate()
+	if not p.has("owned_parts"):
+		_return_payload.owned_parts = owned_parts(SaveManager.current_run.get("battle",{}).get("reels",[]))
 
 	stage = InkStage.new()
 	stage.act = 3
@@ -84,6 +86,7 @@ func _ready() -> void:
 
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(710, 860)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list_panel.add_child(sc)
 
 	list_box = VBoxContainer.new()
@@ -109,6 +112,17 @@ func _ready() -> void:
 
 	_populate_list()
 
+static func owned_parts(reels: Array) -> Dictionary:
+	var owned := {}
+	for reel in reels:
+		if not reel.unlocked: continue
+		for slot in reel.slots:
+			if slot.get("tempDisabledTurns",0) > 0: continue
+			owned[slot.partId] = true
+			var parent := str(DataDB.parts.get(slot.partId,{}).get("parentId",""))
+			if parent: owned[parent] = true
+	return owned
+
 static func recipe_rows(payload: Dictionary) -> Array:
 	var rows := []
 	var owned: Dictionary = payload.get("owned_parts", {})
@@ -118,10 +132,98 @@ static func recipe_rows(payload: Dictionary) -> Array:
 		for axis in ShanhaiEvaluator.CORE_AXES:
 			if req[axis].any(func(pid): return owned.has(pid)): count += 1
 		var focus: bool = rid == payload.get("focus_recipe", "")
-		var status := "听牌 · 差一轴" if focus else ("可凑成" if count == 3 else ("差一轴" if count == 2 else ""))
+		var status := "听牌 · 差一轴" if focus else ("可凑成" if count == 3 else ("差一轴" if count == 2 else "待收集"))
 		rows.append({"id":rid, "focus":focus, "status":status, "rank":4 if focus else (count if count >= 2 else 0), "order":rows.size()})
 	rows.sort_custom(func(a,b): return a.rank > b.rank if a.rank != b.rank else a.order < b.order)
 	return rows
+
+static func gilt_rim(parent: Control, area: Rect2, radius := 9) -> Panel:
+	var style := StyleBoxFlat.new()
+	style.draw_center = false
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(2)
+	style.border_color = InkTheme.AMBER_HI
+	style.shadow_color = Color("#FF6A2375")
+	style.shadow_size = 7
+	var rim := Panel.new()
+	rim.position = area.position
+	rim.size = area.size
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.add_theme_stylebox_override("panel",style)
+	parent.add_child(rim)
+	return rim
+
+static func _ingredient(card: Button, pid: String, owned: bool, at: Vector2, side: float) -> void:
+	var part: Dictionary = DataDB.parts[pid]
+	var frame := InkTheme.panel_at(card,Rect2(at,Vector2.ONE*side),InkTheme.JADE_DEEP if owned else Color("#525555"))
+	frame.name = pid
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	frame.tooltip_text = "%s　%s　攻 %d / 盾 %d%s\n%s" % [part.name,InkPartTile.traits(part),part.baseAttack,part.baseShield,
+		"　"+InkPartTile.mult_text(part.addMult) if part.addMult > 0 else "",part.description]
+	var image := InkTheme.texture_at(frame,Rect2(3,3,side-6,side-6),DataDB.part_texture(pid))
+	if owned:
+		InkTheme.label_at(frame,Rect2(side-17,-4,19,21),"✓",16,InkTheme.AMBER_HI,"bold",4)
+	else:
+		var muted := StyleBoxFlat.new()
+		muted.bg_color = Color("#44494E")
+		muted.border_color = Color("#747878")
+		muted.set_border_width_all(2)
+		muted.set_corner_radius_all(6)
+		frame.add_theme_stylebox_override("panel",muted)
+		image.modulate = Color(.68,.68,.68,.65)
+	var label := str(part.name).replace("四角灵鹿首","四角鹿首")
+	InkTheme.label_at(frame,Rect2(0,side,side,18),label,11 if label.length()>3 and side<50 else 13,
+		InkTheme.JADE_HI if owned else InkTheme.PAPER_DEEP,"bold")
+
+static func recipe_card(rid: String, owned_parts: Dictionary, focus: bool, status_text: String, wide := false) -> Button:
+	var r: Dictionary = DataDB.recipes[rid]
+	var card := Button.new()
+	card.name = rid
+	var w := 690. if wide else 468.
+	var x := 158. if wide else 116.
+	card.custom_minimum_size = Vector2(w,174 if wide else 160)
+	InkTheme.style_button(card,"primary" if focus else ("secondary" if status_text=="可凑成" else "dark"),16)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP if wide else Control.MOUSE_FILTER_IGNORE
+	var art := InkTheme.panel_at(card,Rect2(12,16,x-24,card.custom_minimum_size.y-32),InkTheme.PAPER_WARM)
+	InkTheme.texture_at(art,Rect2(Vector2(5,5),art.size-Vector2(10,24)),BeastRig.spirit_art(rid)).name = "Spirit"
+	var mult := InkTheme.label_at(art,Rect2(art.size-Vector2(65,30),Vector2(62,27)),"×%.1f" % r.baseMult,16,InkTheme.AMBER_HI,"bold")
+	mult.add_theme_stylebox_override("normal",InkTheme.box(InkTheme.CINNABAR_DEEP,InkTheme.GILT,2,5,0,Color.BLACK,0,0))
+	if focus:
+		var rim := gilt_rim(art,Rect2(Vector2.ZERO,art.size))
+		rim.ready.connect(func():
+			if SaveManager.prefs.simple or not InkDepth.new().quality(SaveManager.prefs,true,SaveManager.test_depth_quality): return
+			var tw := rim.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			tw.tween_property(rim,"modulate:a",.32,.65)
+			tw.tween_property(rim,"modulate:a",1.,.65))
+	elif status_text == "可凑成":
+		var outline := gilt_rim(art,Rect2(Vector2.ZERO,art.size))
+		var style := outline.get_theme_stylebox("panel") as StyleBoxFlat
+		style.border_color = InkTheme.JADE_HI
+		style.shadow_color = Color("#32DE9870")
+	var title := str(r.name)
+	if wide and r.name != r.sealText: title += " · "+r.sealText
+	InkTheme.label_at(card,Rect2(x,4,w-x-130,34),title,24,InkTheme.AMBER_HI,"brush").horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if wide:
+		var seen: bool = rid in SaveManager.archive.get("seals",[])
+		InkTheme.label_at(card,Rect2(w-232,7,100,27),"✓ 已收录" if seen else "未逢",15,InkTheme.PAPER,"bold")
+	var tint := InkTheme.JADE_DEEP if status_text=="可凑成" else (InkTheme.AMBER_DEEP if "差一轴" in status_text else InkTheme.INK_WASH)
+	var badge := InkTheme.label_at(card,Rect2(w-125,7,112,28),status_text,14,InkTheme.IVORY,"bold")
+	badge.add_theme_stylebox_override("normal",InkTheme.box(tint,InkTheme.GILT,2,6,0,Color.BLACK,0,0))
+	var stride := (w-x+8.)/3.
+	var side := 58. if wide else 46.
+	for i in 3:
+		var options: Array = r.requiredPartIds[ShanhaiEvaluator.CORE_AXES[i]]
+		var start := x+i*stride
+		if i: InkTheme.label_at(card,Rect2(start-20,47,20,38),"+",22,InkTheme.AMBER_HI,"bold")
+		start += (stride-20.-(side+4.)*options.size()+4.)*.5
+		for pid in options:
+			_ingredient(card,pid,owned_parts.has(pid),Vector2(start,40),side)
+			start += side+4.
+	var desc := InkTheme.label_at(card,Rect2(x,side+61,w-x-12,46),"",15 if wide else 14,InkTheme.PAPER,"sans")
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	desc.text = r.get("description",r.get("hint",""))
+	return card
 
 static func recipe_line(rid: String, owned: Dictionary, px: int) -> HFlowContainer:
 	var row := HFlowContainer.new()
@@ -147,13 +249,7 @@ func _populate_list() -> void:
 		var rows := recipe_rows(_return_payload)
 		for row in rows:
 			var rid: String = row.id
-			var r: Dictionary = DataDB.recipes[rid]
-			var seen: bool = SaveManager.archive.get("seals", []).has(rid)
-			var btn := Button.new()
-			btn.text = "%s「%s」  %s　%s" % [r.name, r.sealText, ("✓ 已收录" if seen else "未逢"), row.status]
-			btn.custom_minimum_size = Vector2(690, 72)
-			var style := "primary" if row.focus else ("secondary" if row.rank == 3 or seen else ("accent" if row.rank == 2 else "ghost"))
-			InkTheme.style_button(btn, style, 22)
+			var btn := recipe_card(rid,_return_payload.get("owned_parts",{}),row.focus,row.status,true)
 			btn.pressed.connect(_show_spirit.bind(rid))
 			list_box.add_child(btn)
 			if rid == rows[0].id:

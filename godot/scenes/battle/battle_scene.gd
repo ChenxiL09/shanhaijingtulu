@@ -24,6 +24,7 @@ var _pointer_inside := true
 var journey: Dictionary = {}
 var state: Dictionary = {}
 var preview: Dictionary = {}
+var turn_start: Dictionary
 
 var stage: InkStage
 var cam_rig: CameraRig
@@ -64,6 +65,10 @@ var intent_main_lbl: Label
 var intent_sub_lbl: Label
 var clash_tooltip: ClashTooltip
 var recipe_hint: Button
+var _hint_rim: Panel
+var _hint_part: TextureRect
+var _hint_spirit: TextureRect
+var _hint_result: Label
 var _near_recipes: Array = []
 var atk_badge: PanelContainer
 var atk_val_lbl: Label
@@ -100,6 +105,8 @@ func _ready() -> void:
 		journey = ShanhaiJourney.create_journey({"mode": "sandbox", "seed": 143, "machineId": "bronze"})
 		state = journey["battle"]
 
+	var restored := JourneyScene._ensure_act_reels(journey)
+	turn_start = payload.get("turn_start",state).duplicate(true)
 	_build_stage_world()
 	_build_ui_layer()
 	slot_machine.depth_quality_changed.connect(attack_btn.set_depth_quality)
@@ -148,18 +155,20 @@ func _ready() -> void:
 	AudioDirector.set_music("boss" if erank == "boss" else "battle", act, eid)
 
 	_refresh_all(state)
-	if eid in BossDrama.BOSS_RULE_TAGS and state.turn == 1 and state.phase == "initial" and not payload.get("skip_intro",false):
-		_opening(eid)
+	if (eid in BossDrama.BOSS_RULE_TAGS or payload.get("debug_intro",false)) and state.turn == 1 and state.phase == "initial" and not payload.get("skip_intro",false):
+		await _opening(eid)
+	if restored: JourneyScene._show_expand_notice(ui_layer,restored,true)
 
 func _opening(eid: String) -> void:
 	var speed := maxf(.5,float(SaveManager.prefs.speed))
 	var quick := boss_fx.is_quick(speed)
+	var skip_only_simple := bool(SaveManager.prefs.get("simple",false)) or not vfx.quality
 	var timing: Dictionary = DataDB.depth_visuals.get("bossIntro",{})
 	var duration := minf(.5,timing.get("quick",.42)) if quick else float(timing.get("verse",1.65))/speed
-	if not quick and eid == "xingtian": slot_machine.set_axis_damaged(0,false,false)
+	if not skip_only_simple and eid == "xingtian": slot_machine.set_axis_damaged(0,false,false)
 	boss_drama.show_boss(eid,false,duration)
 	await boss_drama.finished
-	await boss_fx.play_intro(eid,state,boss_drama.skipped or quick)
+	await boss_fx.play_intro(eid,state,skip_only_simple)
 
 func _request_depth_settings() -> void:
 	if director.busy:
@@ -214,7 +223,7 @@ func _on_view_changed(yaw: float, pitch: float, pan: Vector2) -> void:
 
 func _process(dt: float) -> void:
 	if recipe_hint.visible:
-		recipe_hint.modulate.a = 1. if SaveManager.prefs.simple or not vfx.quality else .9+.1*sin(cam_rig.time_sec*3.)
+		_hint_rim.modulate.a = 1. if SaveManager.prefs.simple or not vfx.quality else .68+.32*sin(cam_rig.time_sec*4.)
 	if not depth_features: return
 	if _depth_level > 0 and not SaveManager.prefs.simple:
 		var pointer := Vector2.ZERO
@@ -368,13 +377,7 @@ func _build_ui_layer() -> void:
 	slot_machine.guide_requested.connect(_open_recipe_guide)
 	slot_machine.machine_info_requested.connect(_open_machine_info)
 	ui_layer.add_child(slot_machine)
-	recipe_hint = Button.new()
-	recipe_hint.position = slot_machine.position + Vector2(1160, 5)
-	recipe_hint.size = Vector2(462, 38)
-	InkTheme.style_button(recipe_hint,"secondary",16)
-	recipe_hint.pressed.connect(_open_recipe_guide)
-	recipe_hint.hide()
-	ui_layer.add_child(recipe_hint)
+	_build_recipe_hint()
 
 	# Band 4: Left Piles & Undo | Center HandFan | Right Attack CTA Dock
 	var piles := VBoxContainer.new()
@@ -400,6 +403,9 @@ func _build_ui_layer() -> void:
 	hand_fan.card_play_requested.connect(_on_card_play)
 	hand_fan.arm_changed.connect(func(armed: bool, legal: Array): slot_machine.set_card_target_mode(armed, legal))
 	ui_layer.add_child(hand_fan)
+	slot_machine.can_preview = func():
+		return hand_fan._drag_idx < 0 and not hand_fan._popup_active and not director.busy \
+			and not (boss_drama.visible or boss_fx.visible or settings_panel.visible or _modal_root)
 
 	estimate_lbl = InkTheme.label_at(ui_layer,Rect2(1630,800,268,37),"",21,InkTheme.IVORY,"bold",3)
 	attack_btn = WarSealButton.new()
@@ -407,6 +413,36 @@ func _build_ui_layer() -> void:
 	attack_btn.size = Vector2(224,224)
 	attack_btn.pressed.connect(_on_attack)
 	ui_layer.add_child(attack_btn)
+
+func _build_recipe_hint() -> void:
+	recipe_hint = Button.new()
+	recipe_hint.position = slot_machine.position + Vector2(1238,-9)
+	recipe_hint.size = Vector2(378,56)
+	recipe_hint.z_index = 5
+	InkTheme.style_button(recipe_hint,"primary",17)
+	var base := InkTheme.panel_at(recipe_hint,Rect2(1,4,376,55),Color("#431913"))
+	base.show_behind_parent = true
+	recipe_hint.add_theme_font_override("font",InkTheme.font_sans_bold())
+	for mode in ["normal","hover","pressed"]:
+		var skin := recipe_hint.get_theme_stylebox(mode)
+		skin.content_margin_left = 82
+		skin.content_margin_right = 60
+		skin.content_margin_top = 3
+		skin.content_margin_bottom = 25
+		recipe_hint.add_theme_color_override("font_color" if mode=="normal" else "font_"+mode+"_color",Color("#FFE09A"))
+	var paper := InkTheme.panel_at(recipe_hint,Rect2(8,6,44,44),InkTheme.PAPER_WARM)
+	_hint_part = InkTheme.texture_at(paper,Rect2(1,1,42,42),null)
+	InkTheme.label_at(recipe_hint,Rect2(53,5,32,44),"→",26,InkTheme.AMBER_HI,"bold",2)
+	_hint_result = InkTheme.label_at(recipe_hint,Rect2(82,27,236,23),"",14,InkTheme.IVORY,"bold",2)
+	var coin := CodexScene.gilt_rim(recipe_hint,Rect2(323,5,46,46),23)
+	var disc := coin.get_theme_stylebox("panel") as StyleBoxFlat
+	disc.draw_center = true
+	disc.bg_color = InkTheme.PAPER_WARM
+	_hint_spirit = InkTheme.texture_at(coin,Rect2(1,1,44,44),null)
+	_hint_rim = CodexScene.gilt_rim(recipe_hint,Rect2(Vector2.ZERO,recipe_hint.size))
+	recipe_hint.pressed.connect(_open_recipe_guide)
+	recipe_hint.hide()
+	ui_layer.add_child(recipe_hint)
 
 func _tool(row: HBoxContainer, txt: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -544,7 +580,14 @@ func _refresh_all(st: Dictionary) -> void:
 	if recipe_hint.visible:
 		var first: Dictionary = _near_recipes[0]
 		var extra := " (+%d)" % (_near_recipes.size()-1) if _near_recipes.size() > 1 else ""
-		recipe_hint.text = "听牌：差【%s轴·%s】成真灵「%s」%s" % [DataDB.axis_names[first.missingAxis], first.missingPartNames[0], first.name, extra]
+		recipe_hint.text = "听牌  差【%s轴·%s】" % [DataDB.axis_names[first.missingAxis],first.missingPartNames[0]]
+		_hint_result.text = "成真灵「%s」%s" % [first.name,extra]
+		_hint_part.texture = DataDB.part_texture(first.missingPartId)
+		_hint_spirit.texture = BeastRig.spirit_art(first.recipeId)
+		var lines := PackedStringArray()
+		for hit in _near_recipes:
+			lines.append("%s轴 · %s  →  %s" % [DataDB.axis_names[hit.missingAxis]," / ".join(hit.missingPartNames),hit.name])
+		recipe_hint.tooltip_text = "\n".join(lines)
 
 	# Center kinetic scoring badges
 	if not preview.is_empty():
@@ -645,6 +688,8 @@ func _on_attack() -> void:
 
 func _on_playback_finished(st: Dictionary) -> void:
 	state = st
+	if state.turn != turn_start.turn:
+		turn_start = state.duplicate(true)
 	if state.get("pendingSpecies", null) != null:
 		_open_promote_modal()
 		return
@@ -751,6 +796,7 @@ static func near_recipes(st: Dictionary) -> Array:
 			if not reel.unlocked or reel.brokenTurns > 0: continue
 			var accepted: Array = recipe.requiredPartIds[reel.axis]
 			var names: Array[String] = []
+			var ids: Array[String] = []
 			var candidate := trio.duplicate()
 			candidate[i] = reel.duplicate()
 			for j in reel.slots.size():
@@ -760,10 +806,12 @@ static func near_recipes(st: Dictionary) -> Array:
 				if slot.partId not in accepted and part.get("parentId","") not in accepted: continue
 				# Validate the other two axes and the single wild allowance in the evaluator.
 				candidate[i].currentIndex = j
-				if ShanhaiEvaluator.matches_recipe(candidate, rid) and part.name not in names:
+				if ShanhaiEvaluator.matches_recipe(candidate, rid) and slot.partId not in ids:
 					names.append(part.name)
-			if not names.is_empty():
-				hits.append({"recipeId":rid, "name":recipe.name, "missingAxis":reel.axis, "missingPartNames":names})
+					ids.append(slot.partId)
+			if ids:
+				hits.append({"recipeId":rid, "name":recipe.name, "missingAxis":reel.axis, "missingPartNames":names,
+					"missingPartId":ids[0], "missingPartIds":ids})
 				break
 	hits.sort_custom(func(a,b):
 		var diff := float(DataDB.recipes[a.recipeId].baseMult) - float(DataDB.recipes[b.recipeId].baseMult)
@@ -772,45 +820,22 @@ static func near_recipes(st: Dictionary) -> Array:
 	return hits
 
 func _recipe_payload() -> Dictionary:
-	var owned := {}
-	for reel in state.reels:
-		if not reel.unlocked: continue
-		for slot in reel.slots:
-			if slot.get("tempDisabledTurns",0) > 0: continue
-			owned[slot.partId] = true
-			var parent := str(DataDB.parts[slot.partId].get("parentId",""))
-			if parent != "": owned[parent] = true
-	return {"owned_parts":owned, "focus_recipe":_near_recipes[0].recipeId if _near_recipes else ""}
+	return {"owned_parts":CodexScene.owned_parts(state.reels), "focus_recipe":_near_recipes[0].recipeId if _near_recipes else ""}
 
 func _open_recipe_guide() -> void:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(880, 500)
+	scroll.custom_minimum_size = Vector2(980, 552)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
 	var payload := _recipe_payload()
 	for row in CodexScene.recipe_rows(payload):
-		var rid: String = row.id
-		var r: Dictionary = DataDB.recipes[rid]
-		var box := PanelContainer.new()
-		box.custom_minimum_size = Vector2(420, 82)
-		box.add_theme_stylebox_override("panel", InkTheme.box(Color("#195449") if row.focus else Color("#232934"), InkTheme.BRONZE, 2, 10, 0, Color.TRANSPARENT, 12, 8))
-		var v := VBoxContainer.new()
-		var n := Label.new()
-		n.text = r.name + "　" + row.status
-		InkTheme.apply_label(n, 22, InkTheme.AMBER_HI, "serif")
-		v.add_child(n)
-		v.add_child(CodexScene.recipe_line(rid, payload.owned_parts, 15))
-		var d := Label.new()
-		d.text = str(r.get("description", r.get("hint", "")))
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		InkTheme.apply_label(d, 15, InkTheme.PAPER_WARM, "sans")
-		v.add_child(d)
-		box.add_child(v)
-		grid.add_child(box)
+		grid.add_child(CodexScene.recipe_card(row.id,payload.owned_parts,row.focus,row.status))
 	scroll.add_child(grid)
-	_open_modal("古方 · 十大真灵", scroll, 940, 620)
+	_open_modal("古方 · 十大真灵", scroll, 1040, 684)
 
 func _open_machine_info() -> void:
 	var mid := str(state.get("machineId", "bronze"))
@@ -852,6 +877,7 @@ func _open_codex_overlay() -> void:
 	var payload := _recipe_payload()
 	payload.return_scene = "res://scenes/battle/battle_scene.tscn"
 	payload.skip_intro = true
+	payload.turn_start = turn_start
 	if journey.is_empty(): payload.battle = state
 	else: payload.journey = journey
 	SceneRouter.goto_scene("res://scenes/ui/codex_scene.tscn", payload)
@@ -882,6 +908,14 @@ func _open_promote_modal() -> void:
 	body.add_child(row)
 	_open_modal("造化新种 · 赐名授赋", body, 740, 340)
 
+func claim_rewards() -> void:
+	journey["wins"] = int(journey.get("wins", 0)) + 1
+	journey["rewards"] = ShanhaiJourney.roll_rewards(journey)
+	journey["scene"] = "reward"
+	SaveManager.current_run = journey
+	SaveManager.save_all()
+	SceneRouter.goto_scene("res://scenes/journey/journey_scene.tscn", {"journey": journey})
+
 func _open_result_modal(won: bool) -> void:
 	var body := VBoxContainer.new()
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -905,14 +939,7 @@ func _open_result_modal(won: bool) -> void:
 		var rew_b := Button.new()
 		rew_b.text = "领取战利品 · 续行游历"
 		InkTheme.style_button(rew_b, "primary", 24)
-		rew_b.pressed.connect(func():
-			journey["wins"] = int(journey.get("wins", 0)) + 1
-			journey["rewards"] = ShanhaiJourney.roll_rewards(journey)
-			journey["scene"] = "reward"
-			SaveManager.current_run = journey
-			SaveManager.save_all()
-			SceneRouter.goto_scene("res://scenes/journey/journey_scene.tscn", {"journey": journey})
-		)
+		rew_b.pressed.connect(claim_rewards)
 		btns.add_child(rew_b)
 	else:
 		var retry_b := Button.new()

@@ -6,6 +6,8 @@ const PAGE := Color("#F2E5C8")
 const INK := InkTheme.INK_CORE
 const RED := InkTheme.CINNABAR_DEEP
 const JADE := InkTheme.JADE_DEEP
+const AXES := ["head","body","tail","wing","aura"]
+const EXPANSIONS := {"wing":"第 4 轴 · 翼轴", "aura":"第 5 轴 · 象轴"}
 var journey: Dictionary = {}
 var stage: InkStage
 var ui_root: Control
@@ -13,6 +15,9 @@ var _quality: int
 var _busy := false
 var _home: Button
 var _info: Panel
+var _inventory: ColorRect
+var _deck_button: Button
+var _parts_button: Button
 
 func _ready() -> void:
 	add_child(InkTheme.make_world_environment())
@@ -41,10 +46,13 @@ func _ready() -> void:
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(ui_root)
 
+	var restored := _ensure_act_reels(journey)
 	_render_current()
+	if restored: _show_expand_notice(ui_root,restored,true)
 
 func _render_current() -> void:
 	_busy = false
+	_close_inventory()
 	_hide_info()
 	_quality = InkDepth.new().quality(SaveManager.prefs,true,SaveManager.test_depth_quality)
 	for c in ui_root.get_children():
@@ -76,9 +84,17 @@ func _render_current() -> void:
 	stat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	InkTheme.apply_label(stat_lbl, 22, InkTheme.PAPER, "serif")
 	row.add_child(stat_lbl)
-	if sc=="reward":
-		InkTheme.texture_at(hdr,Rect2(1449,9,58,58),DataDB.item_texture("scroll"))
-		InkTheme.label_at(hdr,Rect2(1510,8,150,60),"牌库 · %d" % b_state.deck.size(),22,InkTheme.AMBER_HI)
+	var grouped := _equipped_slots()
+	var count := 0
+	for slots in grouped.values(): count += slots.size()
+	_deck_button = _action(row,Rect2(),"牌库 · %d" % b_state.deck.size(),_open_deck_modal,"dark",20)
+	_deck_button.icon = DataDB.item_texture("scroll")
+	_parts_button = _action(row,Rect2(),"兽骨 · %d" % count,_open_parts_modal,"dark",20)
+	_parts_button.icon = DataDB.part_texture("bone")
+	for button in [_deck_button,_parts_button]:
+		button.custom_minimum_size = Vector2(168,50)
+		button.add_theme_constant_override("icon_max_width",38)
+		button.add_theme_color_override("font_color",InkTheme.AMBER_HI)
 
 	_home = Button.new()
 	_home.text = "返回主屏"
@@ -95,6 +111,111 @@ func _render_current() -> void:
 		"rest": _render_rest()
 		"ending": _render_ending()
 		_: _render_map()
+
+func _equipped_slots() -> Dictionary:
+	var grouped := {}
+	for reel in journey.battle.reels:
+		if reel.unlocked:
+			grouped[reel.axis] = reel.slots.filter(func(s): return s.get("tempDisabledTurns",0) <= 0)
+	return grouped
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _inventory and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_inventory()
+
+func _close_inventory() -> void:
+	if not _inventory: return
+	_inventory.hide()
+	_inventory.queue_free()
+	_inventory = null
+
+func _inventory_frame(title: String, extent: Vector2) -> Panel:
+	_close_inventory()
+	_hide_info()
+	_inventory = ColorRect.new()
+	_inventory.color = Color("#0D1719A8")
+	_inventory.z_index = 60
+	_inventory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_inventory.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_close_inventory())
+	ui_root.add_child(_inventory)
+	var frame := InkTheme.panel_at(_inventory,Rect2((Vector2(1920,1080)-extent)*.5,extent))
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	InkTheme.panel_at(frame,Rect2(9,86,extent.x-18,extent.y-95),PAGE)
+	InkTheme.texture_at(frame,Rect2(24,15,56,56),InkTheme.fitting(2))
+	InkTheme.label_at(frame,Rect2(93,8,396,68),title,36,InkTheme.AMBER_HI,"brush",3).horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_action(frame,Rect2(extent.x-136,19,106,48),"关闭",_close_inventory,"dark",19)
+	return frame
+
+func _inventory_list(frame: Panel) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(30,103)
+	scroll.size = frame.size-Vector2(60,133)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	list.add_theme_constant_override("separation",12)
+	scroll.add_child(list)
+	return list
+
+func _inventory_grid(list: VBoxContainer, columns: int, gap: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation",gap)
+	grid.add_theme_constant_override("v_separation",18)
+	list.add_child(grid)
+	return grid
+
+func _open_deck_modal() -> void:
+	if _busy: return
+	var deck: Array = journey.battle.deck
+	var frame := _inventory_frame("当前牌库 · %d 张" % deck.size(),Vector2(1420,820))
+	var list := _inventory_list(frame)
+	list.add_spacer(false).custom_minimum_size.y = 4
+	var grid := _inventory_grid(list,5,48)
+	var counts := {"starter":0,"common":0,"rare":0,"special":0}
+	var upgrades := 0
+	for id in deck:
+		counts[DataDB.cards[id].rarity] += 1
+		if DataDB.upgrade_card_id(id) != id: upgrades += 1
+		var card := InkCardWidget.new()
+		card.size = Vector2(185,259)
+		card.setup(id,{"quality":_quality})
+		grid.add_child(card)
+	var summary := "初始 %d　普通 %d　稀有 %d　特殊 %d　　可淬炼 %d 张" % [counts.starter,counts.common,counts.rare,counts.special,upgrades]
+	InkTheme.label_at(frame,Rect2(400,14,825,58),summary,21,InkTheme.IVORY)
+
+func _open_parts_modal(recipes := false) -> void:
+	if _busy: return
+	var frame := _inventory_frame("当前异兽部位（兽骨）",Vector2(1520,860))
+	_action(frame,Rect2(551,17,318,52),"已装兽骨（按轴分组）",_open_parts_modal,"dark" if recipes else "accent",21)
+	_action(frame,Rect2(887,17,260,52),"真灵配方速览",_open_parts_modal.bind(true),"accent" if recipes else "dark",21)
+	var list := _inventory_list(frame)
+	if recipes:
+		var payload := {"owned_parts":CodexScene.owned_parts(journey.battle.reels)}
+		var grid := _inventory_grid(list,2,24)
+		for row in CodexScene.recipe_rows(payload):
+			var card := CodexScene.recipe_card(row.id,payload.owned_parts,row.focus,row.status,true)
+			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grid.add_child(card)
+		return
+	var grouped := _equipped_slots()
+	for axis in AXES:
+		var slots: Array = grouped.get(axis,[])
+		var opened := grouped.has(axis)
+		var label := Label.new()
+		label.text = "%s轴（%d 枚）" % [DataDB.axis_names[axis],slots.size()] if opened else "%s轴 · 尚未启封　　前往造物坛或击败卷主启封" % DataDB.axis_names[axis]
+		InkTheme.apply_label(label,25,JADE if opened else Color("#756E62"),"serif")
+		list.add_child(label)
+		if not slots: continue
+		var grid := _inventory_grid(list,6,16)
+		for slot in slots:
+			var tile := InkPartTile.new()
+			tile.setup(slot.partId,{"slot":slot,"axis":axis,"compact":true,"detail":true,"interactive":false,"quality":_quality})
+			grid.add_child(tile)
 
 func _make_scroll_panel(w: float = 1520.0, h: float = 760.0) -> VBoxContainer:
 	var pc := PanelContainer.new()
@@ -373,7 +494,7 @@ func _show_info(hit: Button, nd: Dictionary, tex: Texture2D, label: String) -> v
 		desc = {
 			"rest":"吐纳恢复最大气血的 40%%。\n本次可恢复 %d 点气血。" % (_rest_after()-hp),
 			"forge":"选择一张灵牌淬炼，预览强化后的费用与效果。也可直接离炉。",
-			"altar":"启封已有的封印轴，或祈灵疗愈。\n气血 %d → %d" % [hp,mini(hp+24,cap)],
+			"altar":"提前启封翼轴、象轴，或祈灵疗愈。\n气血 %d → %d" % [hp,mini(hp+24,cap)],
 			"event":"取铜符换取贝币，或饮下琥珀灵酿，提高气血上限。",
 			"market":"山精灵芝 30 贝，秘传残卷 40 贝。\n持有 %d 贝币。" % journey.gold
 		}[k]
@@ -404,26 +525,26 @@ func _node_glyph(k: String) -> String:
 		"rest": return "休"
 	return "●"
 
+static func start_battle(run: Dictionary, eid: String) -> void:
+	var prev: Dictionary = run.battle
+	var config := {
+		"seed": int(run.initialSeed) + int(run.step) * 77 + int(run.act) * 1009,
+		"enemyId": eid, "campaign": true,
+	}
+	for key in ["machineId","deck","reels","relics","hp","maxHp","bonusMult"]:
+		if prev.has(key): config[key] = prev[key]
+	run.battle = ShanhaiSetup.create_battle(config)
+	if run.has("debug_resources"):
+		run.battle.merge(run.debug_resources,true)
+		run.erase("debug_resources")
+	run.scene = "battle"
+
 func _enter_node(idx: int) -> void:
 	if idx!=int(journey.step) or journey.scene!="map": return
 	var nd: Dictionary = journey["map"][idx]
 	var k := str(nd["kind"])
 	if k in ["battle", "elite", "boss"]:
-		var b_prev: Dictionary = journey["battle"]
-		var eid := str(nd.get("enemyId", "xingxing"))
-		var nb := ShanhaiSetup.create_battle({
-			"seed": int(journey["initialSeed"]) + idx * 77 + int(journey["act"]) * 1009,
-			"enemyId": eid,
-			"machineId": str(b_prev.get("machineId", "bronze")),
-			"deck": b_prev.get("deck", DataDB.initial_deck).duplicate(),
-			"reels": b_prev.get("reels", []).duplicate(true),
-			"relics": b_prev.get("relics", []).duplicate(),
-			"hp": int(b_prev.get("hp", 80)),
-			"maxHp": int(b_prev.get("maxHp", 80)),
-			"campaign": true,
-		})
-		journey["battle"] = nb
-		journey["scene"] = "battle"
+		start_battle(journey,str(nd.get("enemyId", "xingxing")))
 		SaveManager.current_run = journey
 		SaveManager.save_all()
 		SceneRouter.goto_scene("res://scenes/battle/battle_scene.tscn", {"journey": journey})
@@ -433,7 +554,70 @@ func _enter_node(idx: int) -> void:
 		SaveManager.save_all()
 		_render_current()
 
-func _finish_step() -> void:
+func _has_axis(axis: String) -> bool:
+	return journey.battle.reels.any(func(r): return r.axis == axis and r.unlocked)
+
+static func _enable_axis(reels: Array, axis: String) -> bool:
+	var index := AXES.find(axis)
+	if index < 0: return false
+	var changed := false
+	for pos in index+1:
+		var key: String = AXES[pos]
+		var i := reels.find_custom(func(r): return r.axis == key)
+		if i < 0:
+			reels.insert(pos,ShanhaiSetup.start_reel(key,DataDB.initial_slots[key].duplicate()))
+			changed = true
+		elif i != pos:
+			reels.insert(pos,reels.pop_at(i))
+			changed = true
+		if not reels[pos].get("unlocked",false):
+			reels[pos].unlocked = true
+			changed = true
+	return changed
+
+func _unlock_axis(axis: String) -> bool:
+	if not _enable_axis(journey.battle.reels,axis): return false
+	SaveManager.current_run = journey
+	return true
+
+# Continue can load a battle directly. Repair its undo snapshot too, so undo cannot remove the axes.
+static func _ensure_act_reels(run: Dictionary) -> Array[String]:
+	var added: Array[String] = []
+	if run.get("mode") != "campaign": return added
+	var battle: Dictionary = run.battle
+	var repaired_undo := false
+	for axis in EXPANSIONS:
+		if int(run.get("act",1)) < (2 if axis=="wing" else 3): continue
+		if _enable_axis(battle.reels,axis): added.append(axis)
+		if battle.get("undo") is Dictionary and battle.undo.has("reels"):
+			if _enable_axis(battle.undo.reels,axis): repaired_undo = true
+	if added or repaired_undo:
+		SaveManager.current_run = run
+		SaveManager.save_all()
+	return added
+
+static func _show_expand_notice(parent: Node, axes: Array, restored := false) -> void:
+	if parent.has_node("ExpandNotice"): parent.get_node("ExpandNotice").free()
+	var banner := InkTheme.panel_at(parent,Rect2(514,122,892,104),JADE if restored else RED)
+	banner.name = "ExpandNotice"
+	banner.z_index = 42
+	var labels := PackedStringArray()
+	for axis in axes: labels.append(EXPANSIONS[axis])
+	var title := ("已补启当前卷次的" if restored else "造化轮扩轴 · 启封") + " / ".join(labels)
+	InkTheme.label_at(banner,Rect2(16,5,860,43),title,28,InkTheme.AMBER_HI,"brush",2)
+	var x := 446.-axes.size()*108.
+	for axis in axes:
+		for pid in DataDB.initial_slots[axis]:
+			InkTheme.texture_at(banner,Rect2(x,48,50,48),DataDB.part_texture(pid))
+			x += 54.
+	var tw := banner.create_tween()
+	if InkDepth.new().quality(SaveManager.prefs,true,SaveManager.test_depth_quality) and not SaveManager.prefs.simple:
+		tw.tween_property(banner,"position:y",105.,.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.)
+	tw.tween_property(banner,"modulate:a",0.,.25)
+	tw.tween_callback(banner.queue_free)
+
+func _finish_step(expansion := "") -> void:
 	var cur := int(journey.get("step", 0))
 	if cur < journey["map"].size():
 		journey["map"][cur]["cleared"] = true
@@ -447,11 +631,15 @@ func _finish_step() -> void:
 			journey["step"] = 0
 			journey["map"] = ShanhaiJourney.generate_act_map(int(journey["initialSeed"]), next_act)
 			journey["scene"] = "map"
+			if journey.mode == "campaign" and next_act in [2,3]:
+				var axis := "wing" if next_act == 2 else "aura"
+				if _unlock_axis(axis): expansion = axis
 	else:
 		journey["scene"] = "map"
 	SaveManager.current_run = journey
 	SaveManager.save_all()
 	_render_current()
+	if expansion: _show_expand_notice(ui_root,[expansion])
 
 func _card(p: Control, at: Vector2, id: String, interactive := true) -> InkCardWidget:
 	var card := InkCardWidget.new()
@@ -510,11 +698,13 @@ func _lock_choice(button: Button) -> void:
 	_busy = true
 	button.disabled = true
 	_home.disabled = true
+	_deck_button.disabled = true
+	_parts_button.disabled = true
 
 func _collect_card(id: String, card: InkCardWidget, go: Button) -> void:
 	if _busy or id not in journey.rewards.cards: return
 	_lock_choice(go)
-	await card.play_collect_fly(Vector2(1500,48))
+	await card.play_collect_fly(_deck_button.get_global_rect().get_center())
 	journey.battle.deck.append(id)
 	journey.rewards.cards = []
 	journey.rewards.chosenCard = id
@@ -531,7 +721,7 @@ func _collect_part(tile: InkPartTile, go: Button) -> void:
 	flash.modulate = Color(1.6,1.2,.72)
 	var tw := flash.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var duration := .34/maxf(1.,SaveManager.prefs.speed) if _moving() else .08
-	tw.tween_property(flash,"position",Vector2(73,48)-flash.pivot_offset,duration)
+	tw.tween_property(flash,"position",_parts_button.get_global_rect().get_center()-flash.pivot_offset,duration)
 	tw.tween_property(flash,"scale",Vector2(.4,.4),duration)
 	if _moving(): tw.tween_property(flash,"rotation",PI,duration)
 	await tw.finished
@@ -600,18 +790,15 @@ func _render_altar() -> void:
 	_landscape(p,"altar",340)
 	var b: Dictionary = journey.battle
 	var after := mini(b.maxHp,b.hp+24)
-	var sealed: Array = b.reels.filter(func(r): return not r.unlocked)
-	InkTheme.label_at(p,Rect2(0,444,1240,50),"五轴星宿 · 选择一项赐福" if sealed else "星辉入脉 · 祈灵疗愈",30,JADE,"brush")
-	var w := 1090./(sealed.size()+1)
-	for i in sealed.size():
-		var reel: Dictionary = sealed[i]
-		var text := "启封 · %s轴" % DataDB.axis_names[reel.axis]
-		_action(p,Rect2(75+i*w,530,w-10,100),text,func():
-			reel.unlocked = true
-			_finish_step()
-		,"accent",24)
-	var rect := Rect2(75+w*sealed.size(),530,w-10,100)
-	if sealed.is_empty(): rect = Rect2(345,530,550,100)
+	var axis := "wing" if not _has_axis("wing") else ("aura" if not _has_axis("aura") else "")
+	InkTheme.label_at(p,Rect2(0,444,1240,50),"五轴星宿 · 选择一项赐福" if axis else "星辉入脉 · 祈灵疗愈",30,JADE,"brush")
+	if axis:
+		_action(p,Rect2(75,530,535,100),"启封"+EXPANSIONS[axis],func():
+			if journey.scene == "altar" and _unlock_axis(axis): _finish_step(axis)
+		,"accent",26)
+		var benefit := "翼部" if axis == "wing" else "天象"
+		InkTheme.label_at(p,Rect2(75,637,535,40),"新增独立转轴，同时获得%s加成" % benefit,19,JADE)
+	var rect := Rect2(630,530,535,100) if axis else Rect2(345,530,550,100)
 	_action(p,rect,"祈灵疗愈 · +%d\n%s" % [after-b.hp,_hp_text(after,b.maxHp)],func():
 		b.hp = after
 		_finish_step()

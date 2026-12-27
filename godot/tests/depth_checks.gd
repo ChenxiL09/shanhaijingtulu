@@ -55,6 +55,7 @@ func _run() -> void:
 	var original := bs.state
 	bs.depth_features = 63
 	await _check_decisions(bs)
+	await _check_reel_details(bs)
 	await _check_widgets(bs)
 	await _check_assembly(bs)
 	bs._refresh_all(original)
@@ -66,6 +67,7 @@ func _run() -> void:
 	await _check_pilots()
 	await _check_m3()
 	await _check_m4()
+	await _check_debug()
 	await Shots.stop_audio()
 	print("DEPTH RESULT: %d checks, %d failures, max coordinate error %.6f px" % [_checks, _failures, _max_error])
 	get_tree().quit(0 if _failures == 0 else 1)
@@ -846,6 +848,11 @@ func _check_decisions(bs: BattleScene) -> void:
 	var frozen := JSON.stringify(st)
 	bs._refresh_all(st)
 	_check(bs.recipe_hint.visible and bs.recipe_hint.text.contains("尾轴·鱼尾") and bs._near_recipes[0].recipeId=="fuzhu","Near Fuzhu")
+	var first: Dictionary = bs._near_recipes[0]
+	_check(first.missingPartId=="fish" and first.missingPartIds==["fish"] and bs._hint_part.texture==DataDB.part_texture("fish"),"Live missing part portrait")
+	_check(bs._hint_spirit.texture==BeastRig.spirit_art(first.recipeId) and bs._hint_spirit.texture!=null and bs._hint_result.text.contains("夫诸"),"Target spirit portrait")
+	for control in [bs.intent_panel,bs.mult_badge,bs.slot_machine._marquee,bs.slot_machine._drums[-1].hit]:
+		_check(not bs.recipe_hint.get_global_rect().intersects(control.get_global_rect()),"Hint overlaps "+str(control.name))
 	var payload := bs._recipe_payload()
 	var rows := CodexScene.recipe_rows(payload)
 	_check(rows[0].id=="fuzhu" and rows[0].focus and payload.owned_parts.has("deer"),"Focused codex with parent IDs")
@@ -854,15 +861,48 @@ func _check_decisions(bs: BattleScene) -> void:
 	bs.recipe_hint.pressed.emit()
 	await get_tree().process_frame
 	_check(bs._modal_root != null and bs._modal_root.get_child(1).get_rect().end.y<1080,"Recipe guide")
+	var grid := bs._modal_root.find_children("*","GridContainer",true,false)[0] as GridContainer
+	_check(grid.columns==2 and grid.get_child_count()==10 and grid.get_child(0).name=="fuzhu","Guide focus and layout")
+	_check(grid.size.x<=grid.get_parent().size.x and grid.size.y>grid.get_parent().size.y,"Guide scroll axes")
+	for card in grid.get_children():
+		var recipe: Dictionary = DataDB.recipes[card.name]
+		var spirit := card.find_child("Spirit",true,false) as TextureRect
+		_check(spirit.texture!=null and spirit.texture==BeastRig.spirit_art(card.name),"Spirit art "+str(card.name))
+		var labels := card.find_children("*","Label",true,false)
+		_check(labels.any(func(l): return l.text==recipe.description) and labels.any(func(l): return l.text=="×%.1f" % recipe.baseMult),"Recipe effect and multiplier")
+		var right := spirit.get_global_rect().end.x
+		for axis in ShanhaiEvaluator.CORE_AXES:
+			for pid in recipe.requiredPartIds[axis]:
+				var frame := card.get_node(pid) as Panel
+				var icon := frame.get_child(0) as TextureRect
+				var owned: bool = payload.owned_parts.has(pid)
+				_check(icon.texture!=null and icon.texture==DataDB.part_texture(pid) and DataDB.parts[pid].name in frame.tooltip_text,"Ingredient "+pid)
+				_check((icon.modulate.a==1.)==owned and frame.find_children("*","Label",true,false).any(func(l): return l.text=="✓")==owned,"Ingredient highlight "+pid)
+				_check(frame.get_global_rect().position.x>=right and card.get_global_rect().encloses(frame.get_global_rect()),"Overlapping ingredient "+pid)
+				right = frame.get_global_rect().end.x
 	bs._close_modal()
 	var probe := st.duplicate(true)
 	probe.reels[0].slots[0].partId = "marsh"
 	probe.reels[2].slots[1].partId = "koi"
-	_check(BattleScene.near_recipes(probe)[0].recipeId=="fuzhu","Evolved head and tail inherit recipe")
+	var evolved: Dictionary = BattleScene.near_recipes(probe)[0]
+	_check(evolved.recipeId=="fuzhu" and evolved.missingPartId=="koi" and evolved.missingPartIds==["koi"],"Evolved head and tail inherit recipe")
 	probe.reels[2].slots[1].tempDisabledTurns = 1
 	_check(BattleScene.near_recipes(probe).is_empty(),"Sealed target")
 	probe.reels[2].slots.remove_at(1)
 	_check(BattleScene.near_recipes(probe).is_empty(),"Absent target")
+	probe = st.duplicate(true)
+	probe.reels[0].slots[0].partId = "snake"
+	probe.reels[1].slots[1].partId = "dragon"
+	probe.reels[2] = ShanhaiSetup.start_reel("tail",["claw","fish","thunderTail","fish"])
+	probe.reels[1].currentIndex = 1
+	var options: Dictionary = BattleScene.near_recipes(probe)[0]
+	_check(options.recipeId=="yinglong" and options.missingPartId=="fish" and options.missingPartIds==["fish","thunderTail"],"Missing alternatives or duplicate IDs")
+	probe.reels[1].currentIndex = 0
+	probe.reels[2].currentIndex = 1
+	bs._refresh_all(probe)
+	_check(bs._near_recipes.size()==3 and "(+2)" in bs._hint_result.text,"Three near recipes")
+	for hit in bs._near_recipes:
+		_check(hit.name in bs.recipe_hint.tooltip_text and hit.missingPartNames[0] in bs.recipe_hint.tooltip_text,"Incomplete near-recipe tooltip")
 	probe = st.duplicate(true)
 	probe.reels[0].slots[0].partId = "tiger"
 	probe.reels[0].tempWildThisTurn = true
@@ -877,6 +917,50 @@ func _check_decisions(bs: BattleScene) -> void:
 	var cycle: Dictionary = Shots._lineup(["fox","serpent","bone"],1).battle
 	_check(SynthChoreographer.formation_trace(pure,ShanhaiEvaluator.evaluate_formation(pure)).contains("走兽"),"Pure genus trace")
 	_check(SynthChoreographer.formation_trace(cycle,ShanhaiEvaluator.evaluate_formation(cycle)).contains("木 → 火 → 土"),"Generating cycle trace")
+
+func _check_reel_details(bs: BattleScene) -> void:
+	for pid in DataDB.parts:
+		var part: Dictionary = DataDB.parts[pid]
+		var effect := InkPartTile.short_effect(part)
+		var plain: bool = part.description=="高额基础攻防，无额外词条。" and part.addMult==0
+		_check(effect.is_empty()==plain and effect.length()<=10 and "。" not in effect,"Missing or long tag "+pid+" "+effect)
+		_check(InkTheme.font_sans_bold().get_string_size(effect,0,-1,12).x<=121,"Five-axis tag overflow "+pid)
+	_check("回6气运" in InkPartTile.short_effect(DataDB.parts.phoenix) and InkPartTile.short_effect(DataDB.parts.fox)=="抽1牌","Healing and draw tags")
+	_check(InkPartTile.short_effect(DataDB.parts.fish)=="+0.3倍" and InkPartTile.short_effect(DataDB.parts.tiger)=="","Multiplier and plain tags")
+	var st: Dictionary = Shots._near_fuzhu().battle
+	var slot: Dictionary = st.reels[2].slots[0]
+	slot.merge({"partId":"phoenix","permAttackBonus":42,"permShieldBonus":178,"enchant":"crimson_gold","extraEnchant":"soul_jade"},true)
+	bs._refresh_all(st)
+	await get_tree().process_frame
+	var m := bs.slot_machine
+	var d := m._drums[2]
+	var tip := m._detail
+	d.hit.mouse_entered.emit()
+	m._step_hover(.21)
+	_check(not tip.visible,"Early reel hover")
+	m._step_hover(.02)
+	_check(tip.visible and tip.mouse_filter==Control.MOUSE_FILTER_IGNORE and tip.part_id=="phoenix" and tip.opts.slot==slot,"Full nonblocking reel detail")
+	var body := "".join(tip._description)
+	_check(DataDB.parts.phoenix.description in body and "赤金漆" in body and "镇魂玉" in body and "…" not in body,"Truncated detail text")
+	_check(Rect2(0,0,1920,444).encloses(tip.get_global_rect()) and not tip.get_global_rect().intersects(bs.mult_badge.get_global_rect()),"Detail outside safe area")
+	d.hit.mouse_exited.emit()
+	_check(not tip.visible,"Hover dismissal")
+	d.hit.mouse_entered.emit()
+	bs.hand_fan._drag_idx = 0
+	m._step_hover(.3)
+	_check(not tip.visible,"Drag blocks detail")
+	bs.hand_fan._drag_idx = -1
+	m.sweep_veil(1.,false)
+	m._step_hover(.3)
+	_check(not tip.visible,"Blind leaked detail")
+	m.sweep_veil(0.,false)
+	m._step_hover(.3)
+	m.play_spin_anim([2],-1,1.)
+	_check(not tip.visible,"Spin did not immediately hide detail")
+	m._step_hover(.3)
+	_check(not tip.visible,"Spinning reel leaked detail")
+	m._step_spin(1.)
+	d.hit.mouse_exited.emit()
 
 func _check_widgets(bs: BattleScene) -> void:
 	var fan := bs.hand_fan
@@ -1045,9 +1129,12 @@ func _check_m3() -> void:
 	var dismissed := [0]
 	drama.finished.connect(func(): dismissed[0] += 1)
 	_check(drama.visible and not machine._drums[0].damaged,"Head broken before arrival")
+	_check(fx.get_parent()==bs.ui_layer and fx.z_index==48 and fx.z_index>machine.z_index and drama.layer>bs.ui_layer.layer,"Foreground layer order")
 	get_viewport().push_input(space,true)
-	_check(dismissed[0]==1 and not drama.visible and not fx.visible and fx._skipped and machine._drums[0].damaged,"Verse skip did not commit the head")
+	_check(dismissed[0]==1 and not drama.visible and fx.visible and not fx._quick and not machine._drums[0].damaged,"Verse skip swallowed leap")
 	_check(not bs.director.busy and bs.state.phase=="initial" and not machine._dragging,"Space leaked to the lever")
+	get_viewport().push_input(click,true)
+	_check(fx._skipped and not fx.visible and bs.enemy.visible and machine.body_doubled() and not machine._dragging,"Second click did not settle leap")
 	var bosses := DataDB.enemies.keys().filter(func(id): return DataDB.enemies[id].rank=="boss")
 	_check(bosses.size()==7,"Boss verse coverage changed")
 	for id in bosses:
@@ -1072,7 +1159,16 @@ func _check_m3() -> void:
 		SaveManager.prefs.speed = 1. if fast else 4.
 		bs._opening("xingtian")
 		drama._timeline.custom_step(.55)
-		_check(not drama.visible and not fx.visible and machine.body_doubled(),"Fast opening exceeded budget")
+		if fast:
+			_check(not drama.visible and not fx.visible and machine.body_doubled() and bs.enemy.visible,"Simple opening exceeded budget")
+		else:
+			_check(not drama.visible and fx.visible and not fx._quick and fx._rate==1.6 and not bs.enemy.visible,"4× swallowed opening")
+			fx.skip()
+	bs._opening("xingtian")
+	get_viewport().push_input(click,true)
+	_check(drama.skipped and fx.visible and not fx._skipped and fx._rate==1.6,"Click at 4× swallowed opening")
+	get_viewport().push_input(space,true)
+	_check(bs.enemy.visible and machine.body_doubled() and not fx.visible,"Space did not end foreground leap")
 	SaveManager.prefs.speed = 1.
 	# Exercise the actual timed transition and skip while the axe is in flight.
 	bs._opening("xingtian")
@@ -1087,6 +1183,7 @@ func _check_m3() -> void:
 	fx.finished.connect(func(): ends[0] += 1)
 	for id in ids:
 		var s := ShanhaiSetup.create_battle({"enemyId":id,"seed":701})
+		if id=="xingtian": s.reels[0].locked = true
 		var frozen := JSON.stringify(s)
 		bs._refresh_all(s)
 		_check(bs.mechanism_btn.visible and bs.mechanism_btn.text=="机制" and not bs.mechanism_btn.get_global_rect().intersects(bs.enemy_hp_bar.get_global_rect()),"Mechanism hit area "+id)
@@ -1096,19 +1193,27 @@ func _check_m3() -> void:
 		_check(bs._modal_root.get_child(1).get_rect().end.y<1080,"Mechanism modal too tall "+id)
 		bs._unhandled_input(esc)
 		_check(bs._modal_root == null and not bs.settings_panel.visible,"Rules modal would not close "+id)
+		await get_tree().process_frame # Let the queued modal leave the same canvas before measuring.
 		var line: String = BossDrama.BOSS_RULE_TAGS[id]
 		_check(line.length()>0 and line.length()<=26,"Rule exceeds 26 characters "+id)
-		var count := bs.vfx._ui.get_child_count()
+		var count := bs.ui_layer.get_child_count()
+		var fx_count := bs.vfx._ui.get_child_count()
+		var rest := machine.position
 		fx.play_intro(id,s)
 		fx.set_process(false)
 		fx._process(.32*fx._duration)
 		_check(fx.visible and not fx._quick and bs.enemy._flight.transform != Transform2D.IDENTITY,"No distinct actor pose "+id)
+		_check(not bs.enemy.visible and fx._proxy!=null and fx._proxy==DataDB.enemy_texture(id),"No foreground body "+id)
+		if id=="xingtian":
+			var foot := InkDepth.between(bs.enemy,fx,bs.enemy._ground)-Vector2(0,22)
+			_check(absf(foot.y-rest.y-32.)<3. and absf(foot.x-fx._target.x)<200. and bs.enemy._flight.scale.x>1.47,"Xingtian missed canopy")
 		await get_tree().process_frame
 		fx._process(.17*fx._duration)
 		if id=="xingtian":
 			_check(fx._impact.visible and fx._impact_frames==2 and bs.cam_rig.trauma>.8,"First axe impact")
 			_check(machine.body_doubled() and machine._drums[0].window.rotation!=0. and machine._drums[0].mat.get_shader_parameter("fracture")==1.,"Axe fracture or ×2 missing")
-			_check(fx._caption==BossMechanicFx.SEVER and fx._target.distance_to(bs.vfx.ui_point(machine.get_reel_window_center_world(0)))<1.,"Axe missed head")
+			_check(fx._pin_burst and machine.position==rest+Vector2(0,12),"Locked nail burst or cabinet impact missing")
+			_check(fx._caption==BossMechanicFx.SEVER and (fx.get_global_transform_with_canvas()*fx._target).distance_to(machine.get_reel_window_center_viewport(0))<1.,"Axe missed head")
 			fx._process(.01)
 			_check(fx._impact.visible and fx._impact_frames==1,"Lost second frame")
 			fx._process(.01)
@@ -1119,6 +1224,7 @@ func _check_m3() -> void:
 		await get_tree().process_frame
 		fx._process(fx._duration)
 		_check(not fx._skipped and not fx.visible and not fx.is_processing_input() and bs.enemy._flight.transform==Transform2D.IDENTITY,"Timed intro did not settle "+id)
+		_check(bs.enemy.visible and not fx._proxy and machine.position.is_equal_approx(rest),"Foreground residue "+id)
 		if id=="dijiang": _check(machine._drums.all(func(d): return d.seal=="" and d.blind==0.),"Odd opening retained blind")
 		for input in [click,space,esc]:
 			fx.play_intro(id,s)
@@ -1126,7 +1232,8 @@ func _check_m3() -> void:
 			get_viewport().push_input(input,true)
 			_check(fx._skipped and not fx.visible and not fx.is_processing() and not fx._impact.visible and not bs.director.busy,"Skip failed "+id)
 			_check(bs.enemy._flight.transform==Transform2D.IDENTITY and bs.enemy._ground==Vector2.ZERO and bs.cam_rig.trauma==0.,"Skip pose residue "+id)
-			_check(machine._drums[0].damaged==(id=="xingtian") and bs.vfx._ui.get_child_count()==count and fx.get_child_count()==1,"Stale state or leaked effect "+id)
+			_check(bs.enemy.visible and not fx._proxy and machine.position.is_equal_approx(rest) and not fx._pin_burst,"Skip proxy or cabinet residue "+id)
+			_check(machine._drums[0].damaged==(id=="xingtian") and bs.ui_layer.get_child_count()==count and bs.vfx._ui.get_child_count()==fx_count and fx.get_child_count()==1,"Stale state or leaked effect "+id)
 		_check(JSON.stringify(s)==frozen,"Intro mutated combat "+id)
 	_check(ends[0]==4*ids.size(),"Intro finish count")
 	await _check_m3_turns(bs)
@@ -1141,14 +1248,15 @@ func _check_m3_modes(bs: BattleScene) -> void:
 	var s := ShanhaiSetup.create_battle({"enemyId":"dijiang","seed":55})
 	ShanhaiSetup.begin_turn(s)
 	bs._refresh_all(s)
-	for mode in [[3,false,1.],[2,false,1.],[1,false,1.],[1,true,1.],[0,false,1.],[3,false,4.]]:
+	for mode in [[3,false,1.],[2,false,1.],[1,false,.5],[1,true,1.],[0,false,1.],[3,false,4.]]:
 		SaveManager.test_depth_quality = mode[0]
 		SaveManager.prefs.simple = mode[1]
 		SaveManager.prefs.speed = mode[2]
 		bs.apply_depth_settings()
-		var fast: bool = mode[0]==0 or mode[1] or mode[2]==4.
+		var fast: bool = mode[0]==0 or mode[1]
 		fx.play_intro("dijiang",s)
 		_check(fx._quick==fast and (not fast or fx._duration<=.6),"FX duration "+str(mode))
+		if not fast: _check(fx._rate==clampf(mode[2],1.,1.6),"Intro speed clamp "+str(mode))
 		fx._process(.61 if fast else .26)
 		if fast: _check(not fx.visible and bs.enemy._flight.transform==Transform2D.IDENTITY,"Fast version stalled")
 		else: fx.skip()
@@ -1335,6 +1443,8 @@ func _check_m4() -> void:
 	await _check_spoils(page)
 	await _check_rest(page)
 	await _check_shrines(page)
+	await _check_expansion(page)
+	await _check_inventory(page)
 	# Simulate absent optional imports without renaming any on-disk art.
 	var cached := DataDB._tex_cache.duplicate()
 	for layer in ["bg","fg","icon"]:
@@ -1508,5 +1618,308 @@ func _check_shrines(page: JourneyScene) -> void:
 		j.battle.reels.append(reel)
 	page._render_current()
 	await get_tree().process_frame
-	_page_button(page,"启封 · 翼轴").pressed.emit()
+	_page_button(page,"启封第 4 轴 · 翼轴").pressed.emit()
 	_check(j.battle.reels[3].unlocked and not j.battle.reels[4].unlocked and j.battle.hp==60,"Altar unseals only the selected reel")
+
+func _check_expansion(page: JourneyScene) -> void:
+	var j := await _journey_page(page,"altar")
+	for axis in ["wing","aura"]:
+		_page_button(page,"启封"+JourneyScene.EXPANSIONS[axis]).pressed.emit()
+		_check(j.scene=="map" and page._has_axis(axis) and j.battle.hp==36,"Early altar "+axis)
+		_check(not page._unlock_axis(axis) and j.battle.reels.size()==JourneyScene.AXES.find(axis)+1,"Duplicate altar axis")
+		j.scene = "altar"
+		page._render_current()
+		await get_tree().process_frame
+	_check(not _page_text(page).any(func(t): return t.begins_with("启封")),"Sixth altar reel offered")
+	j = await _journey_page(page,"map")
+	for act in [2,3]:
+		j.step = j.map.size()-1
+		page._finish_step()
+		await get_tree().process_frame
+		var last: Dictionary = j.battle.reels.back()
+		_check(j.act==act and j.step==0 and j.scene=="map" and j.battle.reels.size()==act+2,"Campaign expansion act "+str(act))
+		_check(last.unlocked and last.axis==JourneyScene.AXES[act+1] and last.slots.map(func(s): return s.partId)==DataDB.initial_slots[last.axis],"Default expansion slots")
+		_check(page.ui_root.has_node("ExpandNotice") and SaveManager.current_run==j,"Expansion notice and save")
+	j = await _journey_page(page,"map")
+	j.mode = "sandbox"
+	j.step = j.map.size()-1
+	page._finish_step()
+	_check(j.battle.reels.size()==3 and JourneyScene._ensure_act_reels(j).is_empty(),"Expansion leaked outside campaign")
+	var legacy := Shots._old_xiangliu()
+	SceneRouter.current_payload = {"journey":legacy}
+	var old := preload("res://scenes/journey/journey_scene.tscn").instantiate() as JourneyScene
+	add_child(old)
+	var reels: Array = legacy.battle.reels
+	_check(reels.map(func(r): return r.axis)==JourneyScene.AXES and reels.all(func(r): return r.unlocked),"Act 3 recovery")
+	_check(old.ui_root.has_node("ExpandNotice") and JourneyScene._ensure_act_reels(legacy).is_empty(),"Legacy notice must be one-shot")
+	var wing: Dictionary = reels.pop_at(3)
+	wing.unlocked = false
+	wing.slots[0].permAttackBonus = 42
+	reels.append(wing)
+	_check(old._unlock_axis("aura") and reels[3].slots[0].permAttackBonus==42 and reels[4].axis=="aura","Restore existing axes in order without losing upgrades")
+	old.queue_free()
+	await get_tree().process_frame
+
+func _click_at(point: Vector2) -> void:
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		get_viewport().push_input(event,true)
+
+func _check_inventory(page: JourneyScene) -> void:
+	var start := _checks
+	for kind in ["reward","map","forge","altar","market","event","rest"]:
+		var j := await _journey_page(page,kind)
+		var deck: Array = j.battle.deck
+		var reels: Array = j.battle.reels
+		if kind=="market":
+			deck.append_array(["nudge+","triple","triple","triple","graft","triple","pick"])
+			JourneyScene._enable_axis(reels,"aura")
+			reels[0].slots[1].tempDisabledTurns = 2
+			reels[4].unlocked = false
+			reels[3].slots[0].enchant = "crimson_gold"
+			page._render_current()
+			await get_tree().process_frame
+			await get_tree().process_frame
+		var original := JSON.stringify(j)
+		var count := 21 if kind=="market" else 18
+		var cards := _page_button(page,"牌库 · ")
+		var bones := _page_button(page,"兽骨 · ")
+		_check(cards.icon==DataDB.item_texture("scroll") and cards.text=="牌库 · %d" % deck.size(),"Deck count "+kind)
+		_check(bones.icon!=null and bones.text=="兽骨 · %d" % count,"Live equipped count "+kind)
+		_check(cards.get_global_rect().end.x < bones.global_position.x and bones.get_global_rect().end.x < page._home.global_position.x,"Adjacent header actions "+kind)
+		_click_at(cards.get_global_rect().get_center())
+		await get_tree().process_frame
+		_check(page._inventory!=null,"Deck click "+kind)
+		var grid := page._inventory.find_children("*","GridContainer",true,false)[0] as GridContainer
+		_check(grid.columns==5 and grid.get_child_count()==deck.size(),"All cards "+kind)
+		var up := deck.filter(func(id): return DataDB.upgrade_card_id(id)!=id).size()
+		_check(_page_text(page).any(func(t): return "稀有" in t and "可淬炼 %d 张" % up in t),"Deck summary "+kind)
+		for i in deck.size():
+			var widget := grid.get_child(i) as InkCardWidget
+			_check(widget!=null and widget.face.art!=null and widget.face.art==DataDB.card_texture(deck[i]) and widget._card_id==deck[i],"Deck art "+deck[i])
+		if kind=="market":
+			_check(grid.size.y>page._inventory.find_children("*","ScrollContainer",true,false)[0].size.y,"Long deck scroll")
+		_click_at(Vector2(960,840))
+		_check(page._inventory!=null,"Inside click closed inventory")
+		Shots.press_key(get_viewport(),KEY_ESCAPE)
+		_check(not page._inventory,"Deck Esc "+kind)
+		_click_at(bones.get_global_rect().get_center())
+		await get_tree().process_frame
+		var tiles := page._inventory.find_children("*","Control",true,false).filter(func(c): return c is InkPartTile)
+		_check(tiles.size()==count and _page_text(page).has("象轴 · 尚未启封　　前往造物坛或击败卷主启封"),"Part groups "+kind)
+		var index := 0
+		for reel in reels:
+			if not reel.unlocked: continue
+			for slot in reel.slots:
+				if slot.get("tempDisabledTurns",0)>0: continue
+				var tile := tiles[index] as InkPartTile
+				index += 1
+				_check(tile.art!=null and tile.art==DataDB.part_texture(slot.partId) and tile.opts.axis==reel.axis and is_same(tile.opts.slot,slot),"Installed slot "+slot.uid)
+				var detail := "".join(tile._description)
+				_check(detail.begins_with(DataDB.parts[slot.partId].description) and "…" not in detail,"Unabridged "+slot.partId)
+				if slot.enchant=="crimson_gold": _check(DataDB.enchants.crimson_gold.description in detail,"Full enchant")
+		_click_at(_page_button(page,"真灵配方速览").get_global_rect().get_center())
+		await get_tree().process_frame
+		grid = page._inventory.find_children("*","GridContainer",true,false)[0]
+		var rows := CodexScene.recipe_rows({"owned_parts":CodexScene.owned_parts(reels)})
+		_check(grid.get_child_count()==10 and rows[0].status=="可凑成" and rows.any(func(r): return r.status=="差一轴"),"Recipe ranking "+kind)
+		for i in rows.size():
+			var card := grid.get_child(i)
+			var rid: String = rows[i].id
+			_check(card.name==rid and card.find_children("*","Label",true,false).any(func(l): return l.text==rows[i].status),"Recipe order/badge "+rid)
+			_check(card.find_child("Spirit",true,false).texture==BeastRig.spirit_art(rid),"Spirit "+rid)
+			var expected := 1
+			for ids in DataDB.recipes[rid].requiredPartIds.values(): expected += ids.size()
+			var art := card.find_children("*","TextureRect",true,false)
+			_check(art.size()==expected and art.all(func(t): return t.texture!=null),"Complete formula "+rid)
+		_click_at(_page_button(page,"已装兽骨").get_global_rect().get_center())
+		await get_tree().process_frame
+		_check(page._inventory.find_children("*","GridContainer",true,false).size()==(4 if kind=="market" else 3),"Back to equipped parts")
+		_click_at(Vector2(42,112) if kind=="map" else _page_button(page,"关闭").get_global_rect().get_center())
+		_check(not page._inventory and JSON.stringify(j)==original,"Modal leaked or mutated "+kind)
+		await get_tree().process_frame
+	print("V2 INVENTORY: ",_checks-start," checks · 7 pages")
+
+func _debug_press(title: String, field := "") -> void:
+	var panel := SceneRouter.debug_panel
+	for btn in panel.find_children("*","Button",true,false):
+		if btn.text==title and (not field or btn.get_meta("field","")==field):
+			_check(panel.visible and not btn.disabled and panel._panel.get_global_rect().encloses(btn.get_global_rect()),"Debug action unavailable "+field+title)
+			_click_at(btn.get_global_rect().get_center())
+			return
+	_check(false,"Missing debug action "+field+title)
+
+func _debug_toggle() -> void:
+	Shots.press_key(get_viewport(),KEY_F12)
+
+func _debug_route(title: String) -> Node:
+	if not SceneRouter.debug_panel.visible: _debug_toggle()
+	_debug_press(title)
+	while SceneRouter._busy: await get_tree().process_frame
+	await get_tree().process_frame
+	return get_tree().current_scene
+
+func _check_debug_stats(bs: BattleScene) -> void:
+	var panel := SceneRouter.debug_panel
+	var run := bs.journey
+	var state := bs.state
+	panel._hp.value = 35
+	panel._cap.value = 800
+	_debug_press("应用")
+	_check(state.hp==35 and state.maxHp==800 and bs.hud_hp_lbl.text=="35/800","Apply HP")
+	var edit := panel._hp.get_line_edit()
+	edit.grab_focus()
+	await get_tree().process_frame
+	edit.text = "950"
+	_debug_press("应用")
+	_check(state.hp==800 and panel._hp.value==800,"Typed HP clamped to max")
+	panel._hp.value = 35
+	_debug_press("应用")
+	for entry in [["+50 HP",85],["+500 HP",585],["回满",800],["9999 血",9999]]:
+		_debug_press(entry[0])
+		_check(state.hp==entry[1] and panel._hp.value==state.hp and panel._cap.value==state.maxHp,"HP "+entry[0])
+	for value in [50,200]:
+		_debug_press("+%d" % value,"shield")
+		_check(state.shield==(50 if value==50 else 250) and bs.beast._shield_val==state.shield,"Shield")
+	_debug_press("清零")
+	_check(state.shield==0 and bs.player_shd_lbl.text=="","Clear shield")
+	for field in ["attack","permAttackBonus","bonusMult"]:
+		var amounts: Array = {"attack":[50,200,1000],"permAttackBonus":[20,100],"bonusMult":[1,5,20]}[field]
+		var total := 0
+		for amount in amounts:
+			_debug_press("+%d" % amount,field)
+			total += amount
+			if field=="attack": _check(state.spell.attack==total,"Spell attack")
+			elif field=="bonusMult": _check(state.bonusMult==total,"Permanent multiplier")
+			else:
+				for r in state.reels: _check(r.slots.all(func(s): return s.permAttackBonus==total),"All reel bonuses "+r.axis)
+	_debug_press("重置调试加攻")
+	_check(state.spell.attack==0 and state.bonusMult==0 and state.reels[0].slots[0].permAttackBonus==120,"Reset only attack and multiplier")
+	for key in ["energy","spinsLeft","freeLocks"]:
+		var initial := int(state[key])
+		var add := 3 if key=="energy" else 5
+		_debug_press("+%d" % add,key)
+		_check(state[key]==initial+add,"Add "+key)
+		_debug_press("设为 99",key)
+		_check(state[key]==99,"Set "+key)
+	var gold := int(run.gold)
+	for n in [200,1000]: _debug_press("+%d" % n,"gold")
+	_check(run.gold==gold+1200 and bs.hud_gold_lbl.text=="贝 %d" % run.gold,"Gold")
+	state.enemyShield = 31
+	_debug_press("清零敌盾")
+	_check(state.enemyShield==0 and bs.enemy_shd_lbl.text=="","Enemy shield")
+	_debug_press("扣至 50%（测二阶）")
+	_check(state.enemyHp==roundi(state.enemyMaxHp*.5),"Half health")
+	_debug_press("设为 1（秒杀）")
+	_check(state.enemyHp==1 and bs.enemy_hp_lbl.text=="1/%d" % state.enemyMaxHp,"One HP")
+	_debug_press("重置本回合")
+	_check(bs.state==bs.turn_start and not is_same(bs.state,bs.turn_start) and is_same(bs.journey.battle,bs.state),"Restore turn without aliasing")
+
+func _check_debug() -> void:
+	var baseline := _checks
+	var tree := get_tree()
+	var panel := SceneRouter.debug_panel
+	SaveManager.test_depth_quality = 3
+	SaveManager.current_run = {}
+	_debug_toggle()
+	_check(panel.layer==120 and not panel.visible and not panel.is_processing_input(),"No implicit test hotkey")
+	panel.set_process_input(true)
+	_debug_toggle()
+	await tree.process_frame
+	await tree.process_frame
+	_check(panel.visible and panel._enemy.item_count==23 and panel._recipe.item_count==10 and not panel._hp.editable,"F12 without a run")
+	_check(Rect2(0,0,1920,1080).encloses(panel._panel.get_global_rect()) and panel._panel.get_global_rect().encloses(panel._column.get_global_rect()),"F12 layout")
+	var enemies := []
+	for i in panel._enemy.item_count:
+		var id: String = panel._enemy.get_item_metadata(i)
+		enemies.append(id)
+		var rank: String = DataDB.enemies[id].rank
+		_check(rank==("boss" if i<7 else ("elite" if i<11 else "normal")),"Enemy rank order "+id)
+		_check(panel._enemy.get_item_text(i)=={"boss":"[Boss] ","elite":"[精英] ","normal":""}[rank]+DataDB.enemies[id].name,"Enemy prefix "+id)
+	_check(DataDB.enemy_order.all(func(id): return id in enemies),"All enemies selectable")
+	# Keep the runner alive as a sibling while the real router changes current_scene.
+	tree.current_scene = null
+	panel._enemy.select(enemies.find("xingtian"))
+	var bs := await _debug_route("开战（播完整开场）") as BattleScene
+	_check(bs.state.enemyId=="xingtian" and bs.boss_drama.visible and not SceneRouter.current_payload.skip_intro,"Direct Xingtian verse")
+	_debug_toggle()
+	_check(panel.visible and bs.boss_drama.visible and "刑天" in panel._status.text,"F12 during verse")
+	_debug_press("×")
+	_check(not panel.visible and bs.boss_drama.visible,"Close must not skip verse")
+	Shots.press_key(get_viewport(),KEY_SPACE)
+	_debug_toggle()
+	_check(panel.visible and bs.boss_fx.visible and not bs.enemy.visible,"F12 during leap")
+	bs.boss_fx.skip()
+	await _check_debug_stats(bs)
+	for label in ["启封第 4 轴（翼轴）","启封第 5 轴（象轴）","全开 5 轴"]:
+		_debug_press(label)
+		var count := 4 if "4" in label else 5
+		_check(bs.state.reels.size()==count and bs.slot_machine._drums.size()==count and bs.beast._part_ids.size()==count,"Live rig rebuild "+label)
+	_debug_press("重置本回合")
+	_debug_press("全开 5 轴")
+	_check(bs.slot_machine._drums.size()==5 and bs.beast._part_ids.size()==5,"Three to five")
+	for flag in [false,true]:
+		_debug_press("触发/解除刑天断首")
+		_check(bs.slot_machine.body_doubled()==flag and bs.beast._broken_head==flag and (bs.state.reels[0].brokenTurns>0)==flag,"Toggle sever")
+	for flag in [true,false]:
+		_debug_press("切换帝江盲转")
+		_check(bs.state.reels.all(func(r): return r.blinded==flag) and bs.slot_machine._drums.all(func(d): return (d.seal=="蔽")==flag) and bs.beast._blinded==flag,"Toggle veil")
+	for i in panel._recipe.item_count:
+		panel._recipe.select(i)
+		var id: String = panel._recipe.get_selected_metadata()
+		_debug_press("立即装填")
+		_check(bs.state.phase=="modify" and bs.preview.formation.get("recipeId")==id and bs.beast._spirit_id==id,"Equip "+id)
+		_check(bs.slot_machine._drums.all(func(d): return d.stop==bs.state.reels[d.index].currentIndex),"Stops "+id)
+		await tree.process_frame
+	_check(panel._recipe.item_count==DataDB.recipe_order.size() and "fuzhu" in DataDB.recipe_order,"Ten spirits")
+	var damage := int(bs.preview.hpDamage)
+	_debug_press("+1000","attack")
+	_debug_press("+20","bonusMult")
+	_debug_press("设为 1（秒杀）")
+	_check(is_same(bs.journey.battle,bs.state) and is_same(SaveManager.current_run.battle,bs.state),"Live run sync")
+	_check(bs.preview.hpDamage>damage and ShanhaiCombatReducer.reduce(bs.state,{"type":"attack"}).state.phase=="won","Attack through Xingtian ward")
+	_debug_press("重播当前 Boss 开场动画")
+	_check(bs.boss_fx.visible and bs.boss_fx._enemy=="xingtian" and not bs.enemy.visible and not panel.visible,"Replay foreground intro")
+	bs.boss_fx.skip()
+	_debug_toggle()
+	var flag_point := bs.intent_panel.global_position+Vector2(100,14)
+	_click_at(flag_point)
+	_check(panel._panel.get_global_rect().has_point(flag_point) and not bs.clash_tooltip.pinned,"Panel click reached underlying intent")
+	_debug_press("×")
+	_check(not panel.visible and not panel._panel.is_visible_in_tree() and not panel.is_processing(),"Panel hidden")
+	_click_at(flag_point)
+	_check(bs.clash_tooltip.pinned,"Same HUD point blocked after F12")
+	_click_at(flag_point)
+	var wins := int(bs.journey.wins)
+	var page := await _debug_route("直接获胜（进大捷赐礼）") as JourneyScene
+	_check(page.journey.wins==wins+1 and page.journey.scene=="reward" and page.journey.rewards.cards.size()==3 and page.journey.battle.phase=="won","Real reward transition")
+	_debug_toggle()
+	_check("大捷赐礼" in panel._status.text and panel._edits.all(func(b): return b.get_meta("field") not in DebugPanel.BATTLE_ONLY or b.disabled),"Read live journey and disable battle actions")
+	_debug_press("9999 血")
+	_debug_press("设为 99","energy")
+	_check("气血 9999/9999" in " ".join(_page_text(page)) and page.journey.battle.energy==99,"Journey refresh")
+	for title in ["卷1·南山","卷2·西山","卷3·北冥","卷4·大荒"]:
+		var act := int(title.substr(1,1))
+		SaveManager.current_run.battle.reels = ShanhaiSetup.initial_reels("bronze")
+		page = await _debug_route(title) as JourneyScene
+		var run := page.journey
+		_check(run.act==act and run.scene=="map" and run.step==0 and run.map==ShanhaiJourney.generate_act_map(run.initialSeed,act),"Jump act "+title)
+		_check(run.battle.reels.size()==mini(5,act+2) and page.stage.act==act,"Act axes "+title)
+	for key in DebugPanel.PAGES:
+		page = await _debug_route(DebugPanel.PAGES[key]) as JourneyScene
+		_check(page.journey.scene==key and DebugPanel.PAGES[key] in _page_text(page),"Jump page "+key)
+	panel._enemy.select(enemies.find("xiangliu"))
+	bs = await _debug_route("开战（播完整开场）") as BattleScene
+	_check(bs.boss_drama.visible and bs.state.enemyId=="xiangliu" and bs.state.energy==99 and bs.state.reels.size()==5,"Elite intro & queued resources")
+	bs.boss_drama._dismiss(true)
+	_check(bs.boss_fx.visible and bs.boss_fx._proxy!=null,"Elite leap")
+	bs.boss_fx.skip()
+	_check(is_same(panel,SceneRouter.debug_panel) and not panel.visible and not FileAccess.file_exists(SaveManager.SAVE_PATH),"Singleton and no save")
+	panel.set_process_input(false)
+	tree.current_scene = self
+	bs.queue_free()
+	await tree.process_frame
+	print("V2 DEBUG: ",_checks-baseline," checks · 10 recipes · 23 enemy choices · 4 acts · 6 pages")

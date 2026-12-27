@@ -230,7 +230,7 @@ func _run_all() -> void:
 		expected += 14
 		await _run_base()
 	if _suite in ["depth", "all"]:
-		expected += 44
+		expected += 50
 		get_tree().paused = true
 		SaveManager.prefs.merge({"speed":1., "simple":false}, true)
 		await _run_depth()
@@ -304,7 +304,11 @@ func _run_base() -> void:
 	await _mount(JOURNEY,{"journey":journey})
 	await _save_shot("11_journey_map.png")
 	SaveManager.archive["seals"] = ["taotie","fuzhu","yinglong","fox"]
+	var saved := SaveManager.current_run
+	SaveManager.current_run = journey
 	var codex := await _mount("res://scenes/ui/codex_scene.tscn") as CodexScene
+	_check(codex._return_payload.owned_parts==CodexScene.owned_parts(journey.battle.reels) and codex._return_payload.owned_parts.has("deer"),"Title codex missed saved parts")
+	SaveManager.current_run = saved
 	codex._show_spirit("yinglong")
 	_step(.32)
 	await _save_shot("12_codex.png")
@@ -312,9 +316,10 @@ func _run_base() -> void:
 	_attack_frame(bs,"fenghuang","fire",false)
 	await _save_shot("13_attack_fenghuang_fire.png")
 	var four := _make_5reel_12card_battle()
-	four["act"] = 4
+	four["act"] = 2
 	four["battle"]["reels"].pop_back()
 	bs = await _battle(four)
+	_check(bs.slot_machine._drums.size()==4,"Four-reel fixture changed")
 	await _save_shot("14_battle_4reel.png")
 	if not _gpu: await _exercise(bs)
 
@@ -357,6 +362,7 @@ func _run_depth() -> void:
 	await _journey_shots()
 	await _decision_shots()
 	await _mechanism_shots()
+	await _v23_shots()
 	five.battle.reels.pop_back()
 	SaveManager.test_depth_quality = InkDepth.Quality.LOW
 	bs = await _battle(five)
@@ -725,3 +731,71 @@ func _mechanism_shots() -> void:
 	await _save_shot("56_v22_xingtian_sever_intro.png")
 	bs.boss_fx.skip()
 	_check(bs.enemy._flight.transform==Transform2D.IDENTITY and not bs.boss_fx.visible,"Leap not reset")
+
+static func _old_xiangliu() -> Dictionary:
+	var run := ShanhaiJourney.create_journey({"mode":"campaign","seed":704})
+	run.scene = "battle"
+	run.act = 3
+	run.map = ShanhaiJourney.generate_act_map(704,3)
+	run.battle = ShanhaiSetup.create_battle({"enemyId":"xiangliu","campaign":true})
+	run.battle.phase = "modify"
+	run.battle.undo = run.battle.duplicate(true)
+	return JSON.parse_string(JSON.stringify(run))
+
+static func press_key(view: Viewport, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	var disabled := view.gui_disable_input
+	view.gui_disable_input = false
+	view.push_input(event,true)
+	view.gui_disable_input = disabled
+
+func _v23_shots() -> void:
+	var near := _near_fuzhu()
+	near.battle.reels[2].slots[0].partId = "phoenix"
+	near.battle.reels[0].slots[1].partId = "fox"
+	var bs := await _battle(near)
+	bs.recipe_hint.pressed.emit()
+	await _wait_frames(3)
+	var grid := bs._modal_root.find_children("*","GridContainer",true,false)[0] as GridContainer
+	_check(grid.get_child_count()==10 and grid.get_child(0).name=="fuzhu","Focused ten-spirit guide")
+	await _save_shot("57_v23_recipe_guide_visual.png")
+	bs._close_modal()
+	_check(bs.recipe_hint.visible and bs._hint_part.texture==DataDB.part_texture("fish") and "回6气运" in InkPartTile.short_effect(DataDB.parts.phoenix),"Phoenix tag and tenpai")
+	await _save_shot("58_v23_reel_effects_and_tenpai.png")
+	var reward := _journey_fixture("reward")
+	reward.battle.reels[0].slots[0].enchant = "crimson_gold"
+	var page := await _mount(JOURNEY,{"journey":reward}) as JourneyScene
+	page._parts_button.pressed.emit()
+	await _wait_frames(3)
+	var tiles := page._inventory.find_children("*","Control",true,false).filter(func(c): return c is InkPartTile and c.art)
+	_check(tiles.size()==18 and page._parts_button.text=="兽骨 · 18" and page._deck_button.icon==DataDB.item_texture("scroll"),"Reward inventory overlay")
+	await _save_shot("59_v23_journey_deck_parts_modal.png")
+	bs = await _battle(_old_xiangliu())
+	_check(bs.slot_machine._drums.size()==5 and bs.state.undo.reels.size()==5 and bs.ui_layer.has_node("ExpandNotice"),"Direct Xiangliu resume")
+	await _save_shot("60_v23_act3_five_reels_altar.png")
+	var undo := ShanhaiCombatReducer.reduce(bs.state,{"type":"undo"})
+	_check(undo.changed and undo.state.reels.map(func(r): return r.axis)==JourneyScene.AXES,"Undo lost recovered axes")
+	var st := ShanhaiSetup.create_battle({"enemyId":"xingtian","seed":705,"reels":bs.state.reels})
+	st.reels[0].locked = true
+	bs = await _battle({"battle":st})
+	var fx := bs.boss_fx
+	fx.play_intro("xingtian",st)
+	_step(fx._duration*.53)
+	if not fx._quick:
+		_check(fx._proxy!=null and not bs.enemy.visible and fx._pin_burst and bs.slot_machine.body_doubled(),"Foreground sever and lock sparks")
+	await _save_shot("61_v23_xingtian_fg_leap.png")
+	fx.skip()
+	_check(bs.enemy.visible and not fx._proxy and bs.slot_machine._impact_drop==0.,"Foreground cleanup")
+	var panel := SceneRouter.debug_panel
+	_check(not panel.visible and not panel.is_processing_input(),"F12 active before opt-in")
+	get_tree().current_scene = bs
+	panel.set_process_input(true)
+	press_key(get_viewport(),KEY_F12)
+	_check(panel.visible and "刑天" in panel._status.text,"F12 overlay did not read live battle")
+	await _save_shot("62_v23_debug_panel_f12.png")
+	press_key(get_viewport(),KEY_F12)
+	panel.set_process_input(false)
+	get_tree().current_scene = self
+	_check(not panel.visible,"F12 overlay did not close")

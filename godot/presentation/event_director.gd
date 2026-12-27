@@ -54,7 +54,8 @@ func bind_refs(p_stage: InkStage, p_beast: BeastRig, p_enemy: EnemyRig, p_vfx: I
 	boss_fx.machine = slot_machine
 	boss_fx.cam = cam
 	boss_fx.vfx = vfx
-	vfx._ui.add_child(boss_fx)
+	boss_fx.z_index = 48
+	slot_machine.get_parent().add_child(boss_fx)
 
 	beat_scorer.vfx = vfx
 	beat_scorer.cam = cam
@@ -229,12 +230,10 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 				await attack_fx.play_enemy_hit(str(final_state.get("enemyId", "")), int(ev.get("damage", 0)), int(ev.get("blocked", 0)), str(ev.get("name", "")), spd)
 			"stage":
 				AudioDirector.play_sfx("stage", 1.0, 0.01, 2.5)
-				var skipped := false
 				if not boss_fx.is_quick(eff_spd) and final_state.stage == 2:
 					boss_drama.show_boss(eid,true,1.12/eff_spd,enemy)
 					await boss_drama.finished
-					skipped = boss_drama.skipped
-				await boss_fx.play_cue(eid,final_state,"armor" if eid=="xingtian" else "mirror",eff_spd,-1,skipped)
+				await boss_fx.play_cue(eid,final_state,"armor" if eid=="xingtian" else "mirror",eff_spd)
 			"revive":
 				if vfx != null and beast != null:
 					vfx.spawn_spirit_array(beast.position, "baize", "metal", 230.0, 0.85 / eff_spd)

@@ -24,11 +24,24 @@ func setup(id: String, options: Dictionary = {}) -> void:
 	opts = options
 	art = DataDB.part_texture(id)
 	_depth = int(opts.quality) > 0 if opts.has("quality") else InkDepth.new().quality(SaveManager.prefs,true,SaveManager.test_depth_quality) > 0
-	custom_minimum_size = COMPACT if opts.get("compact",false) else FULL
-	size = custom_minimum_size
 	var part: Dictionary = DataDB.parts[part_id]
 	var desc := str(part.get("description",part.get("effect","")))
-	_description = _wrap(desc, size.x-22, 14 if opts.get("compact",false) else 17)
+	var compact := bool(opts.get("compact",false))
+	if opts.get("detail",false):
+		var slot: Dictionary = opts.slot
+		var mult := float(part.addMult)+float(slot.get("permMultBonus",0))
+		opts.header_text = ("已装" if compact else "当前停位") + ("　"+mult_text(mult) if mult > 0 else "")
+		var width := 222 if compact else 330
+		var px := 15 if compact else 16
+		_description = _wrap(desc,width-24,px,0)
+		for enchant in _enchants(slot):
+			if enchant.get("description",""):
+				_description.append_array(_wrap(enchant.name+" · "+enchant.description,width-24,px,0))
+		custom_minimum_size = Vector2(width,(183 if compact else 164)+_description.size()*19)
+	else:
+		custom_minimum_size = COMPACT if compact else FULL
+		_description = _wrap(desc,custom_minimum_size.x-22,14 if compact else 17)
+	size = custom_minimum_size
 	tooltip_text = desc
 	var interactive := bool(opts.get("interactive",true))
 	mouse_filter = MOUSE_FILTER_STOP if interactive else MOUSE_FILTER_IGNORE
@@ -59,12 +72,12 @@ func _gui_input(event: InputEvent) -> void:
 			pressed.emit()
 		accept_event()
 
-static func _wrap(text: String, limit: float, px: int) -> Array[String]:
+static func _wrap(text: String, limit: float, px: int, max_lines := 2) -> Array[String]:
 	var lines: Array[String] = [""]
 	var font := InkTheme.font_serif()
 	for ch in text:
 		if font.get_string_size(lines[-1]+ch,0,-1,px).x > limit:
-			if lines.size() == 2:
+			if max_lines and lines.size() == max_lines:
 				lines[-1] = lines[-1].left(-1) + "…"
 				break
 			lines.append("")
@@ -74,16 +87,66 @@ static func _wrap(text: String, limit: float, px: int) -> Array[String]:
 static func traits(part: Dictionary) -> String:
 	return DataDB.element_names[part.element] + " · " + DataDB.genus_names[part.genus]
 
+static func mult_text(bonus: float) -> String:
+	return "+%s倍" % String.num(bonus,3).trim_suffix(".0") if bonus > 0 else ""
+
+static func short_effect(p: Dictionary) -> String:
+	var desc := str(p.get("description",""))
+	var mult := mult_text(p.get("addMult",0))
+	if desc.is_empty() or desc == "高额基础攻防，无额外词条。": return mult
+	var tags := PackedStringArray()
+	if p.has("xMult"):
+		var damage := "×"+String.num(p.xMult,2).trim_suffix(".0")
+		tags.append(damage if p.get("effects",[]) else "伤害"+damage)
+	for effect in p.get("effects",[]):
+		var v := String.num(effect.value,3).trim_suffix(".0")
+		match effect.action:
+			"draw_card": tags.append("抽%s牌" % v)
+			"heal_hp": tags.append("回%s气运" % v)
+			"self_damage": tags.append(("落槽损" if effect.trigger=="on_spin_land" else "自损")+v)
+			"gain_energy_next_turn": tags.append("下回灵+"+v)
+			"discount_card": tags.append("减%s费" % v)
+			"extra_lock": tags.append("下回钉+"+v)
+			"free_respin": tags.append("首重转免费")
+			"pierce": tags.append("穿盾")
+			"retrigger_axis": tags.append(DataDB.axis_names[effect.targetAxis]+"轴重演")
+			"weaken_enemy_and_curse": tags.append("敌攻减半 咒+"+v)
+			"eldritch_mult": tags.append("每诡+"+v+"倍")
+			"convert_shield_to_mult": tags.append("每盾+"+v+"倍")
+			"consume_all_shield_for_mult": tags.append("耗盾+"+v+"倍")
+			"add_perm_attack_on_discard": tags.append("弃耗永攻+"+v)
+	var text := " ".join(tags)
+	if text.length()>10: text = text.replace(" ","")
+	match p.get("id",""):
+		"rock": text = "无攻盾 不成形"
+		"carrion": text = "吞废攻+6倍+1.2"
+		"smelter": text = "每废槽攻盾+5"
+		"scorpion": text = "每明废敌攻−10"
+		"eclipseSky": text = "×1.8损3穿盾"
+		"abyssTide": text = "×1.5诡+0.25"
+		"nightMask": text = "灵+1诡+0.35倍"
+		"ghostBrush": text = "抽1诡+0.4倍"
+		"bloodSpur": text = "损4诡+0.6倍"
+	if not text:
+		text = desc.replace(" ","").replace("。","").replace("回复","回").replace("点气运","气运").replace("张牌","牌")
+		text = text.replace("基础攻击","基攻").replace("基础护盾","基盾").replace("点护盾","盾").replace("倍率","倍").replace("回合","回")
+	if mult and "倍" not in text and mult.length()+text.length()<10: return mult+" "+text
+	return text.left(10)
+
+static func _enchants(slot: Dictionary) -> Array:
+	var items := DataDB.slot_enchants(slot)
+	for value in slot.get("enchants",[]):
+		var e: Dictionary = value if value is Dictionary else DataDB.enchants.get(value,{"name":str(value)})
+		if e.get("name","") and not items.any(func(item): return item.name == e.name): items.append(e)
+	return items
+
 static func marks(part: Dictionary, slot: Dictionary, reel := {}) -> String:
 	var tags: Array[String] = []
 	if reel.get("brokenTurns",0) > 0: tags.append("断轴")
 	if reel.get("tempWildThisTurn",false): tags.append("百搭")
 	if slot.get("tempDisabledTurns",0) > 0: tags.append("封")
 	if part.tier != "common": tags.append(DataDB.tier_names[part.tier])
-	for enchant in DataDB.slot_enchants(slot): tags.append(enchant.name)
-	for enchant in slot.get("enchants",[]):
-		var tag := str(enchant.get("name","")) if enchant is Dictionary else str(DataDB.enchants.get(enchant,{}).get("name",enchant))
-		if tag not in tags: tags.append(tag)
+	for enchant in _enchants(slot): tags.append(enchant.name)
 	return " · ".join(tags)
 
 static func rim(part: Dictionary) -> Color:
@@ -168,7 +231,17 @@ func _draw() -> void:
 	draw_string(InkTheme.font_sans_bold(),Vector2(36,27),caption,HORIZONTAL_ALIGNMENT_CENTER,w-72,15,ink)
 	var tier: String = DataDB.tier_names[part.tier]
 	draw_string(InkTheme.font_sans_bold(),Vector2(w-49,27),tier,HORIZONTAL_ALIGNMENT_CENTER,38,13,rim(part).darkened(.35))
-	var tags := marks(part,slot).trim_prefix(tier).trim_prefix(" · ")
+	var tags := marks(part,slot,opts.get("reel",{})).trim_prefix(tier).trim_prefix(" · ")
+	var tone: Color = InkTheme.elem_colors(part.element)[1]
+	if opts.get("detail",false) and not compact:
+		draw_art(self,art,Rect2(12,33,116,110),tone)
+		draw_string(InkTheme.font_serif_bold(),Vector2(130,58),part.name,HORIZONTAL_ALIGNMENT_CENTER,w-145,21,ink)
+		draw_string(InkTheme.font_sans_bold(),Vector2(130,80),traits(part),HORIZONTAL_ALIGNMENT_CENTER,w-145,15,tone.darkened(.45))
+		draw_string(InkTheme.font_sans_bold(),Vector2(130,100),tags.replace(" · "," "),HORIZONTAL_ALIGNMENT_CENTER,w-145,12,InkTheme.CINNABAR_DEEP)
+		draw_stats(self,Rect2(130,110,w-145,25),part,slot,true)
+		for i in _description.size():
+			draw_string(InkTheme.font_serif(),Vector2(12,160+i*19),_description[i],HORIZONTAL_ALIGNMENT_CENTER,w-24,16,ink)
+		return
 	var badges: Array = opts.get("badges",[]).duplicate()
 	if badges.size() >= 2 and "触发双克破招!" in badges and "命中相克 ×1.4" in badges:
 		badges.erase("命中相克 ×1.4")
@@ -181,22 +254,28 @@ func _draw() -> void:
 		top += 20
 	var totals := opts.has("total_atk")
 	var baseline := size.y-(126 if compact else 156)+(0 if totals else 20)
-	var tone: Color = InkTheme.elem_colors(part.element)[1]
+	if compact and opts.get("detail",false): baseline = 112.
 	if compact:
 		var middle := (top+baseline+24)*.5
 		draw_art(self,art,Rect2(Vector2(10,top)+tilt*3,Vector2(77,baseline+24-top)),tone)
 		var y := middle - (14 if tags else 4)
-		draw_string(InkTheme.font_serif_bold(),Vector2(86,y),part.name,HORIZONTAL_ALIGNMENT_CENTER,92,17,ink)
-		draw_string(InkTheme.font_sans_bold(),Vector2(86,y+21),traits(part),HORIZONTAL_ALIGNMENT_CENTER,92,14,tone.darkened(.45))
+		draw_string(InkTheme.font_serif_bold(),Vector2(86,y),part.name,HORIZONTAL_ALIGNMENT_CENTER,w-96,17,ink)
+		draw_string(InkTheme.font_sans_bold(),Vector2(86,y+21),traits(part),HORIZONTAL_ALIGNMENT_CENTER,w-96,14,tone.darkened(.45))
 		if tags:
 			var text := tags.replace(" · "," ")
-			draw_string(InkTheme.font_sans_bold(),Vector2(83,y+40),text,HORIZONTAL_ALIGNMENT_CENTER,96,12,InkTheme.CINNABAR_DEEP)
+			draw_string(InkTheme.font_sans_bold(),Vector2(83,y+40),text,HORIZONTAL_ALIGNMENT_CENTER,w-92,12,InkTheme.CINNABAR_DEEP)
 	else:
 		draw_art(self,art,Rect2(Vector2(15,top)+tilt*3,Vector2(w-30,baseline-top-18)),tone)
 		draw_string(InkTheme.font_serif_bold(),Vector2(8,baseline+3),part.name,HORIZONTAL_ALIGNMENT_CENTER,w-16,23,ink)
 		var info := traits(part) + ("  " + tags if tags else "")
-		draw_string(InkTheme.font_sans_bold(),Vector2(8,baseline+23),info,HORIZONTAL_ALIGNMENT_CENTER,w-16,16,rim(part).darkened(.34))
+		var px := 16
+		while px > 11 and InkTheme.font_sans_bold().get_string_size(info,0,-1,px).x > w-24: px -= 1
+		draw_string(InkTheme.font_sans_bold(),Vector2(8,baseline+23),info,HORIZONTAL_ALIGNMENT_CENTER,w-16,px,rim(part).darkened(.34))
 	draw_stats(self,Rect2(15,baseline+29,w-30,22 if compact else 26),part,slot,true)
+	if compact and opts.get("detail",false):
+		for i in _description.size():
+			draw_string(InkTheme.font_serif(),Vector2(12,182+i*19),_description[i],HORIZONTAL_ALIGNMENT_CENTER,w-24,15,ink)
+		return
 	for i in _description.size():
 		draw_string(InkTheme.font_serif(),Vector2(10,baseline+(69+i*17 if compact else 80+i*21)),_description[i],HORIZONTAL_ALIGNMENT_CENTER,w-20,14 if compact else 17,ink)
 	if totals:
@@ -204,7 +283,9 @@ func _draw() -> void:
 			var key := "atk" if i==0 else "shd"
 			var delta := int(opts["delta_"+key])
 			var line := ("总攻" if i==0 else "总盾") + "%d (%+d)" % [opts["total_"+key],delta]
-			var x := 9.+i*(w-18)*.5
+			var column := (w-26)*.5
+			var x := 13.+i*column
 			var font := InkTheme.font_sans_bold()
-			var text_px := mini(15, floori(14.*(w-19)*.5/font.get_string_size(line,0,-1,14).x))
-			draw_string(font,Vector2(x,size.y-19),line,HORIZONTAL_ALIGNMENT_CENTER,(w-18)*.5,text_px,JADE if delta>0 else (InkTheme.CINNABAR_DEEP if delta<0 else ink))
+			var text_px := 14 if compact else 15
+			while text_px>9 and font.get_string_size(line,0,-1,text_px).x>column-4: text_px -= 1
+			draw_string(font,Vector2(x,size.y-19),line,HORIZONTAL_ALIGNMENT_CENTER,column,text_px,JADE if delta>0 else (InkTheme.CINNABAR_DEEP if delta<0 else ink))
