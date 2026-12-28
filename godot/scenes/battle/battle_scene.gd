@@ -22,6 +22,8 @@ var _warmup := 5.0
 var _pointer_inside := true
 
 var journey: Dictionary = {}
+var _overworld_ctx: Dictionary = {}
+var _saved_boss_result := {}
 var state: Dictionary = {}
 var preview: Dictionary = {}
 var turn_start: Dictionary
@@ -64,6 +66,7 @@ var intent_panel: Control
 var intent_main_lbl: Label
 var intent_sub_lbl: Label
 var clash_tooltip: ClashTooltip
+var stance_btn: Button
 var recipe_hint: Button
 var _hint_rim: Panel
 var _hint_part: TextureRect
@@ -96,7 +99,11 @@ func _ready() -> void:
 
 	# Load journey/battle from SceneRouter payload or fresh default battle
 	var payload: Dictionary = SceneRouter.current_payload
-	if payload.has("journey") and payload["journey"] is Dictionary:
+	if payload.get("return_mode") == "overworld":
+		_overworld_ctx = {"return_mode": "overworld", "world_slot": payload.world_slot, "encounter": payload.encounter}
+		journey = payload.journey_compat
+		state = payload.battle
+	elif payload.has("journey") and payload["journey"] is Dictionary:
 		journey = payload["journey"]
 		state = journey["battle"]
 	elif payload.has("battle") and payload["battle"] is Dictionary:
@@ -105,7 +112,9 @@ func _ready() -> void:
 		journey = ShanhaiJourney.create_journey({"mode": "sandbox", "seed": 143, "machineId": "bronze"})
 		state = journey["battle"]
 
-	var restored := JourneyScene._ensure_act_reels(journey)
+	var restored: Array[String] = []
+	if _overworld_ctx.is_empty():
+		restored = JourneyScene._ensure_act_reels(journey)
 	turn_start = payload.get("turn_start",state).duplicate(true)
 	_build_stage_world()
 	_build_ui_layer()
@@ -319,6 +328,12 @@ func _build_ui_layer() -> void:
 	tools.alignment = BoxContainer.ALIGNMENT_END
 	tools.add_theme_constant_override("separation",6)
 	ui_layer.add_child(tools)
+	stance_btn = Button.new()
+	stance_btn.position = Vector2(1110,9)
+	stance_btn.size = Vector2(228,49)
+	InkTheme.style_button(stance_btn,"primary",19)
+	stance_btn.pressed.connect(_dispatch.bind({"type":"stance"}))
+	ui_layer.add_child(stance_btn)
 	codex_btn = _tool(tools,"图鉴",_open_codex_overlay)
 	_tool(tools,"古方",_open_recipe_guide)
 	hud_speed_btn = _tool(tools,"1×",_cycle_speed)
@@ -498,13 +513,16 @@ func _refresh_all(st: Dictionary) -> void:
 	var act := maxi(1, int(journey.get("act", 1)))
 
 	# Stage eclipse mood for Zhuyin
-	stage.set_eclipse(eid == "zhuyin", bool(state.get("daylight", false)))
+	stage.set_eclipse(eid in ["zhuyin","zhulong_boss"], bool(state.get("daylight", false)))
 
 	# Top HUD
 	hud_act_lbl.text = "%s · 第%d战" % [str(DataDB.volume_names[mini(act - 1, DataDB.volume_names.size() - 1)]), int(journey.get("wins", 0)) + 1]
 	hud_hp_bar.set_hp(float(state["hp"]),float(state["maxHp"]))
 	hud_hp_lbl.text = "%d/%d" % [int(state.get("hp", 0)), int(state.get("maxHp", 80))]
 	hud_gold_lbl.text = "贝 %d" % int(journey.get("gold", 0))
+	if _overworld_ctx:
+		hud_act_lbl.text = DataDB.world_region(_overworld_ctx.encounter.region_id).name
+		hud_gold_lbl.text = "丹 %d" % int(journey.gold)
 	for c in hud_relic_box.get_children(): c.queue_free()
 	var owned: Array = state.get("relics", [])
 	for rid in owned.slice(0,4):
@@ -527,8 +545,10 @@ func _refresh_all(st: Dictionary) -> void:
 	var law_txt := ""
 	if str(state.get("climate", "")) != "":
 		law_txt += "天时:" + str(DataDB.element_names.get(str(state["climate"]), state["climate"])) + " "
-	if eid == "zhuyin":
+	if eid in ["zhuyin","zhulong_boss"]:
 		law_txt += "昼" if bool(state.get("daylight", false)) else "夜"
+	stance_btn.visible = state.phase=="modify" and ShanhaiWorldBosses.eye_active(state)
+	stance_btn.text = "纵目 · 昼攻　切夜守 V" if state.get("eyeDay",true) else "纵目 · 夜守　切昼攻 V"
 	hud_law_lbl.text = law_txt
 	hud_turn_lbl.size.x = 242 if law_txt.is_empty() else 116
 	var spd := float(SaveManager.prefs.get("speed", 1.0))
@@ -562,7 +582,7 @@ func _refresh_all(st: Dictionary) -> void:
 
 	var e_el := ShanhaiClash.element_at(state)
 	enemy.set_enemy(eid, int(state.get("enemyShield", 0)), e_el, false)
-	enemy_name_lbl.text = str(edef.get("name", eid)) + [""," · 二阶"," · 三阶"][int(state.get("stage",1))-1]
+	enemy_name_lbl.text = str(state.get("rival",{}).get("npcName",edef.get("name", eid))) + [""," · 二阶"," · 三阶"][int(state.get("stage",1))-1]
 	mechanism_btn.visible = eid in BossDrama.BOSS_RULE_TAGS
 	enemy_hp_bar.set_hp(float(state["enemyHp"]),float(state["enemyMaxHp"]))
 	enemy_hp_lbl.text = "%d/%d" % [int(state.get("enemyHp", 0)), int(state.get("enemyMaxHp", 100))]
@@ -572,6 +592,9 @@ func _refresh_all(st: Dictionary) -> void:
 	var ia := int(intent.get("attack", 0))
 	var ish := int(intent.get("shield", 0))
 	intent_main_lbl.text = str(intent.get("name","蓄势"))
+	if eid in ShanhaiBosses.REGIONAL and preview.has("regionalCue"):
+		ia = int(preview.clash.incoming)
+		intent_main_lbl.text = preview.regionalCue.get_slice(" · ",0)
 	intent_panel.set("values", Vector2i(ia,ish))
 	intent_panel.queue_redraw()
 	clash_tooltip.refresh(state, preview.get("clash", {}), intent_sub_lbl)
@@ -645,14 +668,17 @@ func _dispatch(action: Dictionary) -> void:
 	if director.busy:
 		director.accelerate()
 		return
-	var res := ShanhaiCombatReducer.reduce(state, action)
+	var res := ShanhaiBattleBridge.commit_action(state,action) if _overworld_ctx else ShanhaiCombatReducer.reduce(state, action)
 	if not bool(res.get("changed", false)):
 		return
 	var next_state: Dictionary = res["state"]
+	if _overworld_ctx:
+		ShanhaiWorldState.clamp_slot_growth(next_state)
 	if not journey.is_empty():
 		journey["battle"] = next_state
-		SaveManager.current_run = journey
-		SaveManager.save_all()
+		if _overworld_ctx.is_empty():
+			SaveManager.current_run = journey
+			SaveManager.save_all()
 	_lethal_confirmed = false
 	director.play_events(next_state, res["events"])
 
@@ -695,7 +721,8 @@ func _on_playback_finished(st: Dictionary) -> void:
 		return
 	var phase := str(state.get("phase", ""))
 	if phase == "won":
-		SaveManager.record_strike(int(preview.get("hpDamage", 0)), str(preview.get("formation", {}).get("recipeId", "")), str(state.get("enemyId", "")), true)
+		if _overworld_ctx.is_empty():
+			SaveManager.record_strike(int(preview.get("hpDamage", 0)), str(preview.get("formation", {}).get("recipeId", "")), str(state.get("enemyId", "")), true)
 		_open_result_modal(true)
 	elif phase == "lost":
 		_open_result_modal(false)
@@ -703,7 +730,7 @@ func _on_playback_finished(st: Dictionary) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if boss_drama.visible or boss_fx.visible: return
 	if _modal_root != null:
-		if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE: _close_modal()
+		if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE and _modal_root.get_meta("dismissible"): _close_modal()
 		return
 	if ev is InputEventMouseButton and ev.pressed and director.busy:
 		director.accelerate()
@@ -714,6 +741,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		KEY_SPACE: _on_spin()
 		KEY_ENTER, KEY_KP_ENTER: _on_attack()
 		KEY_Z: _on_undo()
+		KEY_V:
+			if stance_btn.visible: _dispatch({"type":"stance"})
 		KEY_ESCAPE:
 			if clash_tooltip.visible:
 				clash_tooltip.pinned = false
@@ -739,12 +768,13 @@ func _cycle_speed() -> void:
 	SaveManager.save_all()
 	_refresh_all(state)
 
-func _open_modal(title_txt: String, body: Control, w: float = 760.0, h: float = 520.0) -> void:
+func _open_modal(title_txt: String, body: Control, w: float = 760.0, h: float = 520.0, dismissible := true) -> void:
 	_close_modal()
 	clash_tooltip.pinned = false
 	clash_tooltip.hide()
 	hand_fan.cancel_arm()
 	_modal_root = Control.new()
+	_modal_root.set_meta("dismissible", dismissible)
 	_modal_root.z_index = 60
 	_modal_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -773,6 +803,7 @@ func _open_modal(title_txt: String, body: Control, w: float = 760.0, h: float = 
 	hdr.add_child(tl)
 	var cb := Button.new()
 	cb.text = "关闭"
+	cb.visible = dismissible
 	InkTheme.style_button(cb, "dark", 18)
 	cb.pressed.connect(_close_modal)
 	hdr.add_child(cb)
@@ -788,10 +819,11 @@ static func near_recipes(st: Dictionary) -> Array:
 	var trio: Array = st.get("reels", []).slice(0,3)
 	if trio.size() < 3 or trio.any(func(r): return r.get("blinded",false)): return []
 	var hits := []
-	for rid in DataDB.recipe_order:
-		if ShanhaiEvaluator.matches_recipe(trio, rid): continue
+	for rid in DataDB.recipe_order + st.get("worldRecipes",[]):
 		var recipe: Dictionary = DataDB.recipes[rid]
-		for i in 3:
+		trio = st.reels.slice(0,recipe.requiredPartIds.size())
+		if trio.size()!=recipe.requiredPartIds.size() or ShanhaiWorldBosses.matches(trio,rid): continue
+		for i in trio.size():
 			var reel: Dictionary = trio[i]
 			if not reel.unlocked or reel.brokenTurns > 0: continue
 			var accepted: Array = recipe.requiredPartIds[reel.axis]
@@ -806,7 +838,7 @@ static func near_recipes(st: Dictionary) -> Array:
 				if slot.partId not in accepted and part.get("parentId","") not in accepted: continue
 				# Validate the other two axes and the single wild allowance in the evaluator.
 				candidate[i].currentIndex = j
-				if ShanhaiEvaluator.matches_recipe(candidate, rid) and slot.partId not in ids:
+				if ShanhaiWorldBosses.matches(candidate, rid) and slot.partId not in ids:
 					names.append(part.name)
 					ids.append(slot.partId)
 			if ids:
@@ -820,7 +852,7 @@ static func near_recipes(st: Dictionary) -> Array:
 	return hits
 
 func _recipe_payload() -> Dictionary:
-	return {"owned_parts":CodexScene.owned_parts(state.reels), "focus_recipe":_near_recipes[0].recipeId if _near_recipes else ""}
+	return {"worldRecipes":state.get("worldRecipes",[]),"owned_parts":CodexScene.owned_parts(state.reels), "focus_recipe":_near_recipes[0].recipeId if _near_recipes else ""}
 
 func _open_recipe_guide() -> void:
 	var scroll := ScrollContainer.new()
@@ -835,7 +867,7 @@ func _open_recipe_guide() -> void:
 	for row in CodexScene.recipe_rows(payload):
 		grid.add_child(CodexScene.recipe_card(row.id,payload.owned_parts,row.focus,row.status))
 	scroll.add_child(grid)
-	_open_modal("古方 · 十大真灵", scroll, 1040, 684)
+	_open_modal("古方 · 山海真灵" if payload.worldRecipes else "古方 · 十大真灵", scroll, 1040, 684)
 
 func _open_machine_info() -> void:
 	var mid := str(state.get("machineId", "bronze"))
@@ -852,6 +884,10 @@ func _open_mechanism() -> void:
 	var lines := PackedStringArray([data.description])
 	match id:
 		"xingtian": lines.append("修复牌可提前接回首轴。一阶每逢第 4、8… 回合结算将再断首一回合，双克可阻。")
+		"yinglong_boss","zhulong_boss","xiangliu_boss":
+			lines.append("二阶 · "+data.shiftTitle+"　"+data.shiftDescription)
+			if data.has("finalTitle"): lines.append("三阶 · "+data.finalTitle+"　"+data.finalDescription)
+		"kuiniu_boss","taotie_boss","qiongqi_boss": lines.append("二阶 · "+data.shiftTitle+"　"+data.shiftDescription)
 		"qiongqi": lines.append("祥瑞指夫诸和应龙。混成或带诡异部位时优先判恶。")
 		"luwu": lines.append("天律每回合更换。首、躯、尾依次相生，或本次造化护盾达到 60，按机台显示的当回合律令判定。")
 		"gonggong": lines.append("从最后一根已解锁的轴开始，逐轴倒推。反转顺序的灵牌可以把次序翻回。")
@@ -864,6 +900,7 @@ func _open_mechanism() -> void:
 			if names: lines.append("已记录　"+"、".join(names))
 		"dijiang": lines.append("偶数回合蔽轮，出击后散去。轮窗边缘微光对应当前停位的五行。")
 		"fox": lines.append("奇数回合拨 +1 格，偶数回合拨 −1 格。白泽免疫魅惑。")
+		"fei_boss": lines.append("净泉 %d / 3　·　二阶每 %d 回合施疫，锁轴可避。"%[state.plagueInterval-1,state.plagueInterval])
 	var hint := ShanhaiPressure.pressure_hint(state)
 	if hint: lines.append("本回合　"+hint)
 	var body := Label.new()
@@ -878,7 +915,11 @@ func _open_codex_overlay() -> void:
 	payload.return_scene = "res://scenes/battle/battle_scene.tscn"
 	payload.skip_intro = true
 	payload.turn_start = turn_start
-	if journey.is_empty(): payload.battle = state
+	if _overworld_ctx:
+		payload.merge(_overworld_ctx)
+		payload.battle = state
+		payload.journey_compat = journey
+	elif journey.is_empty(): payload.battle = state
 	else: payload.journey = journey
 	SceneRouter.goto_scene("res://scenes/ui/codex_scene.tscn", payload)
 
@@ -906,7 +947,7 @@ func _open_promote_modal() -> void:
 		)
 		row.add_child(btn)
 	body.add_child(row)
-	_open_modal("造化新种 · 赐名授赋", body, 740, 340)
+	_open_modal("造化新种 · 赐名授赋", body, 740, 340, _overworld_ctx.is_empty())
 
 func claim_rewards() -> void:
 	journey["wins"] = int(journey.get("wins", 0)) + 1
@@ -917,6 +958,9 @@ func claim_rewards() -> void:
 	SceneRouter.goto_scene("res://scenes/journey/journey_scene.tscn", {"journey": journey})
 
 func _open_result_modal(won: bool) -> void:
+	if _overworld_ctx:
+		_open_world_result(won)
+		return
 	var body := VBoxContainer.new()
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_theme_constant_override("separation", 18)
@@ -957,6 +1001,51 @@ func _open_result_modal(won: bool) -> void:
 	btns.add_child(home_b)
 	body.add_child(btns)
 	_open_modal("大捷 · 收卷" if won else "败退 · 归山", body, 680, 290)
+
+func _open_world_result(won: bool) -> void:
+	var spar: bool = _overworld_ctx.encounter.kind == "spar"
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 30)
+	var msg := Label.new()
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	InkTheme.apply_label(msg, 23, InkTheme.PAPER_WARM, "serif")
+	msg.text = "战利品将随卷入囊，游历进度自动保存。" if won else "遁回城镇灵泉，损失 15% 妖丹，重伤五日。"
+	if won and (state.enemyId in DataDB.world_enemy_order or _overworld_ctx.encounter.get("challenge_id")=="chaos"):
+		msg.text = BossDrama.verse(state.enemyId,"fall")
+		# Persist the pending choice even if the window closes on the victory screen.
+		if (_overworld_ctx.encounter.kind == "boss" or _overworld_ctx.encounter.get("challenge_id")=="chaos") and SaveManager.active_world.get("slot") == _overworld_ctx.world_slot:
+			_saved_boss_result = ShanhaiWorldEconomy.settle_battle(SaveManager.active_world,state,_overworld_ctx.encounter,true)
+			if not _saved_boss_result: msg.text = "存档未写入，请检查可用空间后点收卷重试。"
+	if spar: msg.text = "切磋点到为止，气运与妖丹无损。"
+	body.add_child(msg)
+	var go := Button.new()
+	go.text = "收卷归途 · 回到大荒" if won else "元神遁归 · 返城休整"
+	if spar: go.text = "切磋收手 · 互道珍重"
+	go.custom_minimum_size.y = 70
+	InkTheme.style_button(go, "primary", 28)
+	go.pressed.connect(_return_to_world.bind(won, go, msg))
+	body.add_child(go)
+	var title := "大捷 · 收卷" if won else "败退 · 归山"
+	if spar: title = "切磋 · 胜" if won else "切磋 · 负"
+	_open_modal(title, body, 680, 290, false)
+
+func _return_to_world(won: bool, button: Button, msg: Label) -> void:
+	if button.disabled or SceneRouter._busy: return
+	var slot := int(_overworld_ctx.world_slot)
+	var world := SaveManager.active_world
+	if world.get("slot") != slot:
+		msg.text = "当前存档槽已改变，未写入本次战果。"
+		return
+	var result := _saved_boss_result if _saved_boss_result else ShanhaiWorldEconomy.settle_battle(world, state, _overworld_ctx.encounter, won)
+	if result.is_empty():
+		msg.text = "存档失败，请检查可用空间后重试。"
+		return
+	button.disabled = true
+	var path := ShanhaiBattleBridge.MAP_SCENE
+	if not ResourceLoader.exists(path):
+		print("M0 大荒结算 · 第 %d 卷 " % slot, result)
+		path = "res://scenes/title/title_screen.tscn"
+	SceneRouter.goto_scene(path, {"world_slot": slot, "world_result": result})
 
 class _Crest extends Control:
 	var tag: String

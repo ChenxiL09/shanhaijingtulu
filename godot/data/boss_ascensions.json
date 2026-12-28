@@ -1,0 +1,196 @@
+{
+  "fei_boss": {
+    "bossPartId": "feiHead",
+    "bossPartName": "太山白首",
+    "moltAxis": "body",
+    "moltTier": 1,
+    "unlockFeature": "town_enchant",
+    "unlockAxis": "",
+    "nextRealm": 2,
+    "sealName": "太山辟疫印",
+    "divineBranches": [
+      {
+        "id": "divine_purify_body",
+        "name": "净泉圣躯",
+        "bonusAttack": 8,
+        "bonusShield": 14,
+        "addMult": 0.6
+      },
+      {
+        "id": "divine_plague_body",
+        "name": "行瘟凶躯",
+        "bonusAttack": 16,
+        "bonusShield": 6,
+        "addMult": 0.8
+      }
+    ]
+  },
+  "qiongqi_boss": {
+    "bossPartId": "qiongqiHide",
+    "bossPartName": "逆风猬躯",
+    "moltAxis": "head",
+    "moltTier": 1,
+    "unlockFeature": "ghost_market",
+    "unlockAxis": "",
+    "nextRealm": 3,
+    "sealName": "邽山镇风印",
+    "battleProxyId": "qiongqi",
+    "divineBranches": [
+      {
+        "id": "divine_judge_head",
+        "name": "辨善明首",
+        "bonusAttack": 12,
+        "bonusShield": 20,
+        "addMult": 0.8
+      },
+      {
+        "id": "divine_evil_head",
+        "name": "逆风恶角",
+        "bonusAttack": 22,
+        "bonusShield": 10,
+        "addMult": 1.0
+      }
+    ],
+    "additionalFeatures": [
+      "town_auction"
+    ]
+  },
+  "taotie_boss": {
+    "bossPartId": "taotieMaw",
+    "bossPartName": "腋目贪口",
+    "moltAxis": "tail",
+    "moltTier": 1,
+    "unlockFeature": "",
+    "unlockAxis": "wing",
+    "nextRealm": 4,
+    "sealName": "钩吾吞玉印",
+    "battleProxyId": "taotie",
+    "divineBranches": [
+      {
+        "id": "divine_jade_tail",
+        "name": "苍玉垂尾",
+        "bonusAttack": 16,
+        "bonusShield": 26,
+        "addMult": 1.0
+      },
+      {
+        "id": "divine_hunger_tail",
+        "name": "裂涧饕尾",
+        "bonusAttack": 28,
+        "bonusShield": 14,
+        "addMult": 1.2
+      }
+    ]
+  },
+  "kuiniu_boss": {
+    "bossPartId": "kuiniuDrum",
+    "bossPartName": "流波雷足",
+    "moltAxis": "wing",
+    "moltTier": 1,
+    "unlockFeature": "double_enchant",
+    "unlockAxis": "",
+    "nextRealm": 5,
+    "sealName": "流波惊雷印",
+    "battleProxyId": "gonggong",
+    "divineBranches": [
+      {
+        "id": "divine_rain_wing",
+        "name": "行雨云翼",
+        "bonusAttack": 20,
+        "bonusShield": 32,
+        "addMult": 1.2
+      },
+      {
+        "id": "divine_storm_wing",
+        "name": "奔雷震羽",
+        "bonusAttack": 36,
+        "bonusShield": 18,
+        "addMult": 1.4
+      }
+    ]
+  },
+  "xiangliu_boss": {
+    "bossPartId": "xiangliuCrown",
+    "bossPartName": "九首毒鳞",
+    "moltAxis": "any",
+    "moltTier": 2,
+    "unlockFeature": "",
+    "unlockAxis": "aura",
+    "nextRealm": 6,
+    "sealName": "九山镇毒印",
+    "battleProxyId": "xiangliu",
+    "divineBranches": [
+      {
+        "id": "divine_flood",
+        "name": "九泽镇洪",
+        "bonusAttack": 26,
+        "bonusShield": 40,
+        "addMult": 1.4
+      },
+      {
+        "id": "divine_venom",
+        "name": "九首噬毒",
+        "bonusAttack": 44,
+        "bonusShield": 22,
+        "addMult": 1.6
+      }
+    ]
+  },
+  "yinglong_boss": {
+    "bossPartId": "yinglongWing",
+    "bossPartName": "南极苍翼",
+    "moltAxis": "aura",
+    "moltTier": 1,
+    "unlockFeature": "free_flight",
+    "unlockAxis": "",
+    "nextRealm": 7,
+    "sealName": "凶犁御空印",
+    "battleProxyId": "luwu",
+    "divineBranches": [
+      {
+        "id": "divine_rain_aura",
+        "name": "甘霖天象",
+        "bonusAttack": 32,
+        "bonusShield": 48,
+        "addMult": 1.6
+      },
+      {
+        "id": "divine_sun_aura",
+        "name": "大旱赤阳",
+        "bonusAttack": 52,
+        "bonusShield": 26,
+        "addMult": 1.8
+      }
+    ]
+  },
+  "zhulong_boss": {
+    "bossPartId": "zhulongEye",
+    "bossPartName": "赤溟纵目",
+    "moltAxis": "any",
+    "moltTier": 1,
+    "unlockFeature": "ascension_ending",
+    "unlockAxis": "",
+    "nextRealm": 7,
+    "sealName": "章尾烛世印",
+    "battleProxyId": "zhuyin",
+    "divineBranches": [
+      {
+        "id": "divine_winter",
+        "name": "瞑目玄冬",
+        "bonusAttack": 38,
+        "bonusShield": 56,
+        "addMult": 1.8
+      },
+      {
+        "id": "divine_summer",
+        "name": "睁目炎夏",
+        "bonusAttack": 60,
+        "bonusShield": 30,
+        "addMult": 2.0
+      }
+    ],
+    "unlockRecipe": "zhuyin_true",
+    "recipeName": "烛阴真身",
+    "unlockBoss": "chaos"
+  }
+}

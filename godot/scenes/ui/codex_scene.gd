@@ -126,13 +126,13 @@ static func owned_parts(reels: Array) -> Dictionary:
 static func recipe_rows(payload: Dictionary) -> Array:
 	var rows := []
 	var owned: Dictionary = payload.get("owned_parts", {})
-	for rid in DataDB.recipe_order:
+	for rid in DataDB.recipe_order+payload.get("worldRecipes",[]):
 		var count := 0
 		var req: Dictionary = DataDB.recipes[rid].requiredPartIds
-		for axis in ShanhaiEvaluator.CORE_AXES:
+		for axis in req:
 			if req[axis].any(func(pid): return owned.has(pid)): count += 1
 		var focus: bool = rid == payload.get("focus_recipe", "")
-		var status := "听牌 · 差一轴" if focus else ("可凑成" if count == 3 else ("差一轴" if count == 2 else "待收集"))
+		var status := "听牌 · 差一轴" if focus else ("可凑成" if count == req.size() else ("差一轴" if count == req.size()-1 else "待收集"))
 		rows.append({"id":rid, "focus":focus, "status":status, "rank":4 if focus else (count if count >= 2 else 0), "order":rows.size()})
 	rows.sort_custom(func(a,b): return a.rank > b.rank if a.rank != b.rank else a.order < b.order)
 	return rows
@@ -209,10 +209,11 @@ static func recipe_card(rid: String, owned_parts: Dictionary, focus: bool, statu
 	var tint := InkTheme.JADE_DEEP if status_text=="可凑成" else (InkTheme.AMBER_DEEP if "差一轴" in status_text else InkTheme.INK_WASH)
 	var badge := InkTheme.label_at(card,Rect2(w-125,7,112,28),status_text,14,InkTheme.IVORY,"bold")
 	badge.add_theme_stylebox_override("normal",InkTheme.box(tint,InkTheme.GILT,2,6,0,Color.BLACK,0,0))
-	var stride := (w-x+8.)/3.
+	var axes := ShanhaiWorldState.AXES.slice(0,r.requiredPartIds.size())
+	var stride := (w-x+8.)/axes.size()
 	var side := 58. if wide else 46.
-	for i in 3:
-		var options: Array = r.requiredPartIds[ShanhaiEvaluator.CORE_AXES[i]]
+	for i in axes.size():
+		var options: Array = r.requiredPartIds[axes[i]]
 		var start := x+i*stride
 		if i: InkTheme.label_at(card,Rect2(start-20,47,20,38),"+",22,InkTheme.AMBER_HI,"bold")
 		start += (stride-20.-(side+4.)*options.size()+4.)*.5
@@ -230,7 +231,7 @@ static func recipe_line(rid: String, owned: Dictionary, px: int) -> HFlowContain
 	row.add_theme_constant_override("h_separation", 3)
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	var req: Dictionary = DataDB.recipes[rid].requiredPartIds
-	for axis in ShanhaiEvaluator.CORE_AXES:
+	for axis in req:
 		var options: Array = req[axis]
 		for pid in options:
 			var label := Label.new()

@@ -1,0 +1,513 @@
+{
+  "taishan": {
+    "id": "taishan",
+    "order": 1,
+    "name": "太山疫野",
+    "classicRef": "东山经 · 太山",
+    "requiredRealm": 1,
+    "bossId": "fei_boss",
+    "sealId": "seal_taishan",
+    "palette": {
+      "ground": "#D6C5A3",
+      "tint": "#9E7E52",
+      "shadow": "#1F221C",
+      "accent": "#8F3A26",
+      "fog": "#7A7E6E",
+      "water": "#4A5240"
+    },
+    "wind": {
+      "dir": [
+        1,
+        0.2
+      ],
+      "strength": 0.35
+    },
+    "weather": "miasma_spores",
+    "musicSuite": "south",
+    "envRule": "miasma_zones",
+    "normalEnemies": [
+      "xingxing",
+      "lushu",
+      "yulu"
+    ],
+    "eliteEnemies": [
+      "gudiaoElite"
+    ],
+    "enemyHpScale": 1.0,
+    "goldRange": [
+      25,
+      42
+    ],
+    "towns": [
+      {
+        "id": "taishan_camp",
+        "name": "避疫营",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "taishan_spring_post",
+        "name": "青泉驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "guishan"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/taishan_atlas.png"
+  },
+  "guishan": {
+    "id": "guishan",
+    "order": 2,
+    "name": "邽山恶风谷",
+    "classicRef": "西山经 · 邽山",
+    "requiredRealm": 2,
+    "bossId": "qiongqi_boss",
+    "sealId": "seal_guishan",
+    "palette": {
+      "ground": "#D5C7AC",
+      "tint": "#826449",
+      "shadow": "#28221C",
+      "accent": "#9E6338",
+      "fog": "#978571",
+      "water": "#45615A"
+    },
+    "wind": {
+      "dir": [
+        -1,
+        0.35
+      ],
+      "strength": 0.85,
+      "corridor": [
+        8,
+        10,
+        32,
+        29
+      ]
+    },
+    "weather": "gale_dust",
+    "musicSuite": "west",
+    "envRule": "wind_corridors",
+    "normalEnemies": [
+      "cangfeng",
+      "baihu",
+      "zheng"
+    ],
+    "eliteEnemies": [
+      "fox",
+      "dijiang"
+    ],
+    "enemyHpScale": 1.15,
+    "goldRange": [
+      40,
+      65
+    ],
+    "towns": [
+      {
+        "id": "guishan_pass",
+        "name": "逆风关",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "guishan_stele_post",
+        "name": "古碑驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "gouwu"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/guishan_atlas.png"
+  },
+  "gouwu": {
+    "id": "gouwu",
+    "order": 3,
+    "name": "钩吾玉涧",
+    "classicRef": "北山经 · 钩吾之山",
+    "requiredRealm": 3,
+    "bossId": "taotie_boss",
+    "sealId": "seal_gouwu",
+    "palette": {
+      "ground": "#C7C6AC",
+      "tint": "#4E7A6B",
+      "shadow": "#16241F",
+      "accent": "#C99E52",
+      "fog": "#7F9588",
+      "water": "#2E5955"
+    },
+    "wind": {
+      "dir": [
+        0.3,
+        -1
+      ],
+      "strength": 0.3
+    },
+    "weather": "jade_mist",
+    "musicSuite": "north",
+    "envRule": "jade_mines",
+    "normalEnemies": [
+      "zhuyan",
+      "zhujian",
+      "xuanwu"
+    ],
+    "eliteEnemies": [
+      "dijiang"
+    ],
+    "enemyHpScale": 1.9,
+    "goldRange": [
+      62,
+      88
+    ],
+    "towns": [
+      {
+        "id": "gouwu_market",
+        "name": "苍玉集",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "gouwu_forge_post",
+        "name": "铜齿驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "liubo"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/gouwu_atlas.png",
+    "veinYield": 3
+  },
+  "liubo": {
+    "id": "liubo",
+    "order": 4,
+    "name": "东海流波山",
+    "classicRef": "大荒东经 · 流波山",
+    "requiredRealm": 4,
+    "bossId": "kuiniu_boss",
+    "sealId": "seal_liubo",
+    "palette": {
+      "ground": "#C4C6AC",
+      "tint": "#2E5955",
+      "shadow": "#192427",
+      "accent": "#9E6338",
+      "fog": "#859B90",
+      "water": "#29494D"
+    },
+    "wind": {
+      "dir": [
+        -0.5,
+        1
+      ],
+      "strength": 0.75
+    },
+    "weather": "thunder_rain",
+    "musicSuite": "wilds",
+    "envRule": "tidal_flats",
+    "normalEnemies": [
+      "yulu",
+      "xuanwu",
+      "qitu"
+    ],
+    "eliteEnemies": [
+      "dijiang",
+      "gudiaoElite"
+    ],
+    "enemyHpScale": 3.0,
+    "goldRange": [
+      85,
+      120
+    ],
+    "towns": [
+      {
+        "id": "liubo_harbor",
+        "name": "听雷港",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "liubo_reef_post",
+        "name": "退潮驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "jiushan"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/liubo_atlas.png",
+    "tideDays": 5
+  },
+  "jiushan": {
+    "id": "jiushan",
+    "order": 5,
+    "name": "九山毒泽",
+    "classicRef": "海外北经 · 九山",
+    "requiredRealm": 5,
+    "bossId": "xiangliu_boss",
+    "sealId": "seal_jiushan",
+    "palette": {
+      "ground": "#B4B190",
+      "tint": "#536545",
+      "shadow": "#20221B",
+      "accent": "#8F3A26",
+      "fog": "#768061",
+      "water": "#384D3B"
+    },
+    "wind": {
+      "dir": [
+        0.8,
+        0.5
+      ],
+      "strength": 0.25
+    },
+    "weather": "poison_fog",
+    "musicSuite": "north",
+    "envRule": "poison_marsh",
+    "normalEnemies": [
+      "fei",
+      "qitu",
+      "xuanwu"
+    ],
+    "eliteEnemies": [
+      "fox",
+      "dijiang"
+    ],
+    "enemyHpScale": 3.5,
+    "goldRange": [
+      115,
+      160
+    ],
+    "towns": [
+      {
+        "id": "jiushan_levee",
+        "name": "禹堤营",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "jiushan_reed_post",
+        "name": "芦泽驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "xiongli"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/jiushan_atlas.png",
+    "sealRadius": 4
+  },
+  "xiongli": {
+    "id": "xiongli",
+    "order": 6,
+    "name": "凶犁南极丘",
+    "classicRef": "大荒东经 · 凶犁土丘",
+    "requiredRealm": 6,
+    "bossId": "yinglong_boss",
+    "sealId": "seal_xiongli",
+    "palette": {
+      "ground": "#D6B68F",
+      "tint": "#9E6338",
+      "shadow": "#301E17",
+      "accent": "#B83423",
+      "fog": "#A78D71",
+      "water": "#43625B"
+    },
+    "wind": {
+      "dir": [
+        -1,
+        -0.4
+      ],
+      "strength": 0.65
+    },
+    "weather": "drought_rain",
+    "musicSuite": "wilds",
+    "envRule": "drought_cycle",
+    "normalEnemies": [
+      "zhuyan",
+      "zhujian",
+      "fei"
+    ],
+    "eliteEnemies": [
+      "dijiang",
+      "fox"
+    ],
+    "enemyHpScale": 4.1,
+    "goldRange": [
+      150,
+      205
+    ],
+    "towns": [
+      {
+        "id": "xiongli_city",
+        "name": "邓林城",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "xiongli_spear_post",
+        "name": "遗戟驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [
+      "zhangwei"
+    ],
+    "stackAtlas": "res://assets/overworld/stacks/xiongli_atlas.png",
+    "climateDays": 10
+  },
+  "zhangwei": {
+    "id": "zhangwei",
+    "order": 7,
+    "name": "章尾赤溟山",
+    "classicRef": "大荒北经 · 章尾山",
+    "requiredRealm": 7,
+    "bossId": "zhulong_boss",
+    "sealId": "seal_zhangwei",
+    "palette": {
+      "ground": "#C4C0B2",
+      "tint": "#455B60",
+      "shadow": "#181C22",
+      "accent": "#B83423",
+      "fog": "#7C8687",
+      "water": "#73352B"
+    },
+    "wind": {
+      "dir": [
+        0.2,
+        -1
+      ],
+      "strength": 0.55
+    },
+    "weather": "polar_snow",
+    "musicSuite": "wilds",
+    "envRule": "polar_cycle",
+    "normalEnemies": [
+      "xuanwu",
+      "fei",
+      "qitu"
+    ],
+    "eliteEnemies": [
+      "xiangliu",
+      "dijiang"
+    ],
+    "enemyHpScale": 4.8,
+    "goldRange": [
+      200,
+      280
+    ],
+    "towns": [
+      {
+        "id": "zhangwei_keep",
+        "name": "烛照城",
+        "tier": "major",
+        "facilities": [
+          "tavern",
+          "market",
+          "forge",
+          "cards",
+          "altar",
+          "roots",
+          "inn",
+          "auction"
+        ]
+      },
+      {
+        "id": "zhangwei_ice_post",
+        "name": "玄冰驿",
+        "tier": "minor",
+        "facilities": [
+          "tavern",
+          "market",
+          "inn"
+        ]
+      }
+    ],
+    "nextRegions": [],
+    "stackAtlas": "res://assets/overworld/stacks/zhangwei_atlas.png",
+    "polarDays": 10
+  }
+}

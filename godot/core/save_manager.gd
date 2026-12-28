@@ -3,6 +3,8 @@ extends Node
 ## Native Godot persistence (user://shanhai_save.json) + HTML localStorage JSON import.
 
 const SAVE_PATH := "user://shanhai_save.json"
+const WORLD_PATH := "user://shanhai_world_slot_%d.json"
+const WORLD_SLOTS := [1, 2, 3]
 
 const DEFAULT_PREFS := {
 	"mute": false,
@@ -37,6 +39,8 @@ var prefs := DEFAULT_PREFS.duplicate(true)
 var archive := DEFAULT_ARCHIVE.duplicate(true)
 var seen_fx: Dictionary = {}
 var current_run: Dictionary = {}
+var active_world: Dictionary = {}
+var _test_world_slots: Dictionary = {}
 
 func _ready() -> void:
 	if "--no-save" in OS.get_cmdline_user_args():
@@ -45,12 +49,15 @@ func _ready() -> void:
 		load_all()
 
 func begin_test() -> void:
+	ShanhaiWorldSim._base_areas.clear()
 	test_no_save = true
 	test_depth_quality = -1
 	prefs = DEFAULT_PREFS.duplicate(true)
 	archive = DEFAULT_ARCHIVE.duplicate(true)
 	seen_fx = {}
 	current_run = {}
+	active_world = {}
+	_test_world_slots = {}
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--depth-quality="):
 			test_depth_quality = InkDepth.LEVELS.find(arg.get_slice("=", 1))
@@ -95,6 +102,80 @@ func mark_fx_seen(key: String) -> bool:
 	seen_fx[key] = true
 	save_all()
 	return first
+
+func _read_world(path: String, slot: int) -> Dictionary:
+	if test_no_save or not FileAccess.file_exists(path): return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file: return {}
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary: return {}
+	return json.data if ShanhaiWorldState.valid_save(json.data, slot) else {}
+
+func _world_entry(slot: int) -> Dictionary:
+	if test_no_save:
+		return {"status": "ok" if _test_world_slots.has(slot) else "empty", "data": _test_world_slots.get(slot, {}).duplicate(true)}
+	var path := WORLD_PATH % slot
+	var data := _read_world(path, slot)
+	if data: return {"status": "ok", "data": data}
+	data = _read_world(path + ".bak", slot)
+	if data: return {"status": "backup", "data": data}
+	var damaged := FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+	return {"status": "corrupt" if damaged else "empty", "data": {}}
+
+func load_world_slot(slot: int) -> Dictionary:
+	if slot not in WORLD_SLOTS: return {}
+	active_world = _world_entry(slot).data
+	if active_world: active_world.get_or_add("ending",ShanhaiWorldState.ENDING.duplicate())
+	return active_world
+
+func list_world_slots() -> Array:
+	var result := []
+	for slot in WORLD_SLOTS:
+		var entry := _world_entry(slot)
+		var info := {"slot": slot, "status": entry.status}
+		for key in ["seed", "machineId", "regionId", "realmTier", "year", "month", "day", "gold", "injuryDaysLeft"]:
+			if entry.data.has(key): info[key] = entry.data[key]
+		result.append(info)
+	return result
+
+func save_world_slot(slot: int, data: Dictionary) -> bool:
+	if slot not in WORLD_SLOTS or not ShanhaiWorldState.valid_save(data, slot): return false
+	if test_no_save:
+		_test_world_slots[slot] = data.duplicate(true)
+	elif not _write_world(slot, data):
+		return false
+	active_world = data
+	return true
+
+func _write_world(slot: int, data: Dictionary) -> bool:
+	var path := WORLD_PATH % slot
+	var status: String = _world_entry(slot).status
+	if status == "corrupt": return false
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if not file: return false
+	file.store_string(JSON.stringify(data, "", true, true))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error != OK or _read_world(tmp, slot).is_empty(): return false
+	# Keep the last verified generation, even if we just recovered a damaged primary.
+	if status != "backup":
+		var backup := path + ".bak"
+		if DirAccess.copy_absolute(path if status == "ok" else tmp, backup + ".tmp") != OK: return false
+		if DirAccess.rename_absolute(backup + ".tmp", backup) != OK: return false
+	return DirAccess.rename_absolute(tmp, path) == OK
+
+func delete_world_slot(slot: int) -> bool:
+	if slot not in WORLD_SLOTS: return false
+	if test_no_save:
+		_test_world_slots.erase(slot)
+	else:
+		for suffix in [".tmp", ".bak.tmp", ".bak", ""]:
+			var path := WORLD_PATH % slot + str(suffix)
+			if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK: return false
+	if active_world.get("slot") == slot: active_world = {}
+	return true
 
 func record_strike(damage: int, recipe_id: String = "", enemy_id: String = "", won: bool = false) -> void:
 	archive["best"] = maxi(int(archive.get("best", 0)), damage)

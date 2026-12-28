@@ -1,7 +1,7 @@
 class_name SynthChoreographer
 extends Node
 
-const SPIRIT_ELEMENT := {"fuzhu":"water","yinglong":"thunder","fenghuang":"fire","bifang":"fire","qilin":"wood","fox":"rose","qiongqi":"blood","xuanwu":"jade","taotie":"void","baize":"metal"}
+const SPIRIT_ELEMENT := {"fuzhu":"water","yinglong":"thunder","fenghuang":"fire","bifang":"fire","qilin":"wood","fox":"rose","qiongqi":"blood","xuanwu":"jade","taotie":"void","baize":"metal","zhuyin_true":"fire"}
 var stage: InkStage
 var beast: BeastRig
 var enemy: EnemyRig
@@ -61,7 +61,7 @@ func play_highlight(state: Dictionary, preview: Dictionary, items: Array, speed:
 
 static func formation_trace(state: Dictionary, form: Dictionary) -> String:
 	if form.get("kind") not in ["spirit","pure","cycle","custom"]: return ""
-	var trio: Array = state.reels.slice(0,3)
+	var trio: Array = state.reels.slice(0,5 if form.get("recipeId")=="zhuyin_true" else 3)
 	if state.enemyId == "fox" and ShanhaiEvaluator.evaluate_formation(state).get("recipeId") != "baize":
 		var move := ShanhaiClash.fox_move(state)
 		if not move.prevented:

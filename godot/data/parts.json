@@ -2310,6 +2310,160 @@
       "assetKey": "bloodSpur",
       "parentId": "bone",
       "description": "自损 4 气运，每个诡异部位使倍率 +0.6。"
+    },
+    "feiHead": {
+      "id": "feiHead",
+      "name": "太山白首",
+      "axis": "head",
+      "element": "fire",
+      "genus": "beast",
+      "baseAttack": 19,
+      "baseShield": 4,
+      "addMult": 0.3,
+      "loreFragment": "白首而一目",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "plague",
+          "value": 24
+        }
+      ],
+      "assetKey": "feiHead",
+      "description": "落定时，其他轴每停在一处废槽或腐骨，追加 24 点穿盾瘟疫伤害。",
+      "evolutions": []
+    },
+    "qiongqiHide": {
+      "id": "qiongqiHide",
+      "name": "逆风猬躯",
+      "axis": "body",
+      "element": "wood",
+      "genus": "beast",
+      "baseAttack": 13,
+      "baseShield": 22,
+      "addMult": 0.4,
+      "loreFragment": "背生逆刺",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "extra_lock",
+          "value": 1
+        }
+      ],
+      "assetKey": "qiongqiHide",
+      "description": "下回合多得一枚锁魂钉。",
+      "evolutions": []
+    },
+    "taotieMaw": {
+      "id": "taotieMaw",
+      "name": "腋目贪口",
+      "axis": "head",
+      "element": "earth",
+      "genus": "eldritch",
+      "baseAttack": 28,
+      "baseShield": 6,
+      "addMult": 0.5,
+      "loreFragment": "目在腋下",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "consume_all_shield_for_mult",
+          "value": 0.06
+        }
+      ],
+      "assetKey": "taotieMaw",
+      "description": "吞尽当前基础盾，每点转为 0.06 倍率。",
+      "evolutions": []
+    },
+    "kuiniuDrum": {
+      "id": "kuiniuDrum",
+      "name": "流波雷足",
+      "axis": "tail",
+      "element": "metal",
+      "genus": "beast",
+      "baseAttack": 20,
+      "baseShield": 16,
+      "addMult": 0.6,
+      "loreFragment": "一足震如雷",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "shield_thunder",
+          "value": 0.6
+        }
+      ],
+      "assetKey": "kuiniuDrum",
+      "description": "落足鸣雷，附加本回合护盾六成的穿盾雷伤。",
+      "evolutions": []
+    },
+    "xiangliuCrown": {
+      "id": "xiangliuCrown",
+      "name": "九首毒鳞",
+      "axis": "head",
+      "element": "water",
+      "genus": "eldritch",
+      "baseAttack": 26,
+      "baseShield": 12,
+      "addMult": 0.7,
+      "loreFragment": "九首共嘶",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "weaken_enemy_and_curse",
+          "value": 18
+        }
+      ],
+      "assetKey": "xiangliuCrown",
+      "description": "下回合敌攻减半，咒伤增加 18。",
+      "evolutions": []
+    },
+    "yinglongWing": {
+      "id": "yinglongWing",
+      "name": "南极苍翼",
+      "axis": "wing",
+      "element": "water",
+      "genus": "scale",
+      "baseAttack": 22,
+      "baseShield": 18,
+      "addMult": 0.8,
+      "loreFragment": "张翼垂云",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "draw_card",
+          "value": 2
+        }
+      ],
+      "assetKey": "yinglongWing",
+      "description": "行云布雨，下回合多抽两张牌。",
+      "evolutions": []
+    },
+    "zhulongEye": {
+      "id": "zhulongEye",
+      "name": "赤溟纵目",
+      "axis": "aura",
+      "element": "fire",
+      "genus": "deity",
+      "baseAttack": 32,
+      "baseShield": 18,
+      "addMult": 1.0,
+      "loreFragment": "纵目烛幽",
+      "tier": "divine",
+      "effects": [
+        {
+          "trigger": "on_resolve",
+          "action": "polar_stance",
+          "value": 0.3
+        }
+      ],
+      "assetKey": "zhulongEye",
+      "description": "纵目现轮时切换昼攻、夜守。昼增三成攻，夜增六成盾。",
+      "evolutions": []
     }
   },
   "partOrder": [
@@ -2814,5 +2968,14 @@
     "ghostBrush",
     "ivory",
     "bloodSpur"
+  ],
+  "worldBossPartIds": [
+    "feiHead",
+    "qiongqiHide",
+    "taotieMaw",
+    "kuiniuDrum",
+    "xiangliuCrown",
+    "yinglongWing",
+    "zhulongEye"
   ]
 }

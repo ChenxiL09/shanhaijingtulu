@@ -1,0 +1,1227 @@
+{
+  "fuzhu": {
+    "id": "fuzhu",
+    "name": "幼年夫诸",
+    "regionId": "taishan",
+    "originRegion": "taishan",
+    "townId": "taishan_camp",
+    "personality": "温和",
+    "preferences": [
+      "medicine",
+      "ward"
+    ],
+    "dialogue": "明泉照影，疫气自消。",
+    "portrait": "fuzhu",
+    "spar": {
+      "enemyId": "yulu",
+      "machineId": "bronze",
+      "parts": [
+        "deer",
+        "horse",
+        "fish"
+      ],
+      "deck": [
+        "nudge",
+        "nudge",
+        "lock",
+        "gather",
+        "respin",
+        "pick"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "deer"
+      },
+      {
+        "kind": "cards",
+        "id": "lock"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "泉生",
+      "stat": "heal",
+      "value": 12
+    },
+    "questId": "taishan_purify_spring"
+  },
+  "lushu": {
+    "id": "lushu",
+    "name": "绣尾鹿蜀",
+    "regionId": "taishan",
+    "originRegion": "taishan",
+    "townId": "taishan_spring_post",
+    "personality": "爽朗",
+    "preferences": [
+      "ward",
+      "compass"
+    ],
+    "dialogue": "赤尾扫过山石，便能听见旧日的歌。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "lushu",
+      "machineId": "fox",
+      "parts": [
+        "deer",
+        "horse",
+        "brush"
+      ],
+      "deck": [
+        "triple",
+        "wild",
+        "bind",
+        "remake",
+        "graft",
+        "gather"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "horse"
+      },
+      {
+        "kind": "cards",
+        "id": "bind"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "踏歌",
+      "stat": "spinsLeft",
+      "value": 1
+    }
+  },
+  "xingxing": {
+    "id": "xingxing",
+    "name": "知往狌狌",
+    "regionId": "taishan",
+    "originRegion": "taishan",
+    "townId": "taishan_camp",
+    "personality": "机敏",
+    "preferences": [
+      "compass",
+      "medicine"
+    ],
+    "dialogue": "我识得你上一次走错的路。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "xingxing",
+      "machineId": "sky",
+      "parts": [
+        "face",
+        "beast",
+        "claw"
+      ],
+      "deck": [
+        "remake",
+        "graft",
+        "nudge",
+        "respin",
+        "pick",
+        "bind"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "claw"
+      },
+      {
+        "kind": "cards",
+        "id": "nudge"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "知往",
+      "stat": "energy",
+      "value": 1
+    }
+  },
+  "qingqiu": {
+    "id": "qingqiu",
+    "name": "素绡九尾狐",
+    "regionId": "taishan",
+    "originRegion": "taishan",
+    "townId": "taishan_spring_post",
+    "personality": "狡黠",
+    "preferences": [
+      "medicine",
+      "compass"
+    ],
+    "dialogue": "借一缕月色，留住转瞬即逝的机缘。",
+    "portrait": "fox",
+    "spar": {
+      "enemyId": "fox",
+      "machineId": "kunlun",
+      "parts": [
+        "fox",
+        "sheep",
+        "brush"
+      ],
+      "deck": [
+        "respin",
+        "pick",
+        "triple",
+        "repair",
+        "blood",
+        "nudge"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "fox"
+      },
+      {
+        "kind": "cards",
+        "id": "triple"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "青丘",
+      "stat": "freeLocks",
+      "value": 1
+    }
+  },
+  "zheng": {
+    "id": "zheng",
+    "name": "赤髯狰",
+    "regionId": "guishan",
+    "originRegion": "guishan",
+    "townId": "guishan_pass",
+    "personality": "好胜",
+    "preferences": [
+      "ward",
+      "medicine"
+    ],
+    "dialogue": "风越逆，爪痕便留得越深。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zheng",
+      "machineId": "abyss",
+      "parts": [
+        "tiger",
+        "beast",
+        "claw"
+      ],
+      "deck": [
+        "repair",
+        "blood",
+        "remake",
+        "lock",
+        "gather",
+        "triple"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "beast"
+      },
+      {
+        "kind": "cards",
+        "id": "remake"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "赤锋",
+      "stat": "attack",
+      "value": 12
+    }
+  },
+  "baihu": {
+    "id": "baihu",
+    "name": "执明白虎",
+    "regionId": "guishan",
+    "originRegion": "guishan",
+    "townId": "guishan_stele_post",
+    "personality": "刚正",
+    "preferences": [
+      "compass",
+      "ward"
+    ],
+    "dialogue": "这道关口，也替迷途的人开着。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "baihu",
+      "machineId": "bronze",
+      "parts": [
+        "tiger",
+        "iron",
+        "thunderTail"
+      ],
+      "deck": [
+        "lock",
+        "gather",
+        "respin",
+        "wild",
+        "bind",
+        "remake"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "thunderTail"
+      },
+      {
+        "kind": "cards",
+        "id": "respin"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "镇关",
+      "stat": "shield",
+      "value": 15
+    }
+  },
+  "zhujian": {
+    "id": "zhujian",
+    "name": "乌弦诸犍",
+    "regionId": "guishan",
+    "originRegion": "guishan",
+    "townId": "guishan_pass",
+    "personality": "寡言",
+    "preferences": [
+      "medicine",
+      "ward"
+    ],
+    "dialogue": "善恶碑上，总有一行是留给自己的。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zhujian",
+      "machineId": "fox",
+      "parts": [
+        "face",
+        "horse",
+        "bone"
+      ],
+      "deck": [
+        "wild",
+        "bind",
+        "repair",
+        "graft",
+        "nudge",
+        "respin"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "face"
+      },
+      {
+        "kind": "cards",
+        "id": "repair"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "长弓",
+      "stat": "attack",
+      "value": 14
+    }
+  },
+  "cangfeng": {
+    "id": "cangfeng",
+    "name": "裂谷苍锋",
+    "regionId": "guishan",
+    "originRegion": "guishan",
+    "townId": "guishan_stele_post",
+    "personality": "豪侠",
+    "preferences": [
+      "ward",
+      "compass"
+    ],
+    "dialogue": "循松针倒伏处，便知风从何来。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "cangfeng",
+      "machineId": "sky",
+      "parts": [
+        "snake",
+        "serpent",
+        "claw"
+      ],
+      "deck": [
+        "graft",
+        "nudge",
+        "lock",
+        "pick",
+        "triple",
+        "repair"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "serpent"
+      },
+      {
+        "kind": "cards",
+        "id": "lock"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "碎岚",
+      "stat": "spinsLeft",
+      "value": 1
+    }
+  },
+  "luwu": {
+    "id": "luwu",
+    "name": "守玉陆吾",
+    "regionId": "gouwu",
+    "originRegion": "gouwu",
+    "townId": "gouwu_market",
+    "personality": "严谨",
+    "preferences": [
+      "compass",
+      "medicine"
+    ],
+    "dialogue": "苍玉可易，山门的规矩不可易。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "luwu",
+      "machineId": "kunlun",
+      "parts": [
+        "luwuHead",
+        "iron",
+        "claw"
+      ],
+      "deck": [
+        "pick",
+        "triple",
+        "wild",
+        "blood",
+        "remake",
+        "lock"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "claw"
+      },
+      {
+        "kind": "cards",
+        "id": "wild"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "九门",
+      "stat": "shield",
+      "value": 18
+    }
+  },
+  "taowu": {
+    "id": "taowu",
+    "name": "石心梼杌",
+    "regionId": "gouwu",
+    "originRegion": "gouwu",
+    "townId": "gouwu_forge_post",
+    "personality": "倔强",
+    "preferences": [
+      "medicine",
+      "ward"
+    ],
+    "dialogue": "石里藏着一口不肯熄的火。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zhuyan",
+      "machineId": "abyss",
+      "parts": [
+        "taowuMask",
+        "beast",
+        "bone"
+      ],
+      "deck": [
+        "blood",
+        "remake",
+        "graft",
+        "gather",
+        "respin",
+        "wild"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "taowuMask"
+      },
+      {
+        "kind": "cards",
+        "id": "graft"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "炉心",
+      "stat": "attack",
+      "value": 14
+    }
+  },
+  "bixie": {
+    "id": "bixie",
+    "name": "衔钱辟邪",
+    "regionId": "gouwu",
+    "originRegion": "gouwu",
+    "townId": "gouwu_market",
+    "personality": "慷慨",
+    "preferences": [
+      "ward",
+      "compass"
+    ],
+    "dialogue": "铜钱会锈，言出却不能反悔。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "cangfeng",
+      "machineId": "bronze",
+      "parts": [
+        "bixie",
+        "sheep",
+        "fish"
+      ],
+      "deck": [
+        "gather",
+        "respin",
+        "pick",
+        "bind",
+        "repair",
+        "graft"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "sheep"
+      },
+      {
+        "kind": "cards",
+        "id": "pick"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "衔玉",
+      "stat": "freeLocks",
+      "value": 1
+    }
+  },
+  "suanni": {
+    "id": "suanni",
+    "name": "篆烟狻猊",
+    "regionId": "gouwu",
+    "originRegion": "gouwu",
+    "townId": "gouwu_forge_post",
+    "personality": "沉静",
+    "preferences": [
+      "compass",
+      "ward"
+    ],
+    "dialogue": "青烟成字，写的是铸匠心事。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zheng",
+      "machineId": "fox",
+      "parts": [
+        "tiger",
+        "bronzeHide",
+        "feather"
+      ],
+      "deck": [
+        "bind",
+        "repair",
+        "blood",
+        "nudge",
+        "lock",
+        "pick"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "feather"
+      },
+      {
+        "kind": "cards",
+        "id": "blood"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "香篆",
+      "stat": "energy",
+      "value": 1
+    }
+  },
+  "yinglong": {
+    "id": "yinglong",
+    "name": "沧澜应龙",
+    "regionId": "liubo",
+    "originRegion": "liubo",
+    "townId": "liubo_harbor",
+    "personality": "守诺",
+    "preferences": [
+      "medicine",
+      "compass"
+    ],
+    "dialogue": "每一滴雨都记得归海的路。",
+    "portrait": "yinglong",
+    "spar": {
+      "enemyId": "yulu",
+      "machineId": "sky",
+      "parts": [
+        "dragonHead",
+        "serpent",
+        "fish"
+      ],
+      "deck": [
+        "nudge",
+        "lock",
+        "gather",
+        "triple",
+        "wild",
+        "blood"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "dragonHead"
+      },
+      {
+        "kind": "cards",
+        "id": "gather"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "行雨",
+      "stat": "heal",
+      "value": 15
+    }
+  },
+  "jingwei": {
+    "id": "jingwei",
+    "name": "衔石精卫",
+    "regionId": "liubo",
+    "originRegion": "liubo",
+    "townId": "liubo_reef_post",
+    "personality": "坚毅",
+    "preferences": [
+      "ward",
+      "medicine"
+    ],
+    "dialogue": "石虽小，岁月却长。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "qitu",
+      "machineId": "kunlun",
+      "parts": [
+        "deer",
+        "sheep",
+        "feather"
+      ],
+      "deck": [
+        "triple",
+        "wild",
+        "bind",
+        "remake",
+        "graft",
+        "gather"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "sheep"
+      },
+      {
+        "kind": "cards",
+        "id": "bind"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "负石",
+      "stat": "shield",
+      "value": 16
+    }
+  },
+  "xuanwu": {
+    "id": "xuanwu",
+    "name": "玄甲旋龟",
+    "regionId": "liubo",
+    "originRegion": "liubo",
+    "townId": "liubo_harbor",
+    "personality": "慎重",
+    "preferences": [
+      "compass",
+      "medicine"
+    ],
+    "dialogue": "听潮三刻，再看脚下的沙。",
+    "portrait": "xuanwu",
+    "spar": {
+      "enemyId": "xuanwu",
+      "machineId": "abyss",
+      "parts": [
+        "snake",
+        "turtle",
+        "fish"
+      ],
+      "deck": [
+        "remake",
+        "graft",
+        "nudge",
+        "respin",
+        "pick",
+        "bind"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "fish"
+      },
+      {
+        "kind": "cards",
+        "id": "nudge"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "玄甲",
+      "stat": "shield",
+      "value": 20
+    }
+  },
+  "bashu": {
+    "id": "bashu",
+    "name": "采药巴蛇",
+    "regionId": "jiushan",
+    "originRegion": "jiushan",
+    "townId": "jiushan_reed_post",
+    "personality": "博学",
+    "preferences": [
+      "ward",
+      "medicine"
+    ],
+    "dialogue": "解毒的草往往长在毒潭旁边。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zhujian",
+      "machineId": "bronze",
+      "parts": [
+        "snake",
+        "serpent",
+        "brush"
+      ],
+      "deck": [
+        "respin",
+        "pick",
+        "triple",
+        "repair",
+        "blood",
+        "nudge"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "snake"
+      },
+      {
+        "kind": "cards",
+        "id": "triple"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "祛毒",
+      "stat": "heal",
+      "value": 16
+    }
+  },
+  "gu": {
+    "id": "gu",
+    "name": "伏苇蛊雕",
+    "regionId": "jiushan",
+    "originRegion": "jiushan",
+    "townId": "jiushan_levee",
+    "personality": "冷峻",
+    "preferences": [
+      "compass",
+      "ward"
+    ],
+    "dialogue": "芦花惊起时，莫回头。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "gudiao",
+      "machineId": "fox",
+      "parts": [
+        "face",
+        "beast",
+        "feather"
+      ],
+      "deck": [
+        "repair",
+        "blood",
+        "remake",
+        "lock",
+        "gather",
+        "triple"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "beast"
+      },
+      {
+        "kind": "cards",
+        "id": "remake"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "芦刃",
+      "stat": "attack",
+      "value": 15
+    }
+  },
+  "yulu": {
+    "id": "yulu",
+    "name": "芳泽雨鹿",
+    "regionId": "jiushan",
+    "originRegion": "jiushan",
+    "townId": "jiushan_reed_post",
+    "personality": "仁厚",
+    "preferences": [
+      "medicine",
+      "compass"
+    ],
+    "dialogue": "露水洗去草尖的浮毒。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "yulu",
+      "machineId": "sky",
+      "parts": [
+        "deer",
+        "horse",
+        "fish"
+      ],
+      "deck": [
+        "lock",
+        "gather",
+        "respin",
+        "wild",
+        "bind",
+        "remake"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "fish"
+      },
+      {
+        "kind": "cards",
+        "id": "respin"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "春霖",
+      "stat": "energy",
+      "value": 1
+    }
+  },
+  "zhuyan": {
+    "id": "zhuyan",
+    "name": "击鼓朱厌",
+    "regionId": "xiongli",
+    "originRegion": "xiongli",
+    "townId": "xiongli_city",
+    "personality": "豪迈",
+    "preferences": [
+      "ward",
+      "compass"
+    ],
+    "dialogue": "战鼓静时，邓林的花开得最好。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "zhuyan",
+      "machineId": "kunlun",
+      "parts": [
+        "face",
+        "iron",
+        "claw"
+      ],
+      "deck": [
+        "wild",
+        "bind",
+        "repair",
+        "graft",
+        "nudge",
+        "respin"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "face"
+      },
+      {
+        "kind": "cards",
+        "id": "repair"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "战鼓",
+      "stat": "attack",
+      "value": 16
+    }
+  },
+  "dijiang": {
+    "id": "dijiang",
+    "name": "六足帝江",
+    "regionId": "xiongli",
+    "originRegion": "xiongli",
+    "townId": "xiongli_spear_post",
+    "personality": "烂漫",
+    "preferences": [
+      "compass",
+      "ward"
+    ],
+    "dialogue": "风替我唱歌，你来和上一曲。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "dijiang",
+      "machineId": "abyss",
+      "parts": [
+        "ghost",
+        "sheep",
+        "feather"
+      ],
+      "deck": [
+        "graft",
+        "nudge",
+        "lock",
+        "pick",
+        "triple",
+        "repair"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "sheep"
+      },
+      {
+        "kind": "cards",
+        "id": "lock"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "云舞",
+      "stat": "spinsLeft",
+      "value": 1
+    }
+  },
+  "bifang": {
+    "id": "bifang",
+    "name": "丹翎毕方",
+    "regionId": "xiongli",
+    "originRegion": "xiongli",
+    "townId": "xiongli_city",
+    "personality": "热烈",
+    "preferences": [
+      "medicine",
+      "ward"
+    ],
+    "dialogue": "一簇火也能替长夜引路。",
+    "portrait": "bifang",
+    "spar": {
+      "enemyId": "qitu",
+      "machineId": "bronze",
+      "parts": [
+        "fox",
+        "horse",
+        "flameHeel"
+      ],
+      "deck": [
+        "pick",
+        "triple",
+        "wild",
+        "blood",
+        "remake",
+        "lock"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "flameHeel"
+      },
+      {
+        "kind": "cards",
+        "id": "wild"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "丹火",
+      "stat": "freeLocks",
+      "value": 1
+    }
+  },
+  "baize": {
+    "id": "baize",
+    "name": "问道白泽",
+    "regionId": "zhangwei",
+    "originRegion": "zhangwei",
+    "townId": "zhangwei_ice_post",
+    "personality": "通达",
+    "preferences": [
+      "compass",
+      "medicine"
+    ],
+    "dialogue": "章尾山的夜，藏了半卷天书。",
+    "portrait": "baize",
+    "spar": {
+      "enemyId": "lushu",
+      "machineId": "fox",
+      "parts": [
+        "baize",
+        "horse",
+        "brush"
+      ],
+      "deck": [
+        "blood",
+        "remake",
+        "graft",
+        "gather",
+        "respin",
+        "wild"
+      ],
+      "period": 2
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "baize"
+      },
+      {
+        "kind": "cards",
+        "id": "graft"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "通明",
+      "stat": "energy",
+      "value": 1
+    }
+  },
+  "qitu": {
+    "id": "qitu",
+    "name": "报晓鵸鵌",
+    "regionId": "zhangwei",
+    "originRegion": "zhangwei",
+    "townId": "zhangwei_keep",
+    "personality": "安静",
+    "preferences": [
+      "ward",
+      "compass"
+    ],
+    "dialogue": "赤水流过冰下，我听得见。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "qitu",
+      "machineId": "sky",
+      "parts": [
+        "deer",
+        "sheep",
+        "feather"
+      ],
+      "deck": [
+        "gather",
+        "respin",
+        "pick",
+        "bind",
+        "repair",
+        "graft"
+      ],
+      "period": 3
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "sheep"
+      },
+      {
+        "kind": "cards",
+        "id": "pick"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "报晓",
+      "stat": "spinsLeft",
+      "value": 1
+    }
+  },
+  "kunlun": {
+    "id": "kunlun",
+    "name": "霜鬃天马",
+    "regionId": "zhangwei",
+    "originRegion": "zhangwei",
+    "townId": "zhangwei_ice_post",
+    "personality": "洒脱",
+    "preferences": [
+      "medicine",
+      "ward"
+    ],
+    "dialogue": "待冰桥初成，便是纵马之时。",
+    "portrait": "",
+    "spar": {
+      "enemyId": "baihu",
+      "machineId": "kunlun",
+      "parts": [
+        "deer",
+        "horse",
+        "fish"
+      ],
+      "deck": [
+        "bind",
+        "repair",
+        "blood",
+        "nudge",
+        "lock",
+        "pick"
+      ],
+      "period": 4
+    },
+    "gifts": [
+      {
+        "kind": "parts",
+        "id": "fish"
+      },
+      {
+        "kind": "cards",
+        "id": "blood"
+      }
+    ],
+    "affinityRewards": [
+      60,
+      90
+    ],
+    "blessing": {
+      "name": "跃雪",
+      "stat": "shield",
+      "value": 18
+    }
+  }
+}

@@ -56,6 +56,8 @@ const ORIGIN := Vector2(300,348)
 const MUZZLE := Vector2(72,-12)
 const CHEST := Vector2(0,-140)
 const LONG_NECKS := ["deer","snake","marsh","fuzhuHead","dragonHead","xiangliuHead","moonFox"]
+var _overworld := false
+var _battle_quality := Vector2i.ZERO
 var _depth_quality: int = InkDepth.Quality.OFF
 var _spirit_quality := 0
 var _spirit_rig := {}
@@ -174,8 +176,50 @@ func _ready() -> void:
 	shmat.set_shader_parameter("shield_alpha", 0.0)
 	_shield_rect.material = shmat
 	add_child(_shield_rect)
+	if _overworld:
+		for layer in [_smear_layer, _shadow, _shield_rect, _buff_layer]: layer.hide()
+		set_lineup(_part_ids,_spirit_id)
+
+func set_overworld_mode(enabled: bool) -> void:
+	if enabled == _overworld: return
+	_overworld = enabled
+	if enabled:
+		_battle_quality = Vector2i(_depth_quality, _spirit_quality)
+		_depth_quality = InkDepth.Quality.OFF
+		_spirit_quality = InkDepth.Quality.OFF
+	else:
+		_depth_quality = _battle_quality.x
+		_spirit_quality = _battle_quality.y
+	if not is_node_ready(): return
+	for layer in [_smear_layer, _shadow, _shield_rect, _buff_layer]: layer.visible = not enabled
+	_pivot.position = Vector2.ZERO
+	_pivot.rotation = 0.0
+	for holder in [_head_holder, _wing_holder, _tail_holder]: holder.rotation = 0.0
+	if _lineup_key:
+		_lineup_key = ""
+		set_lineup(_part_ids, _spirit_id, _broken_head, _blinded, _wild_flags, _shield_val, _broken_axes)
+
+func set_overworld_lineup(part_ids: Array, spirit_id: String) -> void:
+	set_overworld_mode(true)
+	if not is_node_ready():
+		_part_ids = part_ids.duplicate()
+		_spirit_id = spirit_id
+		return
+	set_lineup(part_ids, spirit_id)
+
+func _map_sprite(holder: Node2D, tex: Texture2D, extent: Vector2, center: Vector2, mirror := false) -> void:
+	var sprite := Sprite2D.new()
+	var img := tex.get_image()
+	img.generate_mipmaps()
+	sprite.texture = ImageTexture.create_from_image(img)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.position = center
+	sprite.scale = Vector2.ONE * minf(extent.x/tex.get_width(), extent.y/tex.get_height())
+	sprite.flip_h = mirror
+	holder.add_child(sprite)
 
 func set_depth_quality(level: int, spirit_level := -1) -> void:
+	if _overworld: return
 	if spirit_level < 0: spirit_level = _spirit_quality
 	for kind in ["head", "longNeck", "body", "tail", "wing", "aura"]:
 		var profile := DataDB.depth_profile("parts", kind)
@@ -323,6 +367,9 @@ func _rebuild_lineup() -> void:
 	_lead_genus = str(head.get("genus", "beast"))
 	_lead_element = str(head.get("element", "metal"))
 	if _lead_element == "wild": _lead_element = str(body.get("element", "fire"))
+	if _whole_spirit and _overworld:
+		_map_sprite(_spirit_holder, sp_tex, Vector2(560,360), Vector2(0,-180))
+		return
 	if _whole_spirit:
 		_lead_genus = str({"fenghuang":"bird","bifang":"bird","yinglong":"scale","xuanwu":"scale","baize":"deity","taotie":"eldritch"}.get(_spirit_id,"beast"))
 		_lead_element = str(SynthChoreographer.SPIRIT_ELEMENT.get(_spirit_id,_lead_element))
@@ -389,6 +436,7 @@ func _rebuild_lineup() -> void:
 		ruff.accent_col = cols[2]
 		ruff.position = Vector2(-12, 8)
 		_head_holder.add_child(ruff)
+		ruff.visible = not _overworld
 		_head_mat = _part(0, neck, _head_holder, DataDB.part_texture(head_id),
 			Vector2(236,236) if long_neck else Vector2(224,212), Vector2(18,-32) if long_neck else Vector2(14,-18), .25 if glow else 0.0)
 
@@ -430,6 +478,9 @@ func _build_tail(body: String, id: String, rear: Vector2, front: Vector2, glow: 
 func _part(axis: int, kind: String, holder: Node2D, tex: Texture2D, size: Vector2,
 		center: Vector2, glow: float, mirror := false, override := {}) -> ShaderMaterial:
 	if not tex: return null
+	if _overworld:
+		_map_sprite(holder, tex, size, center, mirror)
+		return null
 	var mat := _make_cel_mat(0.0 if axis == 1 else 1.0, InkTheme.elem_colors(_lead_element)[2], glow)
 	mat.set_meta("axis", axis)
 	_mats.append(mat)
@@ -654,6 +705,13 @@ func _make_cel_mat(part_mode: float, aura_col: Color, glow: float) -> ShaderMate
 func _process(delta: float) -> void:
 	var dt := minf(0.05, delta)
 	_time += dt
+	if _overworld:
+		var breath := sin(_time * 2.6)
+		_pivot.scale = Vector2(facing, 1.0 + breath * 0.023) * rig_scale
+		_head_holder.rotation = breath * 0.03
+		_wing_holder.rotation = cos(_time * 2.6) * 0.06
+		_tail_holder.rotation = sin(_time * 3.0) * 0.08
+		return
 
 	# Personality micro-quirks unique to each Genus!
 	_personality_timer -= dt

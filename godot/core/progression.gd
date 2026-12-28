@@ -5,7 +5,7 @@ const LEGACY_TALENTS: Array = ["soul", "blood", "armor"]
 
 static func evolution_goal(state: Dictionary, branch: Dictionary) -> int:
 	var disc := int(DataDB.machines.get(str(state.get("machineId", "bronze")), {}).get("evolutionDiscount", 0))
-	var has_molt := 1 if state.get("arts", []).has("molt") else 0
+	var has_molt := ShanhaiRoots.level(state,"molt")
 	var t10 := 1 if int(state.get("trial", 0)) >= 10 else 0
 	return maxi(1, int(branch.get("requiredCount", 1)) - has_molt - disc + t10)
 
@@ -141,7 +141,7 @@ static func _record_species(state: Dictionary, result: Dictionary) -> void:
 		var gain := int(state["spell"]["discards"]) * int(DataDB.talent_bonus.get("ash", 2))
 		rec["ashAttack"] = int(rec.get("ashAttack", 0)) + gain
 		state["log"].push_front(str(rec["name"]) + " · 焚简饲灵，永久攻 +" + str(gain))
-	var promo_goal := maxi(2, int(DataDB.machines[state["machineId"]]["promotionCount"]) - (1 if state.get("arts", []).has("kin") else 0))
+	var promo_goal := maxi(2, int(DataDB.machines[state["machineId"]]["promotionCount"]) - ShanhaiRoots.level(state,"kin"))
 	if not bool(rec["isPromoted"]) and int(rec["strikeCount"]) >= promo_goal:
 		state["pendingSpecies"] = key
 		state["pendingTalents"] = _draw_talents(int(state["seed"]), key)

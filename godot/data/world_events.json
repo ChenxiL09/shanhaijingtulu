@@ -1,0 +1,204 @@
+{
+  "kuafu_sun": {
+    "id": "kuafu_sun",
+    "story": 0,
+    "regionId": "taishan",
+    "terrain": [
+      "plain",
+      "hill"
+    ]
+  },
+  "jingwei_sea": {
+    "id": "jingwei_sea",
+    "story": 1,
+    "regionId": "taishan",
+    "terrain": [
+      "plain",
+      "forest"
+    ]
+  },
+  "shennong_herbs": {
+    "id": "shennong_herbs",
+    "story": 2,
+    "regionId": "guishan",
+    "terrain": [
+      "forest",
+      "plain"
+    ]
+  },
+  "yi_nine_suns": {
+    "id": "yi_nine_suns",
+    "story": 3,
+    "regionId": "guishan",
+    "terrain": [
+      "hill",
+      "plain"
+    ]
+  },
+  "nuwa_stone": {
+    "id": "nuwa_stone",
+    "story": 4,
+    "regionId": "gouwu",
+    "terrain": [
+      "hill",
+      "plain"
+    ]
+  },
+  "qingqiu_mist": {
+    "id": "qingqiu_mist",
+    "story": 5,
+    "regionId": "guishan",
+    "terrain": [
+      "forest",
+      "plain"
+    ]
+  },
+  "ghost_barter": {
+    "id": "ghost_barter",
+    "story": 6,
+    "regionId": "gouwu",
+    "terrain": [
+      "road",
+      "plain"
+    ]
+  },
+  "refining_fire": {
+    "id": "refining_fire",
+    "story": 7,
+    "regionId": "gouwu",
+    "terrain": [
+      "hill",
+      "plain"
+    ]
+  },
+  "buzhou_tablet": {
+    "id": "buzhou_tablet",
+    "story": 8,
+    "regionId": "zhangwei",
+    "terrain": [
+      "hill",
+      "plain"
+    ]
+  },
+  "yaochi_dew": {
+    "id": "yaochi_dew",
+    "story": 9,
+    "regionId": "jiushan",
+    "terrain": [
+      "forest",
+      "plain"
+    ]
+  },
+  "nether_oath": {
+    "id": "nether_oath",
+    "story": 10,
+    "regionId": "jiushan",
+    "terrain": [
+      "hazard",
+      "plain"
+    ]
+  },
+  "artisan_box": {
+    "id": "artisan_box",
+    "story": 11,
+    "regionId": "xiongli",
+    "terrain": [
+      "road",
+      "plain"
+    ]
+  },
+  "fusang_tree": {
+    "id": "fusang_tree",
+    "story": 12,
+    "regionId": "xiongli",
+    "terrain": [
+      "forest",
+      "plain"
+    ]
+  },
+  "guixu_fisher": {
+    "id": "guixu_fisher",
+    "story": 13,
+    "regionId": "liubo",
+    "terrain": [
+      "plain",
+      "road"
+    ]
+  },
+  "denglin_echo": {
+    "id": "denglin_echo",
+    "story": 14,
+    "regionId": "xiongli",
+    "terrain": [
+      "forest",
+      "plain"
+    ],
+    "requires": "kuafu_sun"
+  },
+  "east_ridge": {
+    "id": "east_ridge",
+    "story": 15,
+    "regionId": "liubo",
+    "terrain": [
+      "plain",
+      "road"
+    ],
+    "requires": "jingwei_sea"
+  },
+  "herbal_elixir": {
+    "id": "herbal_elixir",
+    "story": 16,
+    "regionId": "jiushan",
+    "terrain": [
+      "forest",
+      "plain"
+    ],
+    "requires": "shennong_herbs"
+  },
+  "bow_echo": {
+    "id": "bow_echo",
+    "story": 17,
+    "regionId": "zhangwei",
+    "terrain": [
+      "hill",
+      "plain"
+    ],
+    "requires": "yi_nine_suns"
+  },
+  "pact_pin": {
+    "id": "pact_pin",
+    "story": 18,
+    "regionId": "*",
+    "terrain": [
+      "ghost"
+    ],
+    "trade": "pin"
+  },
+  "pact_blood": {
+    "id": "pact_blood",
+    "story": 19,
+    "regionId": "*",
+    "terrain": [
+      "ghost"
+    ],
+    "trade": "blood"
+  },
+  "pact_life": {
+    "id": "pact_life",
+    "story": 20,
+    "regionId": "*",
+    "terrain": [
+      "ghost"
+    ],
+    "trade": "life"
+  },
+  "pact_melt": {
+    "id": "pact_melt",
+    "story": 21,
+    "regionId": "*",
+    "terrain": [
+      "ghost"
+    ],
+    "trade": "melt"
+  }
+}

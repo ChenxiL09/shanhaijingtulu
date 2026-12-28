@@ -34,6 +34,17 @@ static func rival_intent(r: Dictionary, turn: int) -> Dictionary:
 	elif mark == "azure_plume": shd += 8
 
 	var names: Array = ["焚风", "焦土", "赤地千里"] if str(r.get("kind", "")) == "drought" else ["叩首", "震躯", "扫尾"]
+	if r.has("npcName") and r.has("deck"):
+		var period := int(r.period)
+		title = "%s · 每 %d 回合出符"%[r.npcName,period]
+		if turn%period==0:
+			var card: String = r.deck[(turn/period-1)%r.deck.size()]
+			names = names.duplicate()
+			names[i] = DataDB.cards[card].name
+			match card:
+				"lock","bind","repair": shd += 16
+				"gather","nudge","pick","graft": shd += 8; atk += 4
+				_: atk += 10
 	return {
 		"attack": atk,
 		"shield": shd,

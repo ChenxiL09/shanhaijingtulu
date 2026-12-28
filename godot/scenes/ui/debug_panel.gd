@@ -211,12 +211,13 @@ func _build_travel() -> void:
 
 func _run() -> Dictionary:
 	var scene := get_tree().current_scene
+	if scene is OverworldScene: return {}
 	if scene is BattleScene or scene is JourneyScene: return scene.journey
 	return SaveManager.current_run
 
 func _busy() -> bool:
 	var scene := get_tree().current_scene
-	return SceneRouter._busy or (scene is BattleScene and scene.director.busy) or (scene is JourneyScene and scene._busy)
+	return SceneRouter._busy or scene is OverworldScene or (scene is BattleScene and scene.director.busy) or (scene is JourneyScene and scene._busy)
 
 func _process(_delta: float) -> void:
 	_sync()
@@ -230,16 +231,20 @@ func _sync(force := false) -> void:
 	var active: bool = battle and state.get("phase") in ["initial","modify"]
 	var place := "主屏"
 	if battle: place = "战斗 · %s　　第 %d 回合" % [DataDB.enemies[state.enemyId].name,state.turn]
+	elif scene is OverworldScene: place = "大荒游历"
 	elif scene is JourneyScene: place = PAGES.get(run.scene,"纪年终卷" if run.scene=="ending" else "山海行旅图")
 	elif scene is CodexScene: place = "山海图鉴"
 	elif scene is TrialsScene: place = "问道试炼"
 	elif scene is RootsScene: place = "命星工坊"
 	_status.text = place+("　·　结算中" if busy else ("　·　可跳卷或选择敌人" if state.is_empty() else "　·　卷 %d" % run.get("act",1)))
+	if scene is OverworldScene: _status.text = "大荒游历　·　请由地图进入测试战"
 	_enemy_status.text = "敌方与战斗　　气血 %d / %d　　护盾 %d" % [state.enemyHp,state.enemyMaxHp,state.enemyShield] if battle else "敌方与战斗　·　开战后可用"
-	for button in _nav: button.disabled = busy
+	var overworld := bool(state.get("overworld", false))
+	for button in _nav: button.disabled = busy or overworld
 	for button in _edits:
 		var key: String = button.get_meta("field")
-		button.disabled = busy or state.is_empty() or (key in BATTLE_ONLY and not active)
+		button.disabled = busy or state.is_empty() or (key in BATTLE_ONLY and not active) \
+			or (overworld and (not active or key in ["wing", "aura", "gold"]))
 	_hp.editable = not state.is_empty() and not busy
 	_cap.editable = _hp.editable
 	var health := Vector2i(state.get("hp",1),state.get("maxHp",1))
@@ -288,8 +293,9 @@ func _change(key: String, amount: int) -> void:
 		battle.director.card_fx.gather_kind = ""
 		battle._close_modal()
 	elif key == "win":
-		run = _campaign()
-		battle.journey = run
+		if not state.get("overworld", false):
+			run = _campaign()
+			battle.journey = run
 		state.enemyHp = 0
 		state.phase = "won"
 		state.captive = {}
@@ -305,6 +311,11 @@ func _change(key: String, amount: int) -> void:
 		battle.journey["battle"] = state
 		battle._lethal_confirmed = false
 		battle._refresh_all(state)
+		if state.get("overworld", false):
+			if key == "win":
+				toggle()
+				battle._on_playback_finished(state)
+			return
 		if key=="win":
 			toggle()
 			SaveManager.record_strike(0,"",state.enemyId,true)

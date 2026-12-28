@@ -46,7 +46,7 @@ func _ready() -> void:
 		card.add_theme_stylebox_override("panel", InkTheme.box(Color("#F2E5C8F7"), InkTheme.INK_CORE, 4, 16, 8, InkTheme.INK_CORE, 24, 20))
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8)
 		var tex := TextureRect.new()
-		tex.texture = DataDB.wheel_texture(str(mid))
+		tex.texture = machine_art(str(mid))
 		tex.custom_minimum_size = Vector2(138, 138)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -67,3 +67,24 @@ func _ready() -> void:
 		v.add_child(go)
 		card.add_child(v)
 		grid.add_child(card)
+
+# Shared workshop art and the four meridians of the world observatory.
+static func machine_art(mid: String) -> Texture2D:
+	return DataDB.wheel_texture(mid)
+
+static func draw_constellation(parent: Control, origin: Vector2, world: Dictionary, select: Callable) -> void:
+	for i in ShanhaiRoots.LINES.size():
+		var start := origin+Vector2(0,i*116)
+		InkTheme.label_at(parent,Rect2(start,Vector2(102,76)),ShanhaiRoots.LINES[i],34,Color("23453E"),"brush")
+		InkTheme.lacquer(parent,Rect2(start+Vector2(116,38),Vector2(731,3)),Color("9E6338"),false)
+		for j in 5:
+			var node: Array = ShanhaiRoots.NODES[i*5+j]
+			var level := ShanhaiRoots.level(world,node[0])
+			var b := Button.new()
+			b.text = node[1]+"\n"+"◆".repeat(level)+"◇".repeat(3-level)
+			b.tooltip_text = node[2]
+			InkTheme.style_button(b,"primary" if level else "dark",20)
+			b.position = start+Vector2(113+j*149,0)
+			b.size = Vector2(139,78)
+			b.pressed.connect(select.bind(node))
+			parent.add_child(b)

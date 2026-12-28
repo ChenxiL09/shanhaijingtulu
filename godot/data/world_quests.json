@@ -1,0 +1,156 @@
+{
+  "taishan_purify_spring": {
+    "id": "taishan_purify_spring",
+    "name": "太山净泉录",
+    "kind": "side",
+    "regionId": "taishan",
+    "startTown": "taishan_camp",
+    "objectives": [
+      {
+        "type": "purify_spring",
+        "count": 3
+      }
+    ],
+    "rewards": [
+      {
+        "kind": "parts",
+        "id": "deer"
+      },
+      {
+        "kind": "cards",
+        "id": "gather"
+      }
+    ],
+    "flags": [
+      "fuzhu_resident"
+    ],
+    "guardianId": "gudiao"
+  },
+  "guishan_restore_stele": {
+    "id": "guishan_restore_stele",
+    "name": "善恶残碑案",
+    "kind": "side",
+    "regionId": "guishan",
+    "startTown": "guishan_pass",
+    "objectives": [
+      {
+        "type": "restore_stele",
+        "count": 2
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 2
+      }
+    ],
+    "flags": [
+      "verdict",
+      "karma"
+    ],
+    "description": "访两块残碑，至善恶坛断案。救民或纵盗，判词将改变商价与穷奇的立场。"
+  },
+  "gouwu_recover_gear": {
+    "id": "gouwu_recover_gear",
+    "name": "无面古匠的铜齿",
+    "kind": "side",
+    "regionId": "gouwu",
+    "startTown": "gouwu_market",
+    "objectives": [
+      {
+        "type": "recover_gear",
+        "count": 1
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 3
+      }
+    ],
+    "flags": [
+      "copperGear"
+    ],
+    "description": "循古匠凿痕寻铜齿矿脉，战胜潜伏的饥妖，取回遗失的铜齿。"
+  },
+  "liubo_collect_stone": {
+    "id": "liubo_collect_stone",
+    "name": "精卫填海·东海露脊",
+    "kind": "side",
+    "regionId": "liubo",
+    "startTown": "liubo_harbor",
+    "objectives": [
+      {
+        "type": "collect_stone",
+        "count": 5
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 3
+      }
+    ],
+    "flags": [
+      "bridgeTiles"
+    ],
+    "description": "赴五处海岬收齐五色石，助精卫铺就一座涨潮不没的石桥。"
+  },
+  "jiushan_seal_altar": {
+    "id": "jiushan_seal_altar",
+    "name": "大禹九台镇毒阵",
+    "kind": "side",
+    "regionId": "jiushan",
+    "startTown": "jiushan_levee",
+    "objectives": [
+      {
+        "type": "seal_altar",
+        "count": 9
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 5
+      }
+    ],
+    "flags": [],
+    "description": "循禹迹访九峰。每镇一台，四格内毒瘴尽消，相柳开局少一层毒。"
+  },
+  "xiongli_recover_spear": {
+    "id": "xiongli_recover_spear",
+    "name": "夸父邓林与蚩尤遗戟",
+    "kind": "side",
+    "regionId": "xiongli",
+    "startTown": "xiongli_city",
+    "objectives": [
+      {
+        "type": "recover_spear",
+        "count": 2
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 5
+      }
+    ],
+    "flags": [],
+    "description": "访邓林、寻蚩尤遗戟。可另与刑天切磋，得控天符印，首回祈雨。"
+  },
+  "zhangwei_read_tablet": {
+    "id": "zhangwei_read_tablet",
+    "name": "赤水冰桥与不周残碑",
+    "kind": "side",
+    "regionId": "zhangwei",
+    "startTown": "zhangwei_keep",
+    "objectives": [
+      {
+        "type": "read_tablet",
+        "count": 3
+      }
+    ],
+    "rewards": [
+      {
+        "insight": 6
+      }
+    ],
+    "flags": [],
+    "description": "永夜渡赤水。拜神龛、读残碑，再启主峰冰锁。御空也须候夜。"
+  }
+}

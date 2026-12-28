@@ -1,0 +1,760 @@
+{
+  "taishan_camp": {
+    "id": "taishan_camp",
+    "regionId": "taishan",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": true,
+    "residents": [
+      "fuzhu"
+    ],
+    "name": "避疫营",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "tiger",
+        "fox",
+        "snake",
+        "deer",
+        "face",
+        "sheep",
+        "dragonHead",
+        "thunderTail"
+      ],
+      "relics": [
+        "xuanyuan",
+        "taiji"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "gather",
+        "respin",
+        "wild",
+        "pick"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "dragonHead",
+        "thunderTail",
+        "ghost",
+        "iron",
+        "axe"
+      ],
+      "relics": [
+        "xuanyuan",
+        "taiji",
+        "scroll",
+        "staff"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "青兕",
+      "文鳐",
+      "玄鹤",
+      "白泽",
+      "陆吾"
+    ]
+  },
+  "taishan_spring_post": {
+    "id": "taishan_spring_post",
+    "regionId": "taishan",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "青泉驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "tiger",
+        "fox",
+        "snake"
+      ],
+      "relics": [
+        "xuanyuan"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "guishan_pass": {
+    "id": "guishan_pass",
+    "regionId": "guishan",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "逆风关",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "deer",
+        "face",
+        "sheep",
+        "serpent",
+        "turtle",
+        "horse",
+        "meteor",
+        "luwuHead"
+      ],
+      "relics": [
+        "staff",
+        "stone"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "bind",
+        "triple",
+        "graft",
+        "remake"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "meteor",
+        "luwuHead",
+        "obsidian",
+        "cinder",
+        "dijiangWing"
+      ],
+      "relics": [
+        "staff",
+        "stone",
+        "sundial",
+        "shackle"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "玄鹤",
+      "白泽",
+      "陆吾",
+      "乘黄",
+      "毕方"
+    ]
+  },
+  "guishan_stele_post": {
+    "id": "guishan_stele_post",
+    "regionId": "guishan",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "古碑驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "deer",
+        "face",
+        "sheep"
+      ],
+      "relics": [
+        "staff"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "gouwu_market": {
+    "id": "gouwu_market",
+    "regionId": "gouwu",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "苍玉集",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "serpent",
+        "turtle",
+        "horse",
+        "beast",
+        "claw",
+        "fish",
+        "xiangliuHead",
+        "torrent"
+      ],
+      "relics": [
+        "shackle",
+        "ash"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "blood",
+        "marrow",
+        "ransom",
+        "furnace"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "xiangliuHead",
+        "torrent",
+        "iceWing",
+        "solstice",
+        "genesis"
+      ],
+      "relics": [
+        "shackle",
+        "ash",
+        "cocoon",
+        "mirror"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "陆吾",
+      "乘黄",
+      "毕方",
+      "当康",
+      "九尾狐"
+    ]
+  },
+  "gouwu_forge_post": {
+    "id": "gouwu_forge_post",
+    "regionId": "gouwu",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "铜齿驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "serpent",
+        "turtle",
+        "horse"
+      ],
+      "relics": [
+        "shackle"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "liubo_harbor": {
+    "id": "liubo_harbor",
+    "regionId": "liubo",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "听雷港",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "beast",
+        "claw",
+        "fish",
+        "brush",
+        "feather",
+        "jadeShell",
+        "bixie",
+        "bronzeHide"
+      ],
+      "relics": [
+        "mirror",
+        "thorn"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "escrow",
+        "tempest",
+        "abdicate",
+        "spoil"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "bixie",
+        "bronzeHide",
+        "gouMang",
+        "prayer",
+        "aurora"
+      ],
+      "relics": [
+        "mirror",
+        "thorn",
+        "jadeRing",
+        "shellDrum"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "毕方",
+      "当康",
+      "九尾狐",
+      "狡",
+      "鸾鸟"
+    ]
+  },
+  "liubo_reef_post": {
+    "id": "liubo_reef_post",
+    "regionId": "liubo",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "退潮驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "beast",
+        "claw",
+        "fish"
+      ],
+      "relics": [
+        "mirror"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "jiushan_levee": {
+    "id": "jiushan_levee",
+    "regionId": "jiushan",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "禹堤营",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "brush",
+        "feather",
+        "jadeShell",
+        "windClaw",
+        "moonFox",
+        "blaze",
+        "baize",
+        "fogPelt"
+      ],
+      "relics": [
+        "shellDrum",
+        "featherKnife"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "almanac",
+        "ransomStone",
+        "pledge",
+        "eclipse"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "baize",
+        "fogPelt",
+        "kuiniu",
+        "shardRidge",
+        "eclipseSky"
+      ],
+      "relics": [
+        "shellDrum",
+        "featherKnife",
+        "inkPot",
+        "die"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "九尾狐",
+      "狡",
+      "鸾鸟",
+      "驳",
+      "蛊雕"
+    ]
+  },
+  "jiushan_reed_post": {
+    "id": "jiushan_reed_post",
+    "regionId": "jiushan",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "芦泽驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "brush",
+        "feather",
+        "jadeShell"
+      ],
+      "relics": [
+        "shellDrum"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "xiongli_city": {
+    "id": "xiongli_city",
+    "regionId": "xiongli",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "邓林城",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "windClaw",
+        "moonFox",
+        "blaze",
+        "tiger",
+        "fox",
+        "snake",
+        "bianCrown",
+        "coiled"
+      ],
+      "relics": [
+        "die",
+        "bellTree"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "gamble",
+        "mirage",
+        "tide",
+        "hibernate"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "bianCrown",
+        "coiled",
+        "flameHeel",
+        "swordRack",
+        "cloudGate"
+      ],
+      "relics": [
+        "die",
+        "bellTree",
+        "cauldron",
+        "gears"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "鸾鸟",
+      "驳",
+      "蛊雕",
+      "鹿蜀",
+      "青兕"
+    ]
+  },
+  "xiongli_spear_post": {
+    "id": "xiongli_spear_post",
+    "regionId": "xiongli",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "遗戟驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "windClaw",
+        "moonFox",
+        "blaze"
+      ],
+      "relics": [
+        "die"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  },
+  "zhangwei_keep": {
+    "id": "zhangwei_keep",
+    "regionId": "zhangwei",
+    "springPos": [
+      6,
+      24
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "烛照城",
+    "tier": "major",
+    "facilities": [
+      "tavern",
+      "market",
+      "forge",
+      "cards",
+      "altar",
+      "roots",
+      "inn",
+      "auction"
+    ],
+    "stock": {
+      "parts": [
+        "tiger",
+        "fox",
+        "snake",
+        "deer",
+        "face",
+        "sheep",
+        "taowuMask",
+        "furnaceArmor"
+      ],
+      "relics": [
+        "gears",
+        "hub"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ],
+      "cards": [
+        "nudge",
+        "lock",
+        "unseal",
+        "alchemy",
+        "pebble",
+        "bellCast"
+      ]
+    },
+    "ghost": {
+      "parts": [
+        "taowuMask",
+        "furnaceArmor",
+        "goldHook",
+        "sandalwood",
+        "abyssTide"
+      ],
+      "relics": [
+        "gears",
+        "hub",
+        "oil",
+        "mill"
+      ],
+      "materials": [
+        "box"
+      ]
+    },
+    "bidders": [
+      "蛊雕",
+      "鹿蜀",
+      "青兕",
+      "文鳐",
+      "玄鹤"
+    ]
+  },
+  "zhangwei_ice_post": {
+    "id": "zhangwei_ice_post",
+    "regionId": "zhangwei",
+    "springPos": [
+      34,
+      15
+    ],
+    "initiallyLit": false,
+    "residents": [],
+    "name": "玄冰驿",
+    "tier": "minor",
+    "facilities": [
+      "tavern",
+      "market",
+      "inn"
+    ],
+    "stock": {
+      "parts": [
+        "tiger",
+        "fox",
+        "snake"
+      ],
+      "relics": [
+        "gears"
+      ],
+      "materials": [
+        "medicine",
+        "compass",
+        "ward"
+      ]
+    }
+  }
+}

@@ -57,6 +57,13 @@ func play_intro(enemy_id: String, state: Dictionary, instant := false) -> void:
 func play_turn(before: Dictionary, after: Dictionary, rate: float) -> void:
 	var id: String = after.enemyId
 	match id:
+		"kuiniu_boss","qiongqi_boss","taotie_boss","xiangliu_boss","zhulong_boss","yinglong_boss":
+			if after.get("regionalCue","") and after.turn > before.turn:
+				await play_cue(id,after,"regional",rate)
+		"fei_boss":
+			for i in after.reels.size():
+				if after.reels[i].slots.size() > before.reels[i].slots.size() and after.reels[i].slots[-1].partId == "rot":
+					await play_cue(id,after,"rot",rate,i)
 		"xingtian":
 			var was: bool = before.reels[0].brokenTurns > 0
 			if was != (after.reels[0].brokenTurns > 0):
@@ -88,11 +95,12 @@ func play_cue(enemy_id: String, state: Dictionary, cue: String, rate: float, axi
 	if cue == "intro":
 		_duration = config.get("sever",1.58) if enemy_id == "xingtian" else config.get("action",1.32)
 		if vfx.quality == InkDepth.Quality.LOW: _duration *= .7
+	elif enemy_id == "kuiniu_boss" and cue == "mirror": _duration = 1.45
 	elif cue == "armor": _duration = 1.02
 	if _quick: _duration = minf(.5,config.get("quick",.42)) if cue == "intro" else .15
 	_axis = maxi(0,axis)
 	if enemy_id == "fox" and axis < 0: _axis = ShanhaiClash.fox_move(state).reel
-	if enemy_id in ["gudiao","gudiaoElite","fei"]: _axis = 1
+	if enemy_id in ["gudiao","gudiaoElite","fei"] or (enemy_id == "fei_boss" and axis < 0): _axis = 1
 	_target = _reel(_axis)
 	if cue == "armor": _target = InkDepth.between(actor,self,Vector2(-145,-5))
 	_caption = _title()
@@ -109,6 +117,14 @@ func play_cue(enemy_id: String, state: Dictionary, cue: String, rate: float, axi
 	await finished
 
 func _title() -> String:
+	if _enemy in ShanhaiBosses.REGIONAL:
+		if _cue == "regional": return _state.regionalCue
+		if _state.stage == 3: return DataDB.enemies[_enemy].finalTitle + "　·　" + DataDB.enemies[_enemy].name
+		if _state.stage == 2: return DataDB.enemies[_enemy].shiftTitle + "　·　" + DataDB.enemies[_enemy].name
+		return BossDrama.BOSS_RULE_TAGS[_enemy]
+	if _enemy == "fei_boss":
+		if _cue == "rot": return "赤瘴 · 腐骨染%s轴" % DataDB.axis_names[_state.reels[_axis].axis]
+		return "天下大疫 · 每 %d 回合施疫" % _state.plagueInterval if _state.stage == 2 else "行水则竭 · 水克免疫"
 	match _cue:
 		"armor": return "干戚震地 · 披甲八十"
 		"repair": return "断链崩解 · 首轴重铸"
@@ -123,10 +139,10 @@ func _title() -> String:
 
 func _element() -> String:
 	match _enemy:
-		"taotie","chaos": return "taotie"
+		"taotie","taotie_boss","chaos": return "taotie"
 		"fox": return "fox"
-		"gonggong","dijiang": return "water"
-		"zhuyin","fei": return "fire"
+		"gonggong","dijiang","kuiniu_boss","xiangliu_boss","yinglong_boss": return "water"
+		"zhuyin","zhulong_boss","fei","fei_boss": return "fire"
 	return "metal"
 
 func _input(ev: InputEvent) -> void:
@@ -146,7 +162,7 @@ func _release_actor() -> void:
 	if is_instance_valid(actor):
 		actor.visible = true
 		actor.set_mechanic_pose()
-		if _enemy == "taotie": actor.set_jaw_open(0.)
+		if _enemy in ["taotie","taotie_boss"]: actor.set_jaw_open(0.)
 	if is_instance_valid(machine): machine.set_impact_drop(0.)
 
 func _exit_tree() -> void:
@@ -165,7 +181,7 @@ func _finish() -> void:
 		return
 	if _cue == "charm":
 		machine.show_landing(_axis,int(_state.reels[_axis].currentIndex))
-	if _enemy == "taotie":
+	if _enemy in ["taotie","taotie_boss"]:
 		machine._alarm = 0.
 	if _cue == "armor":
 		if actor.shield_amount() != _state.enemyShield: actor.set_shield(_state.enemyShield)
@@ -229,18 +245,20 @@ func _pose() -> void:
 			lift = leap*(76.+12.*sin(t*TAU*4.))
 			var sweep := smoothstep(.16,.59,t)
 			machine.sweep_veil(0. if t > .68 and not _state.reels[0].blinded else sweep)
-		"taotie":
+		"taotie","taotie_boss":
 			actor.set_jaw_open(drive)
 			move = Vector2(-320,238)*drive
 			lift = 84.*sin(PI*drive)
 			lean = -.23*drive
 			machine._alarm = drive
-		"qiongqi": move = Vector2(-534,102)*drive; lift = sin(t*TAU)*60.; lean = -.24*leap
+		"qiongqi","qiongqi_boss": move = Vector2(-534,102)*drive; lift = sin(t*TAU)*60.; lean = -.24*leap
 		"luwu":
 			lift = 44.*leap
 			if _cue == "law": lean = .22*sin(t*31.)*leap
 		"gonggong": move = Vector2(-230,0)*drive; lean = -.3*drive
-		"zhuyin": lift = 48.*leap; lean = .09*sin(t*TAU)
+		"yinglong_boss": move = Vector2(-173,120)*drive; lift = 70.*leap; lean = -.15*drive
+		"xiangliu_boss": move = Vector2(-212,64)*drive; lean = .16*sin(t*TAU)
+		"zhuyin","zhulong_boss": lift = 48.*leap; lean = .09*sin(t*TAU)
 		"chaos": move = Vector2(-178,0)*drive; lean = .18*sin(t*TAU)
 		"fox":
 			move = Vector2(-220,0)*drive
@@ -252,6 +270,10 @@ func _pose() -> void:
 					if d.index == _axis: machine._scroll(d,d.stop+dir*smoothstep(.25,.88,t),0.)
 		"gudiao","gudiaoElite": move = Vector2(-265,42)*drive; lift = 63.*sin(t*TAU); lean = -.27*drive
 		"fei": lean = .13*sin(t*TAU)
+		"fei_boss":
+			move = Vector2(-335,48)*drive
+			lift = sin(t*PI)*80.
+			lean = -.18*leap
 		_:
 			move = Vector2(-415,162)*drive
 			lift = 116.*sin(PI*drive)
@@ -287,11 +309,14 @@ func _contact() -> void:
 				AudioDirector.play_sfx("impact_metal",.92,.02,-1.)
 		"luwu":
 			if _cue == "law": AudioDirector.play_sfx("repel")
-		"taotie": AudioDirector.play_sfx("devour",.89)
-		"gonggong","chaos","qiongqi":
+		"kuiniu_boss":
+			if cam.effects_enabled: cam.add_trauma(.30,Vector2.DOWN)
+			AudioDirector.play_sfx("land_heavy",.85)
+		"taotie","taotie_boss": AudioDirector.play_sfx("devour",.89)
+		"gonggong","chaos","qiongqi","qiongqi_boss":
 			if cam.effects_enabled: cam.add_trauma(.29)
 			AudioDirector.play_sfx("impact_"+_element())
-		"gudiao","gudiaoElite","fei":
+		"gudiao","gudiaoElite","fei","fei_boss":
 			if _cue == "rot": AudioDirector.play_sfx("impact_earth")
 
 func _draw() -> void:
@@ -309,7 +334,8 @@ func _draw() -> void:
 					for i in 3: draw_arc(center,116.+i*16.,-PI*.5-t,TAU*.7-t,60,Color(GOLD,1.-hit),7.-i*2.,true)
 			"dijiang": _sweep(center,t)
 			"gonggong": _flood(t)
-			"taotie":
+			"kuiniu_boss": _thunder_drum(center,t,hit)
+			"taotie","taotie_boss":
 				var mouth := InkDepth.between(actor,self,actor.to_local(actor.get_socket_world("mouth")))
 				var gape := sin(PI*smoothstep(.07,.82,t))
 				var radius := 19.+gape*102.
@@ -323,18 +349,35 @@ func _draw() -> void:
 					var pin := _reel(d.index)+Vector2(0,135)
 					_thread(pin,mouth,Color("#D14944"),t,9.)
 					draw_arc(pin,58.+5.*sin(36.*t),0,TAU,36,Color(RED,.85),4.,true)
-			"qiongqi": _judgement(t)
+			"qiongqi","qiongqi_boss": _judgement(t)
 			"luwu": _decree(center,t,hit)
 			"zhuyin": _eye(t)
+			"zhulong_boss":
+				if _state.stage==3:
+					for i in 9:
+						var angle := i*TAU/9.+t
+						var at := Vector2(960,238)+Vector2(410*cos(angle),153*sin(angle))
+						draw_circle(at,29.,INK)
+						draw_arc(at,24.,0.,TAU,40,GOLD,3.,true)
+						draw_circle(at,14.,RED)
+				_eye(t)
+			"xiangliu_boss":
+				for i in 9:
+					var at := center+Vector2.from_angle(i*TAU/9.+t*.7)*(160.+23.*sin(i+t*8.))
+					_thread(center,at,Color("52674b"),t,14.)
+					draw_circle(at,15.,INK)
+					draw_circle(at,10.,RED if i<_state.severedHeads else GOLD)
+				if _hit: _shards(center,hit,Color("859052"))
+			"yinglong_boss": _rain_arc(center,t,hit)
 			"chaos": _mirror(t,hit)
 			"fox":
 				_thread(center,_target,Color("#FA80B5"),t,16.)
-			"gudiao","gudiaoElite","fei": _blight(center,t,hit)
+			"gudiao","gudiaoElite","fei","fei_boss": _blight(center,t,hit)
 	draw_set_transform(Vector2.ZERO)
 	var reveal := (1. if _quick else smoothstep(.50,.60,t))*(1.-smoothstep(.84,1.,t))
 	if reveal > 0.:
 		var scale_in := .8+.2*reveal+.09*sin(reveal*PI)
-		var height := 236. if _enemy in ["xingtian","dijiang"] else 342.
+		var height := 374. if _enemy=="zhulong_boss" else 154. if _enemy in ["kuiniu_boss","yinglong_boss","xiangliu_boss"] else 236. if _enemy in ["xingtian","dijiang"] else 342.
 		draw_set_transform(Vector2(960,height),-.035,Vector2(reveal*scale_in,scale_in))
 		var width := maxf(420.,_caption.length()*29.+84.)
 		draw_style_box(_seal_skin,Rect2(-width*.5,-35,width,70))
@@ -548,7 +591,16 @@ func _blight(center: Vector2, t: float, hit: float) -> void:
 	var p := smoothstep(.03,CONTACT,t)
 	var orb := center.lerp(_target,p)-Vector2(0,sin(p*PI)*177.)
 	var hue := Color("#DD503D") if _enemy == "fei" else Color("#AE65D4")
-	if _enemy == "fei":
+	if _enemy == "fei_boss":
+		hue = RED
+		var spread := 1. if _state.stage == 2 else .55
+		for i in 72:
+			var angle := i*2.4+.48*t
+			var smoke := center+Vector2.from_angle(angle)*Vector2(1.7,.71)*spread*(i%17+2)*34.*p
+			var tint := Color("843525") if i%3==0 else Color("26352E")
+			draw_circle(smoke,spread*(48.+i%11*8.),Color(tint,.15*sin(PI*t)))
+			draw_arc(smoke,spread*(39.+i%11*8.),angle,angle+.9,12,Color(GOLD,.31*sin(PI*t)),1.8,true)
+	elif _enemy == "fei":
 		for i in 24: draw_circle(center+Vector2.from_angle(i*2.4+t)*float(i*9),31.+i,Color(hue,.18))
 	else:
 		for i in 3: draw_arc(center,85.+fposmod(t*260.+i*41.,125.),1.7,3.3,30,Color(PAPER,.74),5.,true)
@@ -557,3 +609,59 @@ func _blight(center: Vector2, t: float, hit: float) -> void:
 	else:
 		draw_arc(_target,76.+hit*69.,0,TAU,42,Color(RED,1.-hit),9.,true)
 		if _cue == "rot": _shards(_target,hit,hue)
+
+func _thunder_drum(center: Vector2, t: float, hit: float) -> void:
+	var at := center+Vector2(-256,8)
+	var radius := 106.+sin(t*PI*6.)*8.
+	var storm := Color("#406765")
+	for i in 5:
+		var wave := fmod(t*1.9+i*.2,1.)
+		draw_arc(at,radius+245.*wave,i+t,i+t+5.,74,Color(storm,.84-wave*.8),12.-wave*10.,true)
+	draw_circle(at,radius,INK)
+	draw_circle(at,radius-8.,storm)
+	draw_arc(at,radius-14.,0,TAU,80,GOLD,3.,true)
+	draw_circle(at,radius-34.,PAPER)
+	for i in 24:
+		draw_circle(at+Vector2.from_angle(i*TAU/24.+t*.28)*(radius-24.),4.,GOLD)
+	draw_string(InkTheme.font_brush(),at+Vector2(-72,32),"雷",1,144,100,RED)
+	for i in 3:
+		var start := at+Vector2.from_angle(PI*.24+i*.26*PI)*radius
+		var target := _reel(3) if i == 0 and machine._drums.size() >= 4 else _reel(2-i)
+		var arc := PackedVector2Array([start])
+		for k in range(1,13):
+			var side := 1. if k%2 else -1.
+			var bend := Vector2(side*(14.+sin(k*4.7+i+t*26.)*10.),cos(k*2.9+i)*18.)
+			arc.append(start.lerp(target,k/12.)+bend)
+		arc.append(target)
+		draw_polyline(arc,Color(storm,.75),13.,true)
+		draw_polyline(arc,Color(GOLD,.36),10.,true)
+		draw_polyline(arc,GOLD,5.,true)
+		draw_polyline(arc,PAPER,2.5,true)
+		if _hit: _shards(target,hit,GOLD)
+
+func _rain_arc(center: Vector2, t: float, hit: float) -> void:
+	var wet: bool = _state.weather=="rain" or _state.stage==2
+	var hue := Color("2e5955") if wet else Color("a4512b")
+	var sun := Vector2(952,274)
+	for i in 4:
+		var a := t*2.8+i*PI*.5
+		draw_arc(sun,136.+i*9.,a,a+4.,75,Color(hue,.73),11.-2.*i,true)
+	draw_circle(sun,112.,hue)
+	draw_circle(sun,99.,PAPER)
+	draw_arc(sun,94.,0.,TAU,60,GOLD,3.,true)
+	draw_string(InkTheme.font_brush(),sun+Vector2(-80,34),"雨" if wet else "旱",1,160,110,RED)
+	if wet:
+		for i in 94:
+			var at := Vector2(fposmod(233.*i-300.*t,1920.),124.+fposmod(i*128.7+1350.*t,298.))
+			draw_line(at,at+Vector2(-7,28),Color(PAPER,.53),2.,true)
+	for i in 3:
+		var start := center+Vector2(70*i,-90)
+		var dest := _reel(mini(i+2,machine._drums.size()-1))
+		var line := PackedVector2Array([start])
+		for j in range(1,14):
+			line.append(start.lerp(dest,j/14.)+Vector2(24.*sin(j*7.9+t*21.+i),11.*cos(j*2.+t*9.)))
+		line.append(dest)
+		draw_polyline(line,Color(hue,.72),11.,true)
+		draw_polyline(line,GOLD,5.,true)
+		draw_polyline(line,PAPER,2.,true)
+		if _hit: _shards(dest,hit,GOLD)

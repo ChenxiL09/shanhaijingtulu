@@ -29,6 +29,7 @@ func _run() -> void:
 	_check(DataDB.depth_texture("res://assets/depth/../art/bronze.png") == null, "non-canonical path")
 	_check(DataDB.depth_texture("res://assets/depth/missing.png") == null, "missing optional texture")
 	_check(DataDB.depth_profile("machine", "unknown").is_empty(), "unknown machine")
+	preload("res://tests/overworld_shaders.gd").verify(_check)
 	for shader in ["bronze_stack","cabinet_metal","reel_cylinder","card_foil_tilt","ink_cel_character","xuan_paper_grain","ink_fog_layer","ink_smear_trail","ink_impact_frame","shockwave_distort","ink_ribbon"]:
 		var resource := load("res://shaders/" + shader + ".gdshader") as Shader
 		_check(resource != null and not resource.get_shader_uniform_list().is_empty(), "shader failed to parse " + shader)
@@ -465,7 +466,7 @@ func _check_variants(bs: BattleScene) -> void:
 		var mesh := holder.get_child(-1) as Polygon2D
 		_check(mesh.is_visible_in_tree() and mesh.texture and mesh.material and mesh.uv.size() == mesh.polygon.size(), "Part " + id)
 		count += 1
-	_check(count == 95, "Part count")
+	_check(DataDB.part_order.size() == 95 and count == 95 + DataDB.world_boss_part_ids.size(), "Classic and world part counts")
 	for spirit in DataDB.recipe_order:
 		rig.set_lineup(Shots.PILOT,spirit)
 		_check(rig._whole_spirit and rig._depth_meshes.is_empty() and rig._spirit_holder.get_child_count() == 1 and rig._assembly_root.find_children("*","Polygon2D",true,false).is_empty(), "Spirit overlap " + spirit)
@@ -1135,8 +1136,9 @@ func _check_m3() -> void:
 	_check(not bs.director.busy and bs.state.phase=="initial" and not machine._dragging,"Space leaked to the lever")
 	get_viewport().push_input(click,true)
 	_check(fx._skipped and not fx.visible and bs.enemy.visible and machine.body_doubled() and not machine._dragging,"Second click did not settle leap")
-	var bosses := DataDB.enemies.keys().filter(func(id): return DataDB.enemies[id].rank=="boss")
+	var bosses := DataDB.enemy_order.filter(func(id): return DataDB.enemies[id].rank=="boss")
 	_check(bosses.size()==7,"Boss verse coverage changed")
+	bosses.append_array(DataDB.world_enemy_order)
 	for id in bosses:
 		for second in [false,true]:
 			var cue := "shift" if second else "enter"
@@ -1147,7 +1149,7 @@ func _check_m3() -> void:
 			get_viewport().push_input(click,true)
 			_check(not drama.visible and drama.skipped,"Portrait did not skip "+id)
 		_check(BossDrama.verse(id,"fall")==DataDB.boss_verses[id].fall and not BossDrama.verse(id,"fall").is_empty(),"Fall verse "+id)
-	_check(dismissed[0]==15,"Duplicate verse finish")
+	_check(dismissed[0]==1+2*bosses.size(),"Duplicate verse finish")
 	var saved_verses: Dictionary = DataDB.boss_verses.xingtian
 	DataDB.boss_verses.xingtian = {"intro":"旧开场","phase2":"旧二阶","open":"旧通用"}
 	_check(BossDrama.verse("xingtian","enter")=="旧开场" and BossDrama.verse("xingtian","shift")=="旧二阶","Legacy verse aliases")

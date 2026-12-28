@@ -26,6 +26,10 @@ static func part_beat(steps: Array, state: Dictionary, reel: Dictionary, pass_id
 	})
 
 static func finish_steps(s: Dictionary, p: Dictionary) -> void:
+	# Last shared receipt hook before preview, scoring and the reducer consume the strike.
+	if s.get("_judging",false): return
+	if s.get("overworld",false) or s.enemyId == "fei_boss" or s.enemyId in ShanhaiBosses.REGIONAL:
+		ShanhaiBosses.project_strike(s,p)
 	var f: Dictionary = p["formation"]
 	var steps: Array = p["steps"]
 	var c: Dictionary = p["clash"]

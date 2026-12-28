@@ -101,7 +101,7 @@ func set_depth_quality(level: int) -> void:
 	if level == _quality: return
 	_quality = level
 	reset_depth_pose()
-	if _enemy_id == "taotie" and not _captured:
+	if _enemy_id in ["taotie","taotie_boss"] and not _captured:
 		set_enemy(_enemy_id,_shield_val,_element,_cracked)
 
 func set_view_angles(yaw: float, pitch: float) -> void:
@@ -116,7 +116,7 @@ func set_enemy(enemy_id: String, shield_amt: int = 0, element: String = "fire", 
 	if _captured and enemy_id == _enemy_id: return
 	_cracked = cracked
 	_element = element
-	var level := _quality if enemy_id == "taotie" and _quality >= InkDepth.Quality.MEDIUM else 0
+	var level := _quality if enemy_id in ["taotie","taotie_boss"] and _quality >= InkDepth.Quality.MEDIUM else 0
 	if enemy_id == _enemy_id and _built_level == level and has_valid_visual():
 		for mat in _materials: mat.set_shader_parameter("aura_color",InkTheme.elem_colors(element)[2])
 		if shield_amt != _shield_val: set_shield(shield_amt)
@@ -149,7 +149,7 @@ func set_enemy(enemy_id: String, shield_amt: int = 0, element: String = "fire", 
 	var tex := DataDB.enemy_texture(enemy_id)
 	if not tex: return
 	if level:
-		_rig = InkRigLayers.build(_pivot,DataDB.depth_profile("foes",enemy_id),_make_material,level,
+		_rig = InkRigLayers.build(_pivot,DataDB.depth_profile("foes",DataDB.enemies[enemy_id].assetKey if enemy_id in ShanhaiBosses.REGIONAL else enemy_id),_make_material,level,
 			["head","body","mane","claw_far","claw_near","horn_far","horn_near","armor","mouth","jaw_lower","jaw_upper","ornament"]
 			+ (["bronze","fang_upper","fang_lower"] if level==3 else []),
 			["mouth","muzzle","head","hit","chest","claw"])

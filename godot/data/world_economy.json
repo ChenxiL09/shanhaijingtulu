@@ -1,0 +1,587 @@
+{
+  "prices": {
+    "parts": {
+      "tiger": 60,
+      "fox": 70,
+      "snake": 80,
+      "deer": 90,
+      "face": 100,
+      "sheep": 60,
+      "serpent": 70,
+      "turtle": 80,
+      "horse": 90,
+      "beast": 100,
+      "claw": 60,
+      "fish": 70,
+      "brush": 80,
+      "feather": 90,
+      "bone": 100,
+      "qingqiu": 130,
+      "witch": 140,
+      "dragon": 150,
+      "basilisk": 160,
+      "phoenix": 170,
+      "bifang": 180,
+      "fuzhuHead": 120,
+      "marsh": 130,
+      "zouwu": 140,
+      "qiongqiHead": 150,
+      "dragonHead": 160,
+      "thunderTail": 170,
+      "ghost": 180,
+      "iron": 120,
+      "axe": 150,
+      "plume": 80,
+      "swift": 90,
+      "wings": 100,
+      "drought": 60,
+      "night": 70,
+      "thunder": 80,
+      "meteor": 150,
+      "luwuHead": 160,
+      "obsidian": 170,
+      "jadeShell": 70,
+      "cinder": 120,
+      "windClaw": 90,
+      "dijiangWing": 140,
+      "xiangliuHead": 150,
+      "moonFox": 70,
+      "blaze": 80,
+      "torrent": 180,
+      "iceWing": 120,
+      "solstice": 130,
+      "genesis": 140,
+      "bixie": 150,
+      "bronzeHide": 160,
+      "gouMang": 170,
+      "prayer": 180,
+      "aurora": 120,
+      "baize": 130,
+      "fogPelt": 140,
+      "kuiniu": 150,
+      "shardRidge": 160,
+      "eclipseSky": 170,
+      "bianCrown": 180,
+      "coiled": 120,
+      "flameHeel": 130,
+      "swordRack": 140,
+      "cloudGate": 150,
+      "taowuMask": 160,
+      "furnaceArmor": 170,
+      "goldHook": 180,
+      "sandalwood": 120,
+      "abyssTide": 130,
+      "carrion": 140,
+      "smelter": 150,
+      "scorpion": 160,
+      "sageMask": 170,
+      "nightMask": 180,
+      "sunViper": 120,
+      "fangViper": 130,
+      "cloudFleece": 140,
+      "thornFleece": 150,
+      "riverShell": 160,
+      "reefShell": 170,
+      "jadeSteed": 180,
+      "redSteed": 120,
+      "silverPelt": 130,
+      "wolfPelt": 140,
+      "jadeClaw": 150,
+      "bladeClaw": 160,
+      "koi": 170,
+      "abyssFin": 180,
+      "dawnBrush": 120,
+      "ghostBrush": 130,
+      "ivory": 140,
+      "bloodSpur": 150
+    },
+    "cards": {
+      "nudge": 45,
+      "lock": 54,
+      "gather": 63,
+      "respin": 72,
+      "wild": 81,
+      "pick": 90,
+      "bind": 45,
+      "triple": 54,
+      "graft": 63,
+      "remake": 72,
+      "blood": 81,
+      "marrow": 90,
+      "ransom": 45,
+      "furnace": 54,
+      "escrow": 63,
+      "tempest": 72,
+      "abdicate": 81,
+      "spoil": 90,
+      "almanac": 45,
+      "ransomStone": 54,
+      "pledge": 63,
+      "eclipse": 72,
+      "gamble": 81,
+      "mirage": 90,
+      "tide": 45,
+      "hibernate": 54,
+      "unseal": 63,
+      "alchemy": 72,
+      "pebble": 81,
+      "bellCast": 90,
+      "foxGuide": 45,
+      "etch": 54,
+      "kinVow": 63,
+      "starMap": 72
+    },
+    "relics": {
+      "xuanyuan": 180,
+      "taiji": 200,
+      "scroll": 220,
+      "staff": 240,
+      "stone": 260,
+      "sundial": 180,
+      "shackle": 200,
+      "ash": 220,
+      "cocoon": 240,
+      "mirror": 260,
+      "thorn": 180,
+      "jadeRing": 200,
+      "shellDrum": 220,
+      "featherKnife": 240,
+      "inkPot": 260,
+      "die": 180,
+      "bellTree": 200,
+      "cauldron": 220,
+      "gears": 240,
+      "hub": 260,
+      "oil": 180,
+      "mill": 200,
+      "lotus": 220
+    },
+    "materials": {
+      "medicine": 30,
+      "compass": 35,
+      "ward": 40,
+      "box": 200,
+      "crimson_gold": 80,
+      "soul_jade": 65,
+      "omni_pattern": 75,
+      "taichu_ink": 100,
+      "azure_plume": 95,
+      "thunder_seal": 110,
+      "green_jade": 100,
+      "sea_gem": 200
+    }
+  },
+  "materials": {
+    "medicine": [
+      "补血药",
+      "立即恢复 25 气运。"
+    ],
+    "compass": [
+      "探灵罗盘",
+      "使用后，下一次按 K 堪舆的范围扩大到 16 格。"
+    ],
+    "ward": [
+      "避瘴符",
+      "下三次踏入险地仅耗一日。"
+    ],
+    "box": [
+      "鬼市奇匣",
+      "随机获得一件珍稀部位或法宝。"
+    ],
+    "green_jade": [
+      "苍玉",
+      "钩吾玉涧的玉髓。可在坊市换取 35 妖丹。"
+    ],
+    "sea_gem": [
+      "东海灵石",
+      "精卫相赠的潮生灵石。可在坊市换取 70 妖丹。"
+    ]
+  },
+  "fees": {
+    "inn": 20,
+    "realmStep": 5,
+    "intel": {
+      "chest_plain": 15,
+      "cave": 20,
+      "boss_altar": 30,
+      "npc": 20
+    },
+    "wine": 30,
+    "forge": 40,
+    "forgeStep": 15,
+    "star": [
+      140,
+      260
+    ],
+    "upgrade": 65,
+    "remove": 50,
+    "removeStep": 15,
+    "evolve": 55,
+    "carve": 70,
+    "carveStep": 20,
+    "transfer": 45,
+    "root": [
+      30,
+      70,
+      140
+    ],
+    "reset": 60,
+    "local": 10,
+    "cross": 30,
+    "distance": 15
+  },
+  "ranks": {
+    "wild": [
+      1,
+      1,
+      0.25
+    ],
+    "elite": [
+      2,
+      2,
+      1.0
+    ],
+    "boss": [
+      3,
+      5,
+      0.0
+    ],
+    "quest": [
+      1,
+      1,
+      0.25
+    ]
+  },
+  "recycle": 0.35,
+  "intimidate": 0.4,
+  "auction": {
+    "increment": 15,
+    "saleChance": 0.8,
+    "minRate": 90,
+    "maxRate": 135,
+    "commission": 0.1
+  },
+  "regions": {
+    "taishan": {
+      "goldRange": [
+        25,
+        42
+      ],
+      "wild": {
+        "parts": [
+          "tiger",
+          "fox",
+          "snake",
+          "deer",
+          "face",
+          "sheep"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "gather"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "dragonHead",
+          "thunderTail",
+          "ghost",
+          "iron",
+          "axe"
+        ],
+        "relics": [
+          "xuanyuan",
+          "taiji",
+          "scroll",
+          "staff"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "蜚惧水克，三泉尽净可散尽护体，四回合一疫。"
+    },
+    "guishan": {
+      "goldRange": [
+        40,
+        65
+      ],
+      "wild": {
+        "parts": [
+          "deer",
+          "face",
+          "sheep",
+          "serpent",
+          "turtle",
+          "horse"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "bind"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "meteor",
+          "luwuHead",
+          "obsidian",
+          "cinder",
+          "dijiangWing"
+        ],
+        "relics": [
+          "staff",
+          "stone",
+          "sundial",
+          "shackle"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "穷奇喜逆风，宜备锁魂钉。"
+    },
+    "gouwu": {
+      "goldRange": [
+        62,
+        88
+      ],
+      "wild": {
+        "parts": [
+          "serpent",
+          "turtle",
+          "horse",
+          "beast",
+          "claw",
+          "fish"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "blood"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "xiangliuHead",
+          "torrent",
+          "iceWing",
+          "solstice",
+          "genesis"
+        ],
+        "relics": [
+          "shackle",
+          "ash",
+          "cocoon",
+          "mirror"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "狍鸮贪食，留牌应对吞噬。"
+    },
+    "liubo": {
+      "goldRange": [
+        85,
+        120
+      ],
+      "wild": {
+        "parts": [
+          "beast",
+          "claw",
+          "fish",
+          "brush",
+          "feather",
+          "jadeShell"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "escrow"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "bixie",
+          "bronzeHide",
+          "gouMang",
+          "prayer",
+          "aurora"
+        ],
+        "relics": [
+          "mirror",
+          "thorn",
+          "jadeRing",
+          "shellDrum"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "夔牛擂鼓，宜先叠盾。"
+    },
+    "jiushan": {
+      "goldRange": [
+        115,
+        160
+      ],
+      "wild": {
+        "parts": [
+          "brush",
+          "feather",
+          "jadeShell",
+          "windClaw",
+          "moonFox",
+          "blaze"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "almanac"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "baize",
+          "fogPelt",
+          "kuiniu",
+          "shardRidge",
+          "eclipseSky"
+        ],
+        "relics": [
+          "shellDrum",
+          "featherKnife",
+          "inkPot",
+          "die"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "相柳毒烈，宜速战速决。"
+    },
+    "xiongli": {
+      "goldRange": [
+        150,
+        205
+      ],
+      "wild": {
+        "parts": [
+          "windClaw",
+          "moonFox",
+          "blaze",
+          "tiger",
+          "fox",
+          "snake"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "gamble"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "bianCrown",
+          "coiled",
+          "flameHeel",
+          "swordRack",
+          "cloudGate"
+        ],
+        "relics": [
+          "die",
+          "bellTree",
+          "cauldron",
+          "gears"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "应龙御空，宜留转破招。"
+    },
+    "zhangwei": {
+      "goldRange": [
+        200,
+        280
+      ],
+      "wild": {
+        "parts": [
+          "tiger",
+          "fox",
+          "snake",
+          "deer",
+          "face",
+          "sheep"
+        ],
+        "cards": [
+          "nudge",
+          "lock",
+          "unseal"
+        ]
+      },
+      "elite": {
+        "parts": [
+          "taowuMask",
+          "furnaceArmor",
+          "goldHook",
+          "sandalwood",
+          "abyssTide"
+        ],
+        "relics": [
+          "gears",
+          "hub",
+          "oil",
+          "mill"
+        ],
+        "materials": [
+          "crimson_gold",
+          "soul_jade",
+          "omni_pattern",
+          "taichu_ink",
+          "azure_plume",
+          "thunder_seal"
+        ]
+      },
+      "weakness": "烛龙易昼夜，宜蓄力再击。"
+    }
+  },
+  "sparGiftChance": {
+    "win": 0.3,
+    "loss": 0.1
+  },
+  "wineBattles": 3,
+  "shieldPerStar": 3
+}

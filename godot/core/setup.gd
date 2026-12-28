@@ -151,14 +151,32 @@ static func create_battle(config: Dictionary, opening: bool = true) -> Dictionar
 		"swallowed": 0,
 		"law": null,
 	}
+	if config.has("env_mods"): state.env_mods = config.env_mods.duplicate(true)
+	if enemy_id == "fei_boss":
+		var purified := clampi(int(state.get("env_mods",{}).get("purified_springs",0)),0,3)
+		state.enemyShield += (3-purified)*int(DataDB.enemies.fei_boss.armorPerSpring)
+		state.plagueInterval = 1+purified
+	if enemy_id == "qiongqi_boss":
+		match state.get("env_mods",{}).get("verdict",""):
+			"mercy":
+				state.enemyShield += 40
+				state.log.push_front("护民留名 · 穷奇憎善，敌盾 +40")
+			"greed":
+				state.crossTurn.storedShieldBonus += 40
+				state.log.push_front("纵盗取利 · 穷奇扬恶，开局盾 +40")
+	if enemy_id == "kuiniu_boss": state.drumStacks = 0
+	if enemy_id in ShanhaiWorldBosses.IDS: ShanhaiWorldBosses.initialize(state)
 	if config.has("sharedParts"): state["sharedParts"] = config["sharedParts"].duplicate()
 	if config.has("pinDebt"): state["pinDebt"] = int(config["pinDebt"])
 	if config.has("bloodPrice"): state["bloodPrice"] = int(config["bloodPrice"])
 	if config.has("melted"): state["melted"] = int(config["melted"])
 	if machine_arts: state["machineArts"] = true
-	if campaign or tower:
+	if ShanhaiRoots.enabled(config):
 		if campaign: state["campaign"] = true
-		else: state["tower"] = true
+		elif tower: state["tower"] = true
+		else:
+			state["overworld"] = true
+			state["roots"] = config.get("roots", {}).duplicate()
 		if bool(config.get("doubleCycle", false)): state["doubleCycle"] = true
 		if bool(config.get("lamp", false)): state["lamp"] = true
 		state["arts"] = config.get("arts", []).duplicate()
@@ -218,6 +236,19 @@ static func set_intent(state: Dictionary) -> void:
 		"shield": int(intent["shield"]),
 		"description": str(enemy["description"]),
 	}
+	if state.has("tribulationLevel"):
+		state.intent.attack = roundi(state.intent.attack*(1.+0.07*state.tribulationLevel))
+	if eid in ShanhaiWorldBosses.IDS:
+		ShanhaiWorldBosses.intent(state)
+	elif eid in ShanhaiBosses.REGIONAL and state.stage == 2:
+		state.intent.name = enemy.shiftTitle
+		state.intent.description = enemy.shiftDescription
+		if eid == "kuiniu_boss":
+			state.intent.shield = 0
+			state.intent.name += " %d/3" % state.drumStacks
+	if eid == "fei_boss" and state.stage == 2:
+		state.intent.name = "天下大疫"
+		state.intent.description = "每 %d 回合污染一条未锁轴，尚余 %d 回合。" % [state.plagueInterval, state.plagueInterval - (state.turn-state.plagueStart-1)%state.plagueInterval]
 
 static func begin_turn(state: Dictionary) -> void:
 	var mid := str(state["machineId"])
@@ -283,6 +314,6 @@ static func begin_turn(state: Dictionary) -> void:
 			state["costs"][i] = maxi(0, int(state["costs"][i]) - 1)
 	if bool(state.get("campaign", false)):
 		ShanhaiPressure.pressure_turn(state)
-	if bool(state.get("campaign", false)) or bool(state.get("tower", false)):
+	if ShanhaiRoots.enabled(state):
 		ShanhaiRoots.awaken_turn(state, draw)
 	state["next"] = no_bonus()

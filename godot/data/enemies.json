@@ -497,6 +497,175 @@
         }
       ],
       "assetKey": "chaos"
+    },
+    "fei_boss": {
+      "id": "fei_boss",
+      "name": "蜚",
+      "title": "太山疫主",
+      "rank": "boss",
+      "hp": 580,
+      "description": "行水则竭 · 无水克则护盾减三成，腐骨入躯。半血后天下大疫，锁轴避瘴。每净一泉，入场护体减 24，施疫间隔延长一回合。",
+      "intents": [
+        {
+          "name": "行水则竭",
+          "damage": 21,
+          "shield": 9
+        },
+        {
+          "name": "行水则竭",
+          "damage": 29,
+          "shield": 0
+        }
+      ],
+      "assetKey": "fei",
+      "armorPerSpring": 24
+    },
+    "qiongqi_boss": {
+      "id": "qiongqi_boss",
+      "name": "穷奇",
+      "title": "惩善扬恶",
+      "shiftTitle": "逆风折翼",
+      "rank": "boss",
+      "hp": 920,
+      "description": "纯血或祥瑞先添敌盾四成，杂交或诡异伤害 ×1.8。残碑判词定开局。",
+      "shiftDescription": "每两回合吹移未锁轮轴一格，锁轴定风。",
+      "intents": [
+        {
+          "name": "扬恶",
+          "damage": 34,
+          "shield": 0
+        },
+        {
+          "name": "惩善",
+          "damage": 60,
+          "shield": 0
+        }
+      ],
+      "assetKey": "qiongqi"
+    },
+    "taotie_boss": {
+      "id": "taotie_boss",
+      "name": "狍鸮 · 饕餮",
+      "title": "贪食无厌",
+      "shiftTitle": "五内皆空",
+      "rank": "boss",
+      "hp": 1650,
+      "description": "同槽连锁两回即被吞，累计造成 250 伤害夺回。",
+      "shiftDescription": "吞尽本回合护盾，半数化为重击。连锁仍会吞槽。",
+      "intents": [
+        {
+          "name": "吞食",
+          "damage": 38,
+          "shield": 0
+        },
+        {
+          "name": "裂地",
+          "damage": 72,
+          "shield": 0
+        }
+      ],
+      "assetKey": "taotie"
+    },
+    "kuiniu_boss": {
+      "id": "kuiniu_boss",
+      "name": "夔牛",
+      "title": "出入风雨",
+      "shiftTitle": "苍皮战鼓",
+      "rank": "boss",
+      "hp": 2400,
+      "description": "奇回蓄盾，偶回落雷追加 36 伤。锁定翼轴挡雷。",
+      "shiftDescription": "三鼓加击 72。五行相生消一鼓，真灵破鼓并震慑一回合。",
+      "intents": [
+        {
+          "name": "风雨蓄势",
+          "damage": 28,
+          "shield": 96
+        },
+        {
+          "name": "一足落雷",
+          "damage": 46,
+          "shield": 0
+        }
+      ],
+      "assetKey": "kuiniu_boss"
+    },
+    "xiangliu_boss": {
+      "id": "xiangliu_boss",
+      "name": "相柳",
+      "title": "九首共泽",
+      "shiftTitle": "断首沸泽",
+      "rank": "boss",
+      "hp": 3400,
+      "description": "毒、洪、啮三态轮转。每镇一台减一层初毒。",
+      "shiftDescription": "每断三首沸泽反伤，锁象减半。",
+      "intents": [
+        {
+          "name": "吐毒",
+          "damage": 34,
+          "shield": 0
+        },
+        {
+          "name": "洪波",
+          "damage": 42,
+          "shield": 105
+        },
+        {
+          "name": "噬骨",
+          "damage": 64,
+          "shield": 0
+        }
+      ],
+      "assetKey": "xiangliu",
+      "finalTitle": "九首归一",
+      "finalDescription": "余三首轮转，余毒随攻发作。"
+    },
+    "yinglong_boss": {
+      "id": "yinglong_boss",
+      "name": "应龙",
+      "title": "南极亢旱",
+      "shiftTitle": "云雷决水",
+      "rank": "boss",
+      "hp": 4800,
+      "description": "水木相生或锁象可强唤霆雨，本回双克破招。",
+      "shiftDescription": "旱雨交替，重霆追击。锁象祈雨可破。",
+      "intents": [
+        {
+          "name": "旱魃焚野",
+          "damage": 54,
+          "shield": 100
+        },
+        {
+          "name": "霆雨裂空",
+          "damage": 80,
+          "shield": 0
+        }
+      ],
+      "assetKey": "yinglong_boss"
+    },
+    "zhulong_boss": {
+      "id": "zhulong_boss",
+      "name": "烛龙",
+      "title": "睁目为昼",
+      "shiftTitle": "吹冬呼夏",
+      "rank": "boss",
+      "hp": 27000,
+      "description": "每转易昼夜。昼攻增五成无盾，夜攻减半双盾。",
+      "shiftDescription": "冬冻首个未锁槽，锁轴或施符可解。夏增过载与滑齿。",
+      "intents": [
+        {
+          "name": "赤照",
+          "damage": 66,
+          "shield": 125
+        },
+        {
+          "name": "冥息",
+          "damage": 91,
+          "shield": 0
+        }
+      ],
+      "assetKey": "zhuyin",
+      "finalTitle": "烛照九阴",
+      "finalDescription": "昼夜冬夏交织，寒暑与每次转轮同至。"
     }
   },
   "enemyOrder": [
@@ -577,6 +746,52 @@
       "enter": "昔有七窍，皆人所凿。今又何求？",
       "shift": "汝之所造，即吾之相。",
       "fall": "镜中万象，今还汝山海。"
+    },
+    "fei_boss": {
+      "enter": "白首出太山，一目照枯泽。行水则竭，行草则死。",
+      "shift": "赤雾漫九野，万井不闻汲。今我振长尾，天下大疫！",
+      "fall": "独目沉山月，枯泉复有声。"
+    },
+    "qiongqi_boss": {
+      "enter": "邽山一夕风，倒吹善恶碑。兽闻直士语，敛翼下层云。",
+      "shift": "善名随石断，万窍作悲鸣。折翼乘风起，谁能定此轮？",
+      "fall": "风定残碑在，青山自有衡。"
+    },
+    "taotie_boss": {
+      "enter": "钩吾多苍玉，婴啼出空山。目不在眉间，谁识饥肠阔？",
+      "shift": "五内皆空，百川入腹。尔有金城，亦吾盘中粟。",
+      "fall": "鼎倾铜齿落，饥声绝玉涧。"
+    },
+    "kuiniu_boss": {
+      "enter": "流波三千里，苍皮出海门。独足行风雨，一声动日月。",
+      "shift": "剥海为鼓，挟电为桴。三擂山岳裂，万水尽东趋！",
+      "fall": "雷息潮声远，苍茫一羽轻。"
+    },
+    "xiangliu_boss": {
+      "enter": "九峰饮北泽，百川入吾喉。",
+      "shift": "三首沉荒浦，沸浪犹吞舟。",
+      "final": "残颈擎天水，毒潮覆九州。",
+      "fall": "长堤横大野，九水各东流。"
+    },
+    "yinglong_boss": {
+      "enter": "我翼垂南极，千山不见云。",
+      "shift": "风雷开两翼，一雨洗乾坤。",
+      "fall": "长空归羽化，甘泽到人间。"
+    },
+    "zhulong_boss": {
+      "enter": "一目烛千里，一息历万年。",
+      "shift": "吹开玄冥雪，呼落扶桑炎。",
+      "final": "九阴皆我影，日月掌中悬。",
+      "fall": "大荒今有主，长烛照人间。"
     }
-  }
+  },
+  "worldEnemyOrder": [
+    "fei_boss",
+    "qiongqi_boss",
+    "taotie_boss",
+    "kuiniu_boss",
+    "xiangliu_boss",
+    "yinglong_boss",
+    "zhulong_boss"
+  ]
 }

@@ -242,6 +242,70 @@
       "strong": [
         0
       ]
+    },
+    "fei_boss": {
+      "elements": [
+        "fire",
+        "fire"
+      ],
+      "strong": [
+        1
+      ]
+    },
+    "qiongqi_boss": {
+      "elements": [
+        "metal",
+        "earth"
+      ],
+      "strong": [
+        1
+      ]
+    },
+    "taotie_boss": {
+      "elements": [
+        "earth",
+        "metal"
+      ],
+      "strong": [
+        1
+      ]
+    },
+    "kuiniu_boss": {
+      "elements": [
+        "water",
+        "metal"
+      ],
+      "strong": [
+        1
+      ]
+    },
+    "xiangliu_boss": {
+      "elements": [
+        "wood",
+        "water",
+        "metal"
+      ],
+      "strong": [
+        2
+      ]
+    },
+    "yinglong_boss": {
+      "elements": [
+        "fire",
+        "water"
+      ],
+      "strong": [
+        1
+      ]
+    },
+    "zhulong_boss": {
+      "elements": [
+        "fire",
+        "water"
+      ],
+      "strong": [
+        1
+      ]
     }
   },
   "wardedEnemies": [

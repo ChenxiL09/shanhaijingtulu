@@ -240,6 +240,34 @@
       "ultimateEffectKey": "qilin_awaken",
       "description": "出击后每个有效落槽本局永久增加 3 基础攻、2 基础盾。",
       "loreText": "行不践草，止不摧木。足迹所至，金玉生根。"
+    },
+    "zhuyin_true": {
+      "id": "zhuyin_true",
+      "assetKey": "zhuyin",
+      "name": "烛阴真身",
+      "sealText": "烛照九阴",
+      "requiredPartIds": {
+        "head": [
+          "xiangliuCrown"
+        ],
+        "body": [
+          "qiongqiHide"
+        ],
+        "tail": [
+          "kuiniuDrum"
+        ],
+        "wing": [
+          "yinglongWing"
+        ],
+        "aura": [
+          "zhulongEye"
+        ]
+      },
+      "baseMult": 9.0,
+      "multPerLevel": 1.75,
+      "ultimateEffectKey": "polar_eclipse",
+      "description": "五轴古神齐现。日月合璧，额外造成基础攻击两倍的穿盾伤害。",
+      "loreText": "章尾有神，衔烛而行，照九阴之国。"
     }
   },
   "order": [
@@ -253,5 +281,8 @@
     "qiongqi",
     "baize",
     "qilin"
+  ],
+  "worldRecipeOrder": [
+    "zhuyin_true"
   ]
 }

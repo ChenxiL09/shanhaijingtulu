@@ -16,6 +16,13 @@ const BOSS_RULE_TAGS := {
 	"gudiao":"偶数回合腐骨入躯 · 双土可阻",
 	"gudiaoElite":"偶数回合腐骨入躯 · 双土可阻",
 	"fei":"未克制则腐骨入躯 · 水克赤瘴，木克疫土",
+	"qiongqi_boss":"纯血添敌盾 · 杂交伤 ×1.8 · 锁轴定风",
+	"taotie_boss":"同槽连锁两回被吞 · 累伤 250 夺回",
+	"kuiniu_boss":"锁翼御雷 · 相生消鼓 · 真灵破阵",
+	"xiangliu_boss":"九台镇毒 · 断首反伤 · 锁象护身",
+	"yinglong_boss":"旱霆交替 · 水木相生或锁象破招",
+	"zhulong_boss":"转轮易昼夜 · 冬冻施符或锁轴可解",
+	"fei_boss":"水克止竭 · 半血施疫，净泉缓其势",
 }
 
 var _root: Control
@@ -103,7 +110,7 @@ static func is_skip(ev: InputEvent) -> bool:
 		or (ev is InputEventScreenTouch and ev.pressed) \
 		or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ESCAPE,KEY_SPACE])
 
-func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0, actor: EnemyRig = null) -> void:
+func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0, actor: EnemyRig = null, final_phase := false) -> void:
 	var edef: Dictionary = DataDB.enemies.get(enemy_id, {})
 	if edef.is_empty():
 		finished.emit()
@@ -115,7 +122,16 @@ func show_boss(enemy_id: String, phase_two: bool = false, auto_dur: float = 2.0,
 	_portrait.texture = DataDB.enemy_texture(enemy_id)
 	_title_lbl.text = str(edef.get("name", enemy_id))
 	_tag_lbl.text = "二阶苏醒 · 禁忌显形" if phase_two else ("大荒巨凶 · 卷终强敌" if str(edef.get("rank", "")) == "boss" else "山海异兽 · 拦路强敌")
-	_verse_lbl.text = verse(enemy_id,"shift" if phase_two else "enter")
+	if enemy_id == "fei_boss":
+		_tag_lbl.text = "太山疫主　·　二阶苏醒" if phase_two else "东山经　·　太山疫主"
+		_title_lbl.text = "天下大疫" if phase_two else "蜚 · 行水则竭"
+	if enemy_id in ShanhaiBosses.REGIONAL:
+		_tag_lbl.text = edef.name + "　·　二阶苏醒" if phase_two else "镇域巨凶　·　" + edef.title
+		_title_lbl.text = edef.shiftTitle if phase_two else edef.name
+	if final_phase and edef.has("finalTitle"):
+		_tag_lbl.text = edef.name + "　·　三阶显圣"
+		_title_lbl.text = edef.finalTitle
+	_verse_lbl.text = verse(enemy_id,"final" if final_phase else "shift" if phase_two else "enter")
 	_rule_badge.text = BOSS_RULE_TAGS.get(enemy_id,"")
 	_rule_badge.visible = not _rule_badge.text.is_empty()
 

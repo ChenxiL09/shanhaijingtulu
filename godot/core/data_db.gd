@@ -11,6 +11,7 @@ var tier_names: Dictionary = {}
 var initial_slots: Dictionary = {}
 var parts: Dictionary = {}
 var part_order: Array = []
+var world_boss_part_ids: Array = []
 var late_part_ids: Array = []
 var ascended_ids: Array = []
 var inlays: Dictionary = {}
@@ -19,6 +20,7 @@ var branches: Dictionary = {}
 
 var recipes: Dictionary = {}
 var recipe_order: Array = []
+var world_recipe_order: Array = []
 
 var initial_deck: Array = []
 var cards: Dictionary = {}
@@ -29,6 +31,7 @@ var machine_cards: Dictionary = {}
 
 var enemies: Dictionary = {}
 var enemy_order: Array = []
+var world_enemy_order: Array = []
 var boss_rules: Dictionary = {}
 var prologues: Array = []
 var boss_verses: Dictionary = {}
@@ -87,8 +90,18 @@ var skeletons: Dictionary = {}
 var feet: Dictionary = {}
 var joint_by_axis: Dictionary = {}
 var depth_visuals: Dictionary = {}
+var world_regions: Dictionary = {}
+var world_economy: Dictionary = {}
+var world_towns: Dictionary = {}
+var world_quests: Dictionary = {}
+var world_npcs: Dictionary = {}
+var world_events: Dictionary = {}
+var boss_ascensions: Dictionary = {}
+var stack_atlases: Dictionary = {}
+var stack_prototypes: Dictionary = {}
 
 var _tex_cache: Dictionary = {}
+var _stack_path := ""
 var _loaded: bool = false
 
 func _ready() -> void:
@@ -110,6 +123,7 @@ func ensure_loaded() -> void:
 	initial_slots = p.get("initialSlots", {})
 	parts = p.get("parts", {})
 	part_order = p.get("partOrder", [])
+	world_boss_part_ids = p.get("worldBossPartIds", [])
 	late_part_ids = p.get("latePartIds", [])
 	ascended_ids = p.get("ascendedIds", [])
 	inlays = p.get("inlays", {})
@@ -119,6 +133,7 @@ func ensure_loaded() -> void:
 	var rec := _load_json("recipes.json")
 	recipes = rec.get("recipes", {})
 	recipe_order = rec.get("order", [])
+	world_recipe_order = rec.get("worldRecipeOrder", [])
 
 	var c := _load_json("cards.json")
 	initial_deck = c.get("initialDeck", [])
@@ -131,6 +146,7 @@ func ensure_loaded() -> void:
 	var e := _load_json("enemies.json")
 	enemies = e.get("enemies", {})
 	enemy_order = e.get("enemyOrder", [])
+	world_enemy_order = e.get("worldEnemyOrder", [])
 	boss_rules = e.get("bossRules", {})
 	prologues = e.get("prologues", [])
 	boss_verses = e.get("bossVerses", {})
@@ -196,11 +212,62 @@ func ensure_loaded() -> void:
 	feet = ps.get("feet", {})
 	joint_by_axis = ps.get("jointByAxis", {})
 
+	world_regions = _load_json("world_regions.json")
+	world_economy = _load_json("world_economy.json")
+	world_towns = _load_json("world_towns.json")
+	world_quests = _load_json("world_quests.json")
+	world_npcs = _load_json("world_npcs.json")
+	world_events = _load_json("world_events.json")
+	boss_ascensions = _load_json("boss_ascensions.json")
+	var stacks := _load_json("stack_atlases.json")
+	stack_atlases = _row(stacks, "regions")
+	stack_prototypes = _row(stacks, "prototypes")
+	for id in world_regions:
+		for town in world_region(id).get("towns", []):
+			if town is Dictionary and town.has("id"):
+				world_town(town.id).merge(town)
+
 	var path := "res://data/depth_visuals.json"
 	if FileAccess.file_exists(path):
 		var json := JSON.new()
 		if json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary and json.data.get("version") == 1:
 			depth_visuals = json.data
+
+func _row(table: Dictionary, id: String) -> Dictionary:
+	var row = table.get(id)
+	return row if row is Dictionary else {}
+
+func world_region(id: String) -> Dictionary:
+	return _row(world_regions, id)
+
+func world_town(id: String) -> Dictionary:
+	return _row(world_towns, id)
+
+func world_quest(id: String) -> Dictionary:
+	return _row(world_quests, id)
+
+func world_npc(id: String) -> Dictionary:
+	return _row(world_npcs, id)
+
+func boss_ascension(id: String) -> Dictionary:
+	return _row(boss_ascensions, id)
+
+func stack_atlas(id: String) -> Dictionary:
+	return _row(stack_atlases, id)
+
+func stack_texture(id: String) -> Texture2D:
+	var path := str(stack_atlas(id).get("texture", ""))
+	if not path.begins_with("res://assets/overworld/stacks/") or path.simplify_path() != path:
+		return null
+	if path!=_stack_path:
+		_tex_cache.erase(_stack_path)
+		_stack_path = path
+	return _load_tex(path)
+
+func release_stack(id: String) -> void:
+	if _stack_path==stack_atlas(id).get("texture",""):
+		_tex_cache.erase(_stack_path)
+		_stack_path = ""
 
 func depth_profile(group: String, id: String) -> Dictionary:
 	var profiles = depth_visuals.get(group)
@@ -305,6 +372,7 @@ func enemy_texture(enemy_id: String) -> Texture2D:
 	return _load_tex("res://assets/art/foes/" + asset_key + ".webp")
 
 func spirit_texture(spirit_id: String) -> Texture2D:
+	if spirit_id=="zhuyin_true": return enemy_texture("zhulong_boss")
 	var p := "res://assets/art/spirits/" + spirit_id + ".webp"
 	if ResourceLoader.exists(p) or FileAccess.file_exists(p):
 		return _load_tex(p)

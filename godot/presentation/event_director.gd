@@ -134,7 +134,7 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 		var eff_spd := maxf(0.5, spd * _accel)
 		match etype:
 			"spin":
-				if eid == "zhuyin":
+				if eid in ["zhuyin","zhulong_boss"]:
 					daylight = not daylight
 					slot_machine.flip_daylight(daylight,eff_spd)
 					stage.set_eclipse(true,daylight,0. if boss_fx.is_quick(eff_spd) else .25/eff_spd)
@@ -199,7 +199,7 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 				await synth_fx.play_highlight(final_state, prev, items, spd)
 			"seal":
 				var txt := str(ev.get("text", ""))
-				if eid == "taotie" and txt in ["吞槽","归还"] and not shown_seals.has(txt):
+				if eid in ["taotie","taotie_boss"] and txt in ["吞槽","归还"] and not shown_seals.has(txt):
 					shown_seals[txt] = true
 					for axis in _captive_axes(before,final_state,txt): play_seal(txt,axis,eff_spd)
 				if eid == "gonggong" and txt == "天倾":
@@ -229,9 +229,12 @@ func play_events(final_state: Dictionary, events: Array) -> void:
 			"enemy":
 				await attack_fx.play_enemy_hit(str(final_state.get("enemyId", "")), int(ev.get("damage", 0)), int(ev.get("blocked", 0)), str(ev.get("name", "")), spd)
 			"stage":
+				if eid in ShanhaiBosses.REGIONAL and not refreshed:
+					ui_refresh_requested.emit(final_state)
+					refreshed = true
 				AudioDirector.play_sfx("stage", 1.0, 0.01, 2.5)
-				if not boss_fx.is_quick(eff_spd) and final_state.stage == 2:
-					boss_drama.show_boss(eid,true,1.12/eff_spd,enemy)
+				if not boss_fx.is_quick(eff_spd) and (final_state.stage == 2 or eid in ShanhaiWorldBosses.IDS):
+					boss_drama.show_boss(eid,true,1.12/eff_spd,enemy,final_state.stage==3)
 					await boss_drama.finished
 				await boss_fx.play_cue(eid,final_state,"armor" if eid=="xingtian" else "mirror",eff_spd)
 			"revive":
